@@ -27,8 +27,12 @@
     };
     $soSimbolo = ['Altaro', 'DataCore', 'Ubiquiti'];
     $quantas = fn (int $n) => $n.' '.($n === 1 ? 'notícia' : 'notícias');
-    // O título do resumo sem "Resumo de IA:" (a página já diz o que é)
-    $tituloResumo = fn ($r) => trim(preg_replace('/^\s*(resumo( semanal)?( de| das not[ií]cias de)? ia\s*[:\-–]\s*)/iu', '', $r->conteudo['titulo'] ?? '')) ?: 'Resumo da semana';
+    // O título do resumo sem "Resumo de IA:", "Resumo de Cibersegurança:"… (a página já diz o que é) e sem só uma data
+    $tituloResumo = function ($r) {
+        $t = trim(preg_replace('/^\s*resumo\b[^:\-–]{0,50}[:\-–]\s*/iu', '', $r->conteudo['titulo'] ?? ''));
+
+        return preg_match('/\p{L}{4,}/u', preg_replace('/\b(jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez)[a-zç]*\b/iu', '', $t)) ? $t : 'Resumo da semana';
+    };
     // As três vertentes: IA, parceiros tecnológicos e cibersegurança. Cada uma tem Resumo, Notícias e Resumos anteriores.
     $nomeVertente = ['ia' => 'Inteligência Artificial', 'parceiros' => 'Parceiros tecnológicos', 'ciber' => 'Cibersegurança'][$vertente];
     $ciber = $vertente === \App\Models\NoticiaIa::CIBER;

@@ -54,7 +54,7 @@ class ResumoNoticias
           parceiras da NEXUS. Sem emojis.
 
         RESPONDE SÓ com um objeto JSON:
-        {"titulo": "título curto do resumo", "introducao": "2 ou 3 frases com o panorama",
+        {"titulo": "título curto com os temas principais (sem a palavra Resumo e sem datas)", "introducao": "2 ou 3 frases com o panorama",
          "destaques": [{"titulo": "...", "resumo": "...", "nivel": "..."{$acaoJson}, "noticias": [ids]}],
          "para_a_nexus": "...", "ideias_posts": ["...", "...", "..."]}
         TXT;
