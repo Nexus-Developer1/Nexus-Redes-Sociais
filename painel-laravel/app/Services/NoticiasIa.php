@@ -14,7 +14,7 @@ use Throwable;
 
 /**
  * O "agente" das notícias: recolhe as notícias dos feeds (config ia.fontes_noticias, fontes_parceiros e fontes_ciber)
- * e pede à IA o resumo das de IA.
+ * e pede à IA o resumo de cada vertente.
  * O texto dos feeds vem de fora: guarda-se só como texto (sem HTML) e nunca entra como instrução para a IA.
  */
 class NoticiasIa
@@ -168,17 +168,18 @@ class NoticiasIa
     }
 
     /**
-     * Resumo das notícias recolhidas desde o último resumo (ou dos últimos 4 dias). Null se não houver notícias.
+     * Resumo das notícias de uma vertente recolhidas desde o último resumo dela (ou dos últimos 4 dias; parceiros, 10,
+     * porque publicam menos). Null se não houver notícias. Cada vertente tem o seu resumo: não cabem todas no limite
+     * de texto da IA.
      *
      * @throws RuntimeException se a IA falhar
      */
-    public function resumir(): ?ResumoIa
+    public function resumir(string $vertente = NoticiaIa::IA): ?ResumoIa
     {
-        $ultimo = ResumoIa::latest('fim')->first();
-        $inicio = $ultimo?->fim ?? now()->subDays(4);
+        $ultimo = ResumoIa::daVertente($vertente)->latest('fim')->first();
+        $inicio = $ultimo?->fim ?? now()->subDays($vertente === NoticiaIa::PARCEIROS ? 10 : 4);
         $fim = now();
-        // Só as de IA: os parceiros têm o separador próprio (e não cabem mais 13 fontes no limite de texto da IA)
-        $noticias = NoticiaIa::deIa()->where(fn ($q) => $q->where('created_at', '>', $inicio)->orWhere('publicada_em', '>', $inicio))
+        $noticias = NoticiaIa::where('vertente', $vertente)->where(fn ($q) => $q->where('created_at', '>', $inicio)->orWhere('publicada_em', '>', $inicio))
             ->orderByDesc('publicada_em')->limit(self::NO_RESUMO)->get();
         if ($noticias->isEmpty()) {
             return null;
@@ -186,10 +187,10 @@ class NoticiasIa
 
         $conteudo = app(ResumoNoticias::class)->resumir($noticias->map(fn ($n) => [
             'id' => $n->id, 'fonte' => $n->fonte, 'titulo' => $n->titulo, 'descricao' => (string) $n->descricao,
-        ])->all(), $inicio, $fim);
+        ])->all(), $inicio, $fim, $vertente);
 
         return ResumoIa::create([
-            'inicio' => $inicio, 'fim' => $fim, 'conteudo' => $conteudo,
+            'vertente' => $vertente, 'inicio' => $inicio, 'fim' => $fim, 'conteudo' => $conteudo,
             'n_noticias' => $noticias->count(), 'modelo' => config('ia.modelo'),
         ]);
     }

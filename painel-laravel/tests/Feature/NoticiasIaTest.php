@@ -12,6 +12,7 @@ use Illuminate\Http\Client\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Sleep;
 use Tests\TestCase;
 
 /** Página "Notícias de IA": o agente recolhe os feeds e a IA faz o resumo. */
@@ -23,6 +24,7 @@ class NoticiasIaTest extends TestCase
     {
         parent::setUp();
         $this->travelTo(Carbon::parse('2026-11-26 08:00'));
+        Sleep::fake(); // as pausas entre os pedidos à IA
         config(['ia.chave' => 'chave-de-teste', 'ia.endereco' => 'https://ia.teste/v1',
             'ia.fontes_noticias' => ['Blog RSS' => 'https://rss.teste/feed', 'Blog Atom' => 'https://atom.teste/feed', 'Em baixo' => 'https://falha.teste/feed'],
             'ia.fontes_parceiros' => [], 'ia.fontes_ciber' => []]);
@@ -50,16 +52,21 @@ class NoticiasIaTest extends TestCase
         $intel = NoticiaIa::where('fonte', 'Intel')->first();
         $this->assertSame('Intel lança novo Xeon', $intel->titulo);
         $this->assertNull($intel->descricao);
-        // o resumo da IA é só das notícias de IA
-        $this->assertSame(NoticiaIa::deIa()->count(), ResumoIa::first()->n_noticias);
-        // (só a tradução, que é de todas as vertentes, leva o texto dos parceiros)
-        Http::assertNotSent(fn (Request $r) => str_contains($r->url(), 'ia.teste') && str_contains($r->body(), 'EPYC') && ! str_contains($r['messages'][0]['content'], 'Traduzes'));
+        // cada vertente tem o seu resumo: o da IA só com as notícias de IA, o dos parceiros só com as deles
+        $this->assertSame(NoticiaIa::deIa()->count(), ResumoIa::daVertente('ia')->first()->n_noticias);
+        $this->assertSame(2, ResumoIa::daVertente('parceiros')->first()->n_noticias);
+        Http::assertNotSent(fn (Request $r) => str_contains($r->url(), 'ia.teste') && str_contains($r->body(), 'EPYC')
+            && str_contains($r['messages'][0]['content'], 'sobre inteligência artificial'));
+        Http::assertSent(fn (Request $r) => str_contains($r->url(), 'ia.teste') && str_contains($r->body(), 'EPYC')
+            && str_contains($r['messages'][0]['content'], 'marcas parceiras'));
 
         $user = User::factory()->create();
-        // duas vertentes: a da IA não mostra os parceiros; a dos parceiros não tem os separadores da IA
+        // a vertente da IA não mostra os parceiros; a dos parceiros tem o seu resumo e a sua lista
         $this->actingAs($user)->get(route('noticias'))->assertOk()->assertSee('Inteligência Artificial')->assertSee('Parceiros tecnológicos')
             ->assertSee('Resumos anteriores')->assertDontSee('AMD anuncia EPYC');
-        $this->actingAs($user)->get(route('noticias', ['ver' => 'parceiros']))->assertOk()->assertDontSee('Resumos anteriores')
+        $this->actingAs($user)->get(route('noticias', ['ver' => 'parceiros-resumo']))->assertOk()->assertSee('Modelo novo')
+            ->assertSee('notícias dos parceiros tecnológicos', false);
+        $this->actingAs($user)->get(route('noticias', ['ver' => 'parceiros']))->assertOk()
             ->assertSee('AMD anuncia EPYC')->assertSee('Intel lança novo Xeon')->assertSee('nosso parceiro AMD', false);
         $this->actingAs($user)->get(route('noticias', ['ver' => 'parceiros', 'fonte' => 'AMD']))->assertOk()
             ->assertSee('AMD anuncia EPYC')->assertDontSee('Intel lança novo Xeon');
@@ -83,16 +90,52 @@ class NoticiasIaTest extends TestCase
 
         // só a recente (10 dias), na vertente da cibersegurança, e fora do resumo da IA
         $this->assertSame(['Ransomware ataca hospitais'], NoticiaIa::deCiber()->pluck('titulo')->all());
-        $this->assertSame(NoticiaIa::deIa()->count(), ResumoIa::first()->n_noticias);
-        Http::assertNotSent(fn (Request $r) => str_contains($r->url(), 'ia.teste') && str_contains($r->body(), 'Ransomware') && ! str_contains($r['messages'][0]['content'], 'Traduzes'));
+        $this->assertSame(NoticiaIa::deIa()->count(), ResumoIa::daVertente('ia')->first()->n_noticias);
+        $this->assertSame(1, ResumoIa::daVertente('ciber')->first()->n_noticias);
+        Http::assertNotSent(fn (Request $r) => str_contains($r->url(), 'ia.teste') && str_contains($r->body(), 'Ransomware')
+            && str_contains($r['messages'][0]['content'], 'sobre inteligência artificial'));
 
         $user = User::factory()->create();
         $this->actingAs($user)->get(route('noticias', ['ver' => 'ciber']))->assertOk()
-            ->assertSee('Cibersegurança')->assertSee('Ransomware ataca hospitais')->assertSee('Post de cibersegurança para empresas', false)
-            ->assertDontSee('Resumos anteriores');
+            ->assertSee('Cibersegurança')->assertSee('Ransomware ataca hospitais')->assertSee('Post de cibersegurança para empresas', false);
         $this->actingAs($user)->get(route('noticias', ['ver' => 'ciber', 'fonte' => 'BleepingComputer']))->assertOk()->assertSee('Ransomware ataca hospitais');
         $this->actingAs($user)->get(route('noticias', ['ver' => 'noticias']))->assertOk()->assertDontSee('Ransomware ataca hospitais');
         $this->actingAs($user)->get(route('noticias', ['ver' => 'parceiros']))->assertOk()->assertDontSee('Ransomware ataca hospitais');
+    }
+
+    public function test_resumo_da_ciberseguranca_por_ordem_de_perigo(): void
+    {
+        config(['ia.fontes_noticias' => [], 'ia.fontes_ciber' => ['BleepingComputer' => 'https://ciber.teste/feed']]);
+        $ciber = '<?xml version="1.0"?><rss version="2.0"><channel><title>Ciber</title>'
+            .'<item><title>Falha no VPN explorada</title><link>https://ciber.teste/vpn</link><pubDate>Wed, 25 Nov 2026 10:00:00 +0000</pubDate></item>'
+            .'<item><title>Relatório anual de phishing</title><link>https://ciber.teste/phishing</link><pubDate>Wed, 25 Nov 2026 09:00:00 +0000</pubDate></item>'
+            .'</channel></rss>';
+        // a IA devolve-os fora de ordem e com o nível escrito à maneira dela
+        $resumo = ['titulo' => 'Semana agitada', 'introducao' => 'Duas notícias.', 'para_a_nexus' => 'Rever as VPN.', 'ideias_posts' => [],
+            'destaques' => [
+                ['titulo' => 'Phishing em alta', 'resumo' => 'Mais ataques.', 'nivel' => 'Baixa', 'noticias' => [2]],
+                ['titulo' => 'VPN atacada', 'resumo' => 'Falha explorada.', 'nivel' => 'Crítico', 'acao' => 'Atualizar a VPN hoje.', 'noticias' => [1]],
+                ['titulo' => 'Sem nível', 'resumo' => 'Outra.', 'noticias' => []],
+            ]];
+        Http::fake(['ciber.teste/*' => Http::response($ciber),
+            'ia.teste/*' => Http::response(['choices' => [['message' => ['content' => json_encode($resumo)]]]])]);
+
+        $this->artisan('ia:noticias')->assertSuccessful();
+
+        $c = ResumoIa::daVertente('ciber')->firstOrFail()->conteudo;
+        $this->assertSame(['VPN atacada', 'Sem nível', 'Phishing em alta'], array_column($c['destaques'], 'titulo'));
+        $this->assertSame(['critico', 'medio', 'baixo'], array_column($c['destaques'], 'nivel'));
+        $this->assertSame('Atualizar a VPN hoje.', $c['destaques'][0]['acao']);
+        Http::assertSent(fn (Request $r) => str_contains($r->url(), 'ia.teste') && str_contains($r['messages'][0]['content'], '"critico"'));
+        // fora da cibersegurança não há "crítico" nem "o que fazer"
+        $this->assertSame('alto', \App\Services\Ia\ResumoNoticias::nivel('critico', false));
+
+        $user = User::factory()->create();
+        $this->actingAs($user)->get(route('noticias', ['ver' => 'ciber-resumo']))->assertOk()
+            ->assertSeeInOrder(['por ordem de perigo', 'Perigo crítico', 'VPN atacada', 'O que fazer:', 'Atualizar a VPN hoje.', 'Perigo médio', 'Perigo baixo', 'Phishing em alta']);
+        $this->actingAs($user)->get(route('noticias', ['ver' => 'ciber-anteriores']))->assertOk()->assertSee('Semana agitada');
+        // a vertente da IA continua sem resumo (não há notícias de IA)
+        $this->actingAs($user)->get(route('noticias'))->assertOk()->assertSee('Ainda não há nenhum resumo')->assertDontSee('VPN atacada');
     }
 
     private function rss(): string

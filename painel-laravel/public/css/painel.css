@@ -761,6 +761,20 @@ a.resumo-item:hover { border-color: var(--verde-300); color: inherit; }
   color: #fff; font-size: .8125rem; font-weight: 700; }
 .cartao-ia-fontes { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .75rem; color: var(--texto-fraco); }
 .cartao-ia h3 { margin: 0; font-size: 1.0625rem; line-height: 1.3; }
+/* Prioridade (perigo, na cibersegurança) de cada destaque: etiqueta no topo e uma barra de cor à esquerda do cartão */
+.resumo-titulo small { font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--texto-fraco); }
+.cartao-ia--critico { border-left: 4px solid #dc2626; }
+.cartao-ia--alto { border-left: 4px solid #ea580c; }
+.cartao-ia--medio { border-left: 4px solid #d97706; }
+.cartao-ia--baixo { border-left: 4px solid #94a3b8; }
+.nivel { width: fit-content; padding: 3px 10px; border-radius: 999px; font-size: .75rem; font-weight: 700; line-height: 1.3; }
+.nivel--critico { background: #fee2e2; color: #b91c1c; }
+.nivel--alto { background: #ffedd5; color: #c2410c; }
+.nivel--medio { background: #fef3c7; color: #a16207; }
+.nivel--baixo { background: #f1f5f9; color: #475569; }
+/* Cibersegurança: o que as empresas devem fazer */
+.cartao-ia-acao { margin: 0; padding: 8px 12px; border-radius: var(--raio); background: #f8fafc; border: 1px solid var(--borda);
+  font-size: .875rem; line-height: 1.5; color: var(--texto-forte); }
 .cartao-ia-texto { margin: 0; line-height: 1.55; color: var(--texto-medio);
   display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 /* "Ler tudo": o texto inteiro substitui o resumo cortado */

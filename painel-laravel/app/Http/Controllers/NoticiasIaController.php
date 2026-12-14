@@ -12,13 +12,18 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\View\View;
 
 /**
- * Página "Notícias", em três vertentes: a Inteligência Artificial (o resumo, o último ou um anterior; todas as notícias de IA
- * com filtro por fonte; os resumos anteriores), os parceiros tecnológicos da NEXUS (?ver=parceiros, com filtro por marca)
- * e a cibersegurança (?ver=ciber, com filtro por fonte).
+ * Página "Notícias", em três vertentes: a Inteligência Artificial, os parceiros tecnológicos da NEXUS e a cibersegurança.
+ * Cada uma tem três separadores: o resumo da IA (o último ou um anterior, com os destaques por ordem de prioridade ou de
+ * perigo), todas as notícias (com filtro por fonte ou marca e procura) e os resumos anteriores.
  */
 class NoticiasIaController extends Controller
 {
-    public const SEPARADORES = ['resumo', 'noticias', 'parceiros', 'ciber', 'anteriores'];
+    /** Os separadores (?ver=) de cada vertente: resumo, notícias e resumos anteriores. Os da IA não têm prefixo (links antigos). */
+    public const ABAS = [
+        NoticiaIa::IA => ['resumo' => 'resumo', 'lista' => 'noticias', 'anteriores' => 'anteriores'],
+        NoticiaIa::PARCEIROS => ['resumo' => 'parceiros-resumo', 'lista' => 'parceiros', 'anteriores' => 'parceiros-anteriores'],
+        NoticiaIa::CIBER => ['resumo' => 'ciber-resumo', 'lista' => 'ciber', 'anteriores' => 'ciber-anteriores'],
+    ];
 
     /** As três vertentes: o separador onde se veem as notícias de cada uma e a lista de fontes da configuração. */
     public const VERTENTES = [
@@ -29,9 +34,16 @@ class NoticiasIaController extends Controller
 
     public function index(Request $request): View
     {
-        $ver = in_array($request->query('ver'), self::SEPARADORES, true) ? $request->query('ver') : 'resumo';
-        $resumos = ResumoIa::latest('fim')->limit(30)->get(['id', 'inicio', 'fim', 'conteudo', 'n_noticias', 'created_at']);
-        $resumo = $request->filled('resumo') ? ResumoIa::find((int) $request->query('resumo')) : $resumos->first();
+        // O separador pedido: a vertente e a aba (resumo, lista ou anteriores)
+        [$vertente, $aba, $ver] = [NoticiaIa::IA, 'resumo', 'resumo'];
+        foreach (self::ABAS as $v => $abas) {
+            if (($a = array_search($request->query('ver'), $abas, true)) !== false) {
+                [$vertente, $aba, $ver] = [$v, $a, $abas[$a]];
+            }
+        }
+        $resumos = ResumoIa::daVertente($vertente)->latest('fim')->limit(30)->get(['id', 'inicio', 'fim', 'conteudo', 'n_noticias', 'created_at']);
+        $resumo = $request->filled('resumo')
+            ? ResumoIa::daVertente($vertente)->find((int) $request->query('resumo')) : $resumos->first();
         $noticiasDoResumo = $resumo?->noticias() ?? collect();
 
         // Número de notícias de cada fonte, por vertente, pela ordem da configuração (mesmo as que ainda não têm nenhuma)
@@ -44,7 +56,7 @@ class NoticiasIaController extends Controller
         $lista = collect();
         $fonte = null;
         $procura = mb_substr(trim((string) $request->query('q')), 0, 80);
-        if (isset(self::VERTENTES[$ver])) {
+        if ($aba === 'lista') {
             $pedida = $request->query('fonte', $request->query('marca'));
             $fonte = $fontes[$ver]->has($pedida) ? $pedida : null;
             $lista = NoticiaIa::where('vertente', self::VERTENTES[$ver][0])
@@ -59,6 +71,9 @@ class NoticiasIaController extends Controller
 
         return view('painel.noticias', [
             'ver' => $ver,
+            'vertente' => $vertente,
+            'aba' => $aba,
+            'abas' => self::ABAS[$vertente],
             'resumo' => $resumo,
             'noticiasDoResumo' => $noticiasDoResumo,
             'fontesDoResumo' => $noticiasDoResumo->pluck('fonte')->unique()->count(),

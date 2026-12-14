@@ -87,19 +87,25 @@ Sistema que cria posts para as redes sociais da NEXUS de forma autónoma.
     Em cada destaque e ideia há "Pedir um post sobre isto" (um pedido à IA, como o "Pedir um post à IA").
     **Vertentes** (página "Notícias" no menu): "Inteligência Artificial" (Resumo, Notícias, Resumos anteriores),
     "Parceiros tecnológicos" (`?ver=parceiros`, 24 nov) e "Cibersegurança" (`?ver=ciber`, 14 dez), em três cartões no topo (`.vertentes`). Resumo (14 dez): panorama, "Para a NEXUS" a toda a largura, destaques em cartões da mesma altura e as ideias; as listas das três vertentes têm uma notícia por linha, agrupadas por dia.
+    **Resumo em cada vertente (14 dez):** IA, Cibersegurança e Parceiros têm cada uma os separadores Resumo | Notícias | Resumos
+    anteriores (`?ver=` resumo/noticias/anteriores; parceiros-resumo/parceiros/parceiros-anteriores; ciber-resumo/ciber/ciber-anteriores;
+    `NoticiasIaController::ABAS`). `resumos_ia.vertente`; `Ia\ResumoNoticias::resumir(..., $vertente)` tem instruções próprias por vertente
+    e cada destaque traz `nivel` (critico só na ciber, alto, medio, baixo): os destaques vêm ordenados do mais urgente e o cartão mostra
+    "Perigo crítico"/"Prioridade alta" com cor (`ResumoIa::etiquetaNivel`). Na ciber cada destaque tem também "O que fazer" (`acao`).
+    O agente faz os três resumos (IA, ciber, parceiros) com 65 s de pausa entre pedidos (`NoticiasIaCommand::PAUSA`, limite OTPM da Groq);
+    parceiros sem resumo anterior vão 10 dias para trás. Os resumos antigos não têm nível (sem etiqueta).
     **Tradução e "Post pedido" (14 dez):** depois de cada recolha a IA traduz os títulos para PT-PT (`Ia\TraducaoNoticias`, 10 por pedido com 25 s de pausa, até 120 por volta; `noticias_ia.titulo_pt`; o original fica ao passar o rato e é o que vai no pedido do post; `php artisan ia:noticias --traduzir` só traduz). **Só os títulos**: na Groq o modelo só escreve ~1000 tokens por minuto (OTPM), partilhados com os posts; as descrições ficam no original. O "Post" de uma notícia guarda `post_requests.noticia_id`: a notícia passa a mostrar "Post pedido"/"Ver o post" e não aceita outro pedido (`PostRequest::ativos()`; se falhar ou o post for eliminado, volta o "Post"). As descrições saem sem "The post … appeared first on …" e "[…]" (`NoticiaIa::limparDescricao`).
     **Parceiros tecnológicos**: as notícias das 13 marcas de `config/ia.php` `fontes_parceiros`
     (AMD, Intel, NVIDIA, Supermicro, Micron, Microsoft, VMware, DataCore, Open-E, Altaro, Riello UPS, Netgear, Ubiquiti), filtro por
     marca e "Post" em cada notícia. Ficam na mesma
-    tabela com `noticias_ia.vertente` = 'parceiros' (`NoticiaIa::deParceiros()` / `deIa()` / `deCiber()`), até 30 dias e 6 por marca, e **não entram no
-    resumo da IA** (não cabem no limite de texto da IA). Intel, Netgear, Ubiquiti e Micron não têm RSS que funcione: vão pelo Google
+    tabela com `noticias_ia.vertente` = 'parceiros' (`NoticiaIa::deParceiros()` / `deIa()` / `deCiber()`), até 30 dias e 6 por marca (com resumo próprio). Intel, Netgear, Ubiquiti e Micron não têm RSS que funcione: vão pelo Google
     Notícias (títulos sem o " - site", páginas genéricas com menos de 4 palavras ficam de fora). Logótipos oficiais a cores em
     `public/img/marcas/<marca>.svg|png` (Wikimedia Commons e sites das marcas; Riello UPS e Open-E do site oficial; Altaro, DataCore
     e Ubiquiti só o símbolo, por isso a etiqueta mostra também o nome). Os SVG foram verificados: sem scripts.
     **Cibersegurança** (14 dez, terceira vertente, `?ver=ciber`): 9 fontes de `config/ia.php` `fontes_ciber` (CNCS e "Em Portugal"
     pelo Google Notícias, The Hacker News, BleepingComputer, SecurityWeek, Dark Reading, Krebs, Microsoft Security, ESET; a CISA
     recusa pedidos automáticos), últimos 10 dias, 8 por fonte, filtro por fonte e "Post" em cada notícia (pede um post para
-    empresas, sem alarmismo nem nomes de vítimas). Também fora do resumo da IA. Cartão partilhado: `painel/noticia-post.blade.php`.
+    empresas, sem alarmismo nem nomes de vítimas). Cartão partilhado: `painel/noticia-post.blade.php`.
   - **Menu (24 nov):** a página "Pedidos de posts" juntou-se a "Ideias e em criação": no topo dessa secção, os pedidos à IA ainda
     sem post (a fazer agora, com rodinha, ou que falharam, com o erro e "Tentar outra vez"; `painel/pedidos.blade.php`). Os pedidos
     de uma ideia já aparecem no cartão da ideia. `?ver=pedidos` abre "Ideias e em criação". O número do menu conta também esses pedidos. **"Publicados" e "Rejeitados" são agora uma só entrada, "Histórico"** (`?ver=historico&estado=publicados|rejeitados`,

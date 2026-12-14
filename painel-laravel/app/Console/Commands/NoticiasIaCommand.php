@@ -2,15 +2,17 @@
 
 namespace App\Console\Commands;
 
+use App\Models\NoticiaIa;
 use App\Services\NoticiasIa;
 use App\Services\Ia\ClienteIa;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Sleep;
 use Throwable;
 
 /**
- * O agente das notícias de IA: recolhe as notícias dos feeds e a IA faz o resumo (página "Notícias de IA").
+ * O agente das notícias: recolhe as notícias dos feeds e a IA faz o resumo de cada vertente (IA, cibersegurança e parceiros).
  * Corre à segunda e à quinta-feira às 08:00 e, com --pedido, a cada minuto só se alguém carregou em "Recolher agora".
  * No fim, a IA traduz para português os títulos novos (--traduzir: só isso, sem recolher nem resumir).
  */
@@ -19,7 +21,13 @@ class NoticiasIaCommand extends Command
     protected $signature = 'ia:noticias {--pedido : Só trabalha se alguém pediu no painel ("Recolher agora")}
         {--traduzir : Só traduz as notícias que ainda estão por traduzir}';
 
-    protected $description = 'Recolhe as notícias de IA dos feeds e faz o resumo com a IA';
+    protected $description = 'Recolhe as notícias dos feeds e faz o resumo de cada vertente com a IA';
+
+    /**
+     * Pausa entre os pedidos à IA (segundos): na Groq o modelo só escreve ~1000 tokens por minuto e um resumo
+     * gasta quase isso todo.
+     */
+    public const PAUSA = 65;
 
     /** Pedido do botão "Recolher agora". */
     public const PEDIDO = 'noticias-ia:pedido';
@@ -32,7 +40,7 @@ class NoticiasIaCommand extends Command
         if ($this->option('pedido') && ! Cache::pull(self::PEDIDO)) {
             return self::SUCCESS;
         }
-        $trinco = Cache::lock('ia:noticias', 15 * 60);
+        $trinco = Cache::lock('ia:noticias', 25 * 60);
         if (! $trinco->get()) {
             $this->line('O agente já está a trabalhar.');
 
@@ -55,15 +63,27 @@ class NoticiasIaCommand extends Command
 
                 return self::SUCCESS;
             }
-            try {
-                $resumo = $agente->resumir();
-                $this->info($resumo ? "Resumo #{$resumo->id}: {$resumo->conteudo['titulo']} ({$resumo->n_noticias} notícias)" : 'Sem notícias novas para resumir.');
-            } catch (Throwable $e) {
-                // ex.: limite de pedidos da IA: as notícias ficam guardadas e entram no próximo resumo
-                Log::warning('Resumo das notícias de IA falhou: '.$e->getMessage());
-                $this->warn('O resumo falhou: '.$e->getMessage());
+            // Um resumo por vertente, com pausa entre eles (limite de tokens por minuto da IA)
+            $pausa = false;
+            foreach ([NoticiaIa::IA => 'IA', NoticiaIa::CIBER => 'cibersegurança', NoticiaIa::PARCEIROS => 'parceiros'] as $vertente => $nome) {
+                if ($pausa) {
+                    Sleep::for(self::PAUSA)->seconds();
+                }
+                try {
+                    $resumo = $agente->resumir($vertente);
+                    $pausa = (bool) $resumo;
+                    $this->info($resumo ? "Resumo #{$resumo->id} ({$nome}): {$resumo->conteudo['titulo']} ({$resumo->n_noticias} notícias)" : "Sem notícias novas para resumir ({$nome}).");
+                } catch (Throwable $e) {
+                    // ex.: limite de pedidos da IA: as notícias ficam guardadas e entram no próximo resumo
+                    $pausa = true;
+                    Log::warning("Resumo das notícias ({$nome}) falhou: ".$e->getMessage());
+                    $this->warn("O resumo ({$nome}) falhou: ".$e->getMessage());
+                }
             }
             Cache::forget(self::A_TRABALHAR); // a página já pode mostrar tudo; a tradução demora uns minutos
+            if ($pausa) {
+                Sleep::for(self::PAUSA)->seconds();
+            }
             $this->traduzir($agente);
         } finally {
             Cache::forget(self::A_TRABALHAR);

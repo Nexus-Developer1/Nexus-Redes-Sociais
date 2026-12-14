@@ -28,8 +28,16 @@
     $soSimbolo = ['Altaro', 'DataCore', 'Ubiquiti'];
     $quantas = fn (int $n) => $n.' '.($n === 1 ? 'notícia' : 'notícias');
     // O título do resumo sem "Resumo de IA:" (a página já diz o que é)
-    $tituloResumo = fn ($r) => trim(preg_replace('/^\s*(resumo( semanal)?( de| das not[ií]cias de)? ia\s*[:\-–]\s*)/iu', '', $r->conteudo['titulo'] ?? '')) ?: 'Notícias de IA';
-    $vertenteIa = ! in_array($ver, ['parceiros', 'ciber'], true); // as três vertentes: IA, parceiros tecnológicos e cibersegurança
+    $tituloResumo = fn ($r) => trim(preg_replace('/^\s*(resumo( semanal)?( de| das not[ií]cias de)? ia\s*[:\-–]\s*)/iu', '', $r->conteudo['titulo'] ?? '')) ?: 'Resumo da semana';
+    // As três vertentes: IA, parceiros tecnológicos e cibersegurança. Cada uma tem Resumo, Notícias e Resumos anteriores.
+    $nomeVertente = ['ia' => 'Inteligência Artificial', 'parceiros' => 'Parceiros tecnológicos', 'ciber' => 'Cibersegurança'][$vertente];
+    $ciber = $vertente === \App\Models\NoticiaIa::CIBER;
+    // O que vai no pedido do post de um destaque (na cibersegurança, as mesmas regras do "Post" de cada notícia)
+    $prefixoPost = [
+        'ia' => 'Post a partir das notícias de IA: ',
+        'parceiros' => 'Post a partir das notícias dos parceiros tecnológicos da NEXUS: ',
+        'ciber' => 'Post de cibersegurança para empresas (sem alarmismo nem nomes de vítimas), a partir das notícias: ',
+    ][$vertente];
     $maisIcone = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
 @endphp
 
@@ -54,7 +62,7 @@
 
     {{-- Três vertentes: a Inteligência Artificial (resumo da IA, notícias, resumos anteriores), os parceiros tecnológicos e a cibersegurança --}}
     <nav class="vertentes" aria-label="Vertentes">
-        <a class="vertente" href="{{ route('noticias') }}" @if ($vertenteIa) aria-current="page" @endif>
+        <a class="vertente" href="{{ route('noticias') }}" @if ($vertente === 'ia') aria-current="page" @endif>
             <span class="vertente-icone" aria-hidden="true">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M10 10h4v4h-4zM9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg>
             </span>
@@ -63,36 +71,34 @@
                 <small>{{ $fontes['noticias']->count() }} fontes · {{ $quantas($fontes['noticias']->sum()) }} · resumo da IA</small>
             </span>
         </a>
-        <a class="vertente" href="{{ route('noticias', ['ver' => 'parceiros']) }}" @if ($ver === 'parceiros') aria-current="page" @endif>
+        <a class="vertente" href="{{ route('noticias', ['ver' => 'parceiros-resumo']) }}" @if ($vertente === 'parceiros') aria-current="page" @endif>
             <span class="vertente-icone" aria-hidden="true">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/><path d="M7 7h.01M7 17h.01M11 7h6M11 17h6"/></svg>
             </span>
             <span class="vertente-texto">
                 <b>Parceiros tecnológicos</b>
-                <small>{{ $fontes['parceiros']->count() }} marcas · {{ $quantas($fontes['parceiros']->sum()) }}</small>
+                <small>{{ $fontes['parceiros']->count() }} marcas · {{ $quantas($fontes['parceiros']->sum()) }} · resumo da IA</small>
             </span>
         </a>
-        <a class="vertente" href="{{ route('noticias', ['ver' => 'ciber']) }}" @if ($ver === 'ciber') aria-current="page" @endif>
+        <a class="vertente" href="{{ route('noticias', ['ver' => 'ciber-resumo']) }}" @if ($ciber) aria-current="page" @endif>
             <span class="vertente-icone" aria-hidden="true">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>
             </span>
             <span class="vertente-texto">
                 <b>Cibersegurança</b>
-                <small>{{ $fontes['ciber']->count() }} fontes · {{ $quantas($fontes['ciber']->sum()) }}</small>
+                <small>{{ $fontes['ciber']->count() }} fontes · {{ $quantas($fontes['ciber']->sum()) }} · resumo da IA</small>
             </span>
         </a>
     </nav>
 
-    @if ($vertenteIa)
-        {{-- Separadores da IA: o resumo fica sozinho; as notícias e os resumos anteriores à parte --}}
-        <nav class="separadores" aria-label="Inteligência Artificial">
-            <a href="{{ route('noticias', array_filter(['resumo' => request('resumo')])) }}" @if ($ver === 'resumo') aria-current="page" @endif>Resumo</a>
-            <a href="{{ route('noticias', ['ver' => 'noticias']) }}" @if ($ver === 'noticias') aria-current="page" @endif>Notícias <span>{{ $fontes['noticias']->sum() }}</span></a>
-            <a href="{{ route('noticias', ['ver' => 'anteriores']) }}" @if ($ver === 'anteriores') aria-current="page" @endif>Resumos anteriores <span>{{ $resumos->count() }}</span></a>
-        </nav>
-    @endif
+    {{-- Separadores da vertente: o resumo fica sozinho; as notícias e os resumos anteriores à parte --}}
+    <nav class="separadores" aria-label="{{ $nomeVertente }}">
+        <a href="{{ route('noticias', array_filter(['ver' => $vertente === 'ia' ? null : $abas['resumo'], 'resumo' => request('resumo')])) }}" @if ($aba === 'resumo') aria-current="page" @endif>Resumo</a>
+        <a href="{{ route('noticias', ['ver' => $abas['lista']]) }}" @if ($aba === 'lista') aria-current="page" @endif>Notícias <span>{{ $fontes[$abas['lista']]->sum() }}</span></a>
+        <a href="{{ route('noticias', ['ver' => $abas['anteriores']]) }}" @if ($aba === 'anteriores') aria-current="page" @endif>Resumos anteriores <span>{{ $resumos->count() }}</span></a>
+    </nav>
 
-    @if ($ver === 'resumo')
+    @if ($aba === 'resumo')
         @if (! $resumo)
             <div class="vazio">
                 <h2>Ainda não há nenhum resumo</h2>
@@ -101,7 +107,7 @@
         @else
             @php($c = $resumo->conteudo)
             @if ($resumos->isNotEmpty() && $resumo->id !== $resumos->first()->id)
-                <p class="faixa-info" role="note">Está a ver um resumo anterior. <a href="{{ route('noticias') }}">Ver o mais recente ›</a></p>
+                <p class="faixa-info" role="note">Está a ver um resumo anterior. <a href="{{ route('noticias', $vertente === 'ia' ? [] : ['ver' => $abas['resumo']]) }}">Ver o mais recente ›</a></p>
             @endif
             {{-- Faixa escura no topo (cores do menu lateral): o período, o título e o panorama --}}
             <header class="resumo-faixa">
@@ -130,14 +136,18 @@
                 </section>
             @endif
 
-            {{-- Os destaques: cartões da mesma altura, com "Pedir um post" sempre em baixo --}}
+            {{-- Os destaques, do mais urgente para o menos: cartões da mesma altura, com "Pedir um post" sempre em baixo --}}
             <section class="resumo-seccao">
-            <h3 class="resumo-titulo">Destaques <span>{{ count($c['destaques'] ?? []) }}</span></h3>
+            <h3 class="resumo-titulo">Destaques <span>{{ count($c['destaques'] ?? []) }}</span>
+                @if (isset($c['destaques'][0]['nivel']))<small>por ordem de {{ $ciber ? 'perigo' : 'prioridade' }}</small>@endif
+            </h3>
             <div class="cartoes-ia">
 
                 @foreach ($c['destaques'] ?? [] as $i => $d)
                     @php($deste = collect($d['noticias'] ?? [])->map(fn ($id) => $noticiasDoResumo[$id] ?? null)->filter())
-                    <article class="cartao-ia">
+                    @php($etiqueta = \App\Models\ResumoIa::etiquetaNivel($d['nivel'] ?? null, $vertente))
+                    <article class="cartao-ia @if ($etiqueta) cartao-ia--{{ $d['nivel'] }} @endif">
+                        @if ($etiqueta)<span class="nivel nivel--{{ $d['nivel'] }}">{{ $etiqueta }}</span>@endif
                         <div class="cartao-ia-topo">
                             <span class="cartao-ia-num">{{ $i + 1 }}</span>
                             @if ($deste->isNotEmpty())
@@ -152,6 +162,7 @@
                         </div>
                         <h3>{{ $d['titulo'] }}</h3>
                         <p class="cartao-ia-texto">{{ $d['resumo'] }}</p>
+                        @if (! empty($d['acao']))<p class="cartao-ia-acao"><b>O que fazer:</b> {{ $d['acao'] }}</p>@endif
                         <details class="cartao-ia-mais">
                             <summary>Ler tudo e ver as fontes</summary>
                             <p>{{ $d['resumo'] }}</p>
@@ -165,7 +176,7 @@
                         </details>
                         <form method="POST" action="{{ route('requests.store') }}" class="cartao-ia-pe" data-a-enviar="A pedir…">
                             @csrf
-                            <input type="hidden" name="topic" value="{{ $tema('Post a partir das notícias de IA: '.$d['titulo'].'. '.$d['resumo']) }}">
+                            <input type="hidden" name="topic" value="{{ $tema($prefixoPost.$d['titulo'].'. '.$d['resumo']) }}">
                             <input type="hidden" name="formato" value="imagem">
                             <button type="submit" class="btn-post" title="Pedir à IA um post sobre este tema">{!! $maisIcone !!} Pedir um post</button>
                         </form>
@@ -195,7 +206,7 @@
             <p class="resumo-ia-nota">Resumo feito pela IA a partir dos títulos e descrições das notícias: confirme na fonte antes de usar um número ou um dado.</p>
         @endif
 
-    @elseif (isset(\App\Http\Controllers\NoticiasIaController::VERTENTES[$ver]))
+    @elseif ($aba === 'lista')
         @include('painel.noticias-lista')
 
     @else
@@ -207,7 +218,7 @@
             <ul class="resumos-lista">
                 @foreach ($resumos as $r)
                     <li>
-                        <a href="{{ route('noticias', $loop->first ? [] : ['resumo' => $r->id]) }}">
+                        <a href="{{ route('noticias', array_filter(['ver' => $vertente === 'ia' ? null : $abas['resumo'], 'resumo' => $loop->first ? null : $r->id])) }}">
                             <span class="resumos-lista-periodo">{{ $dia($r->inicio) }} a {{ $dia($r->fim) }}</span>
                             <b>{{ $tituloResumo($r) }}</b>
                             <small>{{ $quantas($r->n_noticias) }} · {{ count($r->conteudo['destaques'] ?? []) }} destaques</small>
