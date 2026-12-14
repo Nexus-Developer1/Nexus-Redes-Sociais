@@ -11,13 +11,25 @@ use Illuminate\View\View;
 /** Lista de parceiros que recebem por email os posts marcados com "Enviar também aos parceiros". */
 class ParceirosController extends Controller
 {
-    public function index(): View
+    /** A lista: separadores Todos | A receber | Deixaram de receber (?estado=) e procura no nome, empresa e email (?q=). */
+    public function index(Request $request): View
     {
-        $parceiros = Parceiro::orderByDesc('ativo')->orderBy('nome')->get();
+        $estado = in_array($request->query('estado'), ['ativos', 'fora'], true) ? $request->query('estado') : 'todos';
+        $procura = mb_substr(trim((string) $request->query('q')), 0, 80);
+        $total = Parceiro::count();
+        $ativos = Parceiro::where('ativo', true)->count();
+        $parceiros = Parceiro::query()
+            ->when($estado !== 'todos', fn ($q) => $q->where('ativo', $estado === 'ativos'))
+            ->when($procura !== '', fn ($q) => $q->where(fn ($q) => $q->where('nome', 'like', '%'.$procura.'%')
+                ->orWhere('empresa', 'like', '%'.$procura.'%')->orWhere('email', 'like', '%'.mb_strtolower($procura).'%')))
+            ->orderByDesc('ativo')->orderBy('nome')->get();
 
         return view('painel.parceiros', [
             'parceiros' => $parceiros,
-            'ativos' => $parceiros->where('ativo', true)->count(),
+            'total' => $total,
+            'ativos' => $ativos,
+            'estado' => $estado,
+            'procura' => $procura,
         ]);
     }
 

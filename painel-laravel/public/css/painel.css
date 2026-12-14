@@ -710,12 +710,38 @@ a.resumo-item:hover { border-color: var(--verde-300); color: inherit; }
 .editor-barra .mais-opcoes > summary { width: 40px; height: 40px; border: 1px solid var(--borda); background: #fff; }
 .mais-painel > .mais-separado:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
 
-/* ---------- Parceiros (posts também por email) ---------- */
-.parceiros-forms { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 16px; align-items: start; }
-.formulario textarea { font: inherit; font-weight: 400; padding: 9px 11px; border: 1px solid #D1D5DB; border-radius: 8px; resize: vertical; }
-.parceiros-resumo { margin: 8px 0 4px; font-size: .875rem; color: var(--texto-medio); }
-.parceiro-fora .user-info { opacity: .6; }
+/* ---------- Parceiros (posts também por email) ----------
+   Como os Utilizadores (14 dez): "Juntar uma lista" e "Adicionar parceiro" em janelas; separadores e procura numa barra;
+   uma linha por pessoa (nome e empresa, email, estado e desde quando) com as ações no "⋯" */
+.parceiros-barra { display: flex; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; gap: 8px 24px; border-bottom: 1px solid var(--borda); }
+.parceiros-barra .separadores { border-bottom: 0; }
+.parceiros-procura { display: flex; align-items: center; gap: 8px; padding-bottom: 8px; }
+.parceiros-procura input { width: 300px; max-width: 100%; font: inherit; font-size: .9375rem; padding: 8px 10px; border: 1px solid var(--borda);
+  border-radius: var(--raio); background: #fff; }
+.parceiros-lista { list-style: none; margin: 0; padding: 0; border: 1px solid var(--borda); border-radius: var(--raio-g); background: var(--superficie);
+  box-shadow: var(--sombra-cartao); }
+.parceiros-lista li { display: grid; grid-template-columns: 34px minmax(160px, 1.1fr) minmax(180px, 1fr) 200px 36px; align-items: center; gap: 16px;
+  padding: 12px 18px; }
+.parceiros-lista li + li { border-top: 1px solid var(--borda); }
+.parceiro-nome { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.parceiro-nome b, .parceiro-nome small, .parceiro-email { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.parceiro-nome b { font-weight: 600; color: var(--texto-forte); }
+.parceiro-nome small { font-size: .8125rem; color: var(--texto-fraco); }
+.parceiro-email { min-width: 0; font-size: .9375rem; color: var(--texto-medio); text-decoration: none; }
+.parceiro-email:hover { color: var(--verde-600); text-decoration: underline; }
+.parceiro-estado { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; }
+.parceiro-estado small { font-size: .75rem; color: var(--texto-fraco); }
+.parceiro-fora .avatar { background: var(--texto-fraco); }
+.parceiro-fora .parceiro-nome, .parceiro-fora .parceiro-email { opacity: .65; }
+@media (max-width: 860px) {
+  .parceiros-lista li { grid-template-columns: 34px minmax(0, 1fr) 36px; gap: 4px 12px; }
+  .parceiros-lista .avatar { grid-row: 1 / span 3; align-self: start; }
+  .parceiro-nome, .parceiro-email, .parceiro-estado { grid-column: 2; }
+  .parceiros-lista .mais-opcoes { grid-column: 3; grid-row: 1; }
+  .parceiro-estado { flex-direction: row; align-items: center; gap: 8px; }
+}
 .parceiros-txt { color: var(--verde-600); font-weight: 600; }
+.formulario textarea { font: inherit; font-weight: 400; padding: 9px 11px; border: 1px solid #D1D5DB; border-radius: 8px; resize: vertical; }
 
 /* ---------- Notícias de IA ---------- */
 /* Separadores: Resumo · Notícias · Resumos anteriores (e Publicados | Rejeitados no Histórico) */

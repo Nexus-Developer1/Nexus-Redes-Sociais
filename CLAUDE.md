@@ -115,7 +115,7 @@ Sistema que cria posts para as redes sociais da NEXUS de forma autónoma.
     testes); os posts continuam a ser feitos e o painel mostra "Emails desligados por agora". Nada fica marcado como enviado.
     Desligado a 24 nov a pedido (recomeço do zero); para ligar: EMAILS_LIGADOS=true e `php artisan config:cache`.
   - `php artisan post:enviar-parceiros [--simular]` (cron a cada 5 min): **posts também por email aos parceiros** (desde 24 nov).
-    Lista na página "Parceiros" (`parceiros`: adicionar, colar do Excel/CSV, "Parar de enviar" = `ativo` false; importar nunca reativa
+    Lista na página "Parceiros" (`parceiros`, organizada como os Utilizadores desde 14 dez: "Adicionar parceiro" e "Juntar uma lista" em janelas, separadores Todos | A receber | Deixaram de receber, procura e ações no "⋯"; adicionar, colar do Excel/CSV, "Parar de enviar" = `ativo` false; importar nunca reativa
     quem saiu). **Regra (24 nov): cada post tem SEMPRE as duas vertentes** — redes sociais (Instagram, Facebook e LinkedIn sempre,
     `Post::REDES_SEMPRE`; a IA não tira nenhuma) e email aos parceiros (`posts.enviar_parceiros`, ligado por defeito). Só como exceção
     se desliga ("Não enviar este aos parceiros" no "⋯" ou no passo 4 do editor), e só antes de aprovar. Quem aprova vê as duas: o email
