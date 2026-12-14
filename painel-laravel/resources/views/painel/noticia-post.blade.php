@@ -1,4 +1,4 @@
-{{-- Uma notícia com "Post" (vertentes "Parceiros tecnológicos" e "Cibersegurança" das Notícias): ligação para a fonte e
+{{-- Uma notícia com "Post" (nas três vertentes das Notícias, agrupadas por dia): ligação para a fonte e
      "Pedir um post" (um pedido normal à IA: fica em "Para aprovar", nada sai sem aprovação). O texto vem de fora: só como texto.
      Recebe $n (a notícia), $imagem (logótipo ou null), $pedido (o tema do post para a IA) e $icone (opcional: a imagem é o
      ícone quadrado do site, como nas notícias de IA, e não o logótipo largo de uma marca). --}}
@@ -13,7 +13,7 @@
     <span class="noticia-texto">
         <a href="{{ $n->link }}" target="_blank" rel="noopener noreferrer"><b>{{ $n->titulo }}</b></a>
         @if ($n->descricao)<span class="noticia-desc">{{ $n->descricao }}</span>@endif
-        <small>{{ $n->fonte }}{{ $n->publicada_em ? ' · '.$dia($n->publicada_em) : '' }}</small>
+        <small>{{ $n->fonte }}{{ $n->publicada_em ? ' · '.$n->publicada_em->format('H:i') : '' }} ↗</small>
     </span>
     <form method="POST" action="{{ route('requests.store') }}" data-a-enviar="A pedir…">
         @csrf

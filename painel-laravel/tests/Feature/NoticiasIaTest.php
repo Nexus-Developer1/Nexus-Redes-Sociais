@@ -60,7 +60,7 @@ class NoticiasIaTest extends TestCase
             ->assertSee('Resumos anteriores')->assertDontSee('AMD anuncia EPYC');
         $this->actingAs($user)->get(route('noticias', ['ver' => 'parceiros']))->assertOk()->assertDontSee('Resumos anteriores')
             ->assertSee('AMD anuncia EPYC')->assertSee('Intel lança novo Xeon')->assertSee('nosso parceiro AMD', false);
-        $this->actingAs($user)->get(route('noticias', ['ver' => 'parceiros', 'marca' => 'AMD']))->assertOk()
+        $this->actingAs($user)->get(route('noticias', ['ver' => 'parceiros', 'fonte' => 'AMD']))->assertOk()
             ->assertSee('AMD anuncia EPYC')->assertDontSee('Intel lança novo Xeon');
         // no separador das notícias de IA não aparecem
         $this->actingAs($user)->get(route('noticias', ['ver' => 'noticias']))->assertOk()->assertDontSee('AMD anuncia EPYC');

@@ -19,41 +19,39 @@ class NoticiasIaController extends Controller
 {
     public const SEPARADORES = ['resumo', 'noticias', 'parceiros', 'ciber', 'anteriores'];
 
+    /** As três vertentes: o separador onde se veem as notícias de cada uma e a lista de fontes da configuração. */
+    public const VERTENTES = [
+        'noticias' => [NoticiaIa::IA, 'ia.fontes_noticias'],
+        'parceiros' => [NoticiaIa::PARCEIROS, 'ia.fontes_parceiros'],
+        'ciber' => [NoticiaIa::CIBER, 'ia.fontes_ciber'],
+    ];
+
     public function index(Request $request): View
     {
         $ver = in_array($request->query('ver'), self::SEPARADORES, true) ? $request->query('ver') : 'resumo';
         $resumos = ResumoIa::latest('fim')->limit(30)->get(['id', 'inicio', 'fim', 'conteudo', 'n_noticias', 'created_at']);
         $resumo = $request->filled('resumo') ? ResumoIa::find((int) $request->query('resumo')) : $resumos->first();
-
-        $porFonte = NoticiaIa::deIa()->selectRaw('fonte, count(*) as n')->groupBy('fonte')->orderBy('fonte')->pluck('n', 'fonte');
-        $fonte = $porFonte->has($request->query('fonte')) ? $request->query('fonte') : null;
-        $procura = mb_substr(trim((string) $request->query('q')), 0, 80);
-        $noticias = $ver === 'noticias'
-            ? NoticiaIa::deIa()->when($fonte, fn ($q) => $q->where('fonte', $fonte))
-                ->when($procura !== '', fn ($q) => $q->where(fn ($q) => $q->where('titulo', 'like', '%'.$procura.'%')
-                    ->orWhere('descricao', 'like', '%'.$procura.'%')))
-                ->orderByDesc('publicada_em')->simplePaginate(40)->withQueryString()
-            : collect();
-
         $noticiasDoResumo = $resumo?->noticias() ?? collect();
 
-        // Parceiros: as marcas da configuração (pela ordem de lá, mesmo sem notícias) e o número de notícias de cada uma
-        $contagem = NoticiaIa::deParceiros()->selectRaw('fonte, count(*) as n')->groupBy('fonte')->pluck('n', 'fonte');
-        $marcas = collect(array_keys((array) config('ia.fontes_parceiros')))->mapWithKeys(fn ($m) => [$m => (int) ($contagem[$m] ?? 0)]);
-        $marca = $marcas->has($request->query('marca')) ? $request->query('marca') : null;
-        $parceiros = $ver === 'parceiros'
-            ? NoticiaIa::deParceiros()->when($marca, fn ($q) => $q->where('fonte', $marca))
-                ->orderByDesc('publicada_em')->simplePaginate(30)->withQueryString()
-            : collect();
+        // Número de notícias de cada fonte, por vertente, pela ordem da configuração (mesmo as que ainda não têm nenhuma)
+        $contagem = NoticiaIa::selectRaw('vertente, fonte, count(*) as n')->groupBy('vertente', 'fonte')->get()
+            ->groupBy('vertente')->map(fn ($l) => $l->pluck('n', 'fonte'));
+        $fontes = collect(self::VERTENTES)->map(fn ($v) => collect(array_keys((array) config($v[1])))
+            ->mapWithKeys(fn ($f) => [$f => (int) ($contagem[$v[0]][$f] ?? 0)]));
 
-        // Cibersegurança: as fontes da configuração (pela ordem de lá) e o número de notícias de cada uma
-        $contagemCiber = NoticiaIa::deCiber()->selectRaw('fonte, count(*) as n')->groupBy('fonte')->pluck('n', 'fonte');
-        $fontesCiber = collect(array_keys((array) config('ia.fontes_ciber')))->mapWithKeys(fn ($f) => [$f => (int) ($contagemCiber[$f] ?? 0)]);
-        $fonteCiber = $fontesCiber->has($request->query('fonte')) ? $request->query('fonte') : null;
-        $ciber = $ver === 'ciber'
-            ? NoticiaIa::deCiber()->when($fonteCiber, fn ($q) => $q->where('fonte', $fonteCiber))
-                ->orderByDesc('publicada_em')->simplePaginate(30)->withQueryString()
-            : collect();
+        // A lista da vertente aberta: filtro por fonte (?fonte=, ou ?marca= nos links antigos) e procura no título e na descrição
+        $lista = collect();
+        $fonte = null;
+        $procura = mb_substr(trim((string) $request->query('q')), 0, 80);
+        if (isset(self::VERTENTES[$ver])) {
+            $pedida = $request->query('fonte', $request->query('marca'));
+            $fonte = $fontes[$ver]->has($pedida) ? $pedida : null;
+            $lista = NoticiaIa::where('vertente', self::VERTENTES[$ver][0])
+                ->when($fonte, fn ($q) => $q->where('fonte', $fonte))
+                ->when($procura !== '', fn ($q) => $q->where(fn ($q) => $q->where('titulo', 'like', '%'.$procura.'%')
+                    ->orWhere('descricao', 'like', '%'.$procura.'%')))
+                ->orderByDesc('publicada_em')->simplePaginate(30)->withQueryString();
+        }
 
         return view('painel.noticias', [
             'ver' => $ver,
@@ -61,20 +59,10 @@ class NoticiasIaController extends Controller
             'noticiasDoResumo' => $noticiasDoResumo,
             'fontesDoResumo' => $noticiasDoResumo->pluck('fonte')->unique()->count(),
             'resumos' => $resumos,
-            'noticias' => $noticias,
-            'porFonte' => $porFonte,
+            'fontes' => $fontes,
+            'lista' => $lista,
             'fonte' => $fonte,
             'procura' => $procura,
-            'totalNoticias' => $porFonte->sum(),
-            'fontes' => count((array) config('ia.fontes_noticias')),
-            'marcas' => $marcas,
-            'marca' => $marca,
-            'parceiros' => $parceiros,
-            'totalParceiros' => $contagem->sum(),
-            'fontesCiber' => $fontesCiber,
-            'fonteCiber' => $fonteCiber,
-            'ciber' => $ciber,
-            'totalCiber' => $contagemCiber->sum(),
             'aTrabalhar' => Cache::has(NoticiasIaCommand::A_TRABALHAR) || Cache::has(NoticiasIaCommand::PEDIDO),
         ]);
     }
