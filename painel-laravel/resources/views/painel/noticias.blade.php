@@ -295,7 +295,10 @@
         <nav class="marcas-filtro" aria-label="Fontes de cibersegurança">
             <a href="{{ route('noticias', ['ver' => 'ciber']) }}" @if (! $fonteCiber) aria-current="true" @endif>Todas <span>{{ $totalCiber }}</span></a>
             @foreach ($fontesCiber as $nome => $num)
-                <a href="{{ route('noticias', ['ver' => 'ciber', 'fonte' => $nome]) }}" @if ($fonteCiber === $nome) aria-current="true" @endif>{{ $nome }} <span>{{ $num }}</span></a>
+                <a href="{{ route('noticias', ['ver' => 'ciber', 'fonte' => $nome]) }}" @if ($fonteCiber === $nome) aria-current="true" @endif>
+                    @if ($u = $logo($nome))<img class="fonte-mini" src="{{ $u }}" alt="" width="20" height="20">@endif
+                    {{ $nome }} <span>{{ $num }}</span>
+                </a>
             @endforeach
         </nav>
 
@@ -307,7 +310,7 @@
         @else
             <div class="noticias-cartoes">
                 @foreach ($ciber as $n)
-                    @include('painel.noticia-post', ['imagem' => $logo($n->fonte),
+                    @include('painel.noticia-post', ['imagem' => $logo($n->fonte), 'icone' => true,
                         'pedido' => 'Post de cibersegurança para empresas, a partir desta notícia ('.$n->fonte.'): '.$n->titulo.'. '.$n->descricao
                             .' Explica o risco em linguagem simples e o que uma empresa deve fazer para se proteger (a NEXUS ajuda com cibersegurança, backup e redes). '
                             .'Sem alarmismo, sem nomes de vítimas e sem dizer mal de marcas.'])
