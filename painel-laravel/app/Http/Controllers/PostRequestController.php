@@ -15,16 +15,22 @@ class PostRequestController extends Controller
             'topic' => ['required', 'string', 'max:2000'],
             'publish_at' => ['nullable', 'date', 'after:now'],
             'formato' => ['required', 'in:imagem,carrossel'],
+            'noticia' => ['nullable', 'integer', 'exists:noticias_ia,id'], // "Post" numa notícia da página Notícias
         ], [
             'topic.required' => 'Escreva o tema do post.',
             'publish_at.after' => 'A data de publicação tem de ser no futuro.',
         ]);
+
+        if (! empty($data['noticia']) && PostRequest::ativos()->where('noticia_id', $data['noticia'])->exists()) {
+            return back()->with('ok', 'Esta notícia já tem um post pedido.');
+        }
 
         $pedido = PostRequest::create([
             'topic' => $data['topic'],
             'publish_at' => $data['publish_at'] ?? null,
             'carrossel' => $data['formato'] === 'carrossel', // escolha de quem pede; a IA não decide
             'user_id' => $request->user()->id,
+            'noticia_id' => $data['noticia'] ?? null,
         ]);
 
         return back()->with('pedido_em_curso', $ia->configurado() ? $pedido->id : null)->with('ok', $ia->configurado()

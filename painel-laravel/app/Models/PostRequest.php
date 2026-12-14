@@ -14,7 +14,7 @@ class PostRequest extends Model
         'failed' => 'Falhou',
     ];
 
-    protected $fillable = ['topic', 'publish_at', 'carrossel', 'status', 'user_id', 'post_id', 'error'];
+    protected $fillable = ['topic', 'publish_at', 'carrossel', 'status', 'user_id', 'post_id', 'error', 'noticia_id'];
 
     protected function casts(): array
     {
@@ -32,6 +32,16 @@ class PostRequest extends Model
             'user_id' => $userId,
             'post_id' => $ideia->id,
         ]);
+    }
+
+    /**
+     * Pedidos que ainda contam (a fazer, ou feitos com o post ainda lá): uma notícia com um destes mostra "Post pedido"
+     * e não aceita outro. Os que falharam ou cujo post foi eliminado não contam.
+     */
+    public function scopeAtivos($q)
+    {
+        return $q->where(fn ($q) => $q->whereIn('status', ['new', 'in_progress'])
+            ->orWhere(fn ($q) => $q->where('status', 'done')->whereHas('post')));
     }
 
     public function user(): BelongsTo

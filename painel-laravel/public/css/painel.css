@@ -783,6 +783,10 @@ a.resumo-item:hover { border-color: var(--verde-300); color: inherit; }
   background: var(--verde-50); color: var(--verde-600); font: inherit; font-size: .8125rem; font-weight: 600; cursor: pointer; white-space: nowrap; }
 .btn-post:hover { background: var(--verde-600); border-color: var(--verde-600); color: #fff; }
 .btn-post:disabled { opacity: .6; cursor: wait; }
+/* Notícia que já deu um post: "Post pedido" / "Ver o post" em cinzento, para não se pedir duas vezes */
+.btn-post--feito { background: var(--fundo); border-color: var(--borda); color: var(--texto-medio); text-decoration: none; cursor: default; }
+a.btn-post--feito { cursor: pointer; }
+a.btn-post--feito:hover { background: var(--verde-50); border-color: var(--verde-200); color: var(--verde-600); }
 
 .ideias-fila-cartoes { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 12px; }
 .ideia-cartao { margin: 0; display: flex; flex-direction: column; justify-content: space-between; gap: 12px; padding: 14px 16px;

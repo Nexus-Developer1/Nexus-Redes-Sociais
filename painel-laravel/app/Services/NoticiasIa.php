@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\NoticiaIa;
 use App\Models\ResumoIa;
 use App\Services\Ia\ResumoNoticias;
+use App\Services\Ia\TraducaoNoticias;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Sleep;
@@ -142,13 +143,28 @@ class NoticiasIa
             $lista[] = [
                 'titulo' => mb_substr($limpa($titulo), 0, 300),
                 'link' => mb_substr($link, 0, 700),
-                'descricao' => mb_substr($limpa($descricao), 0, 600) ?: null,
+                'descricao' => NoticiaIa::limparDescricao(mb_substr($limpa($descricao), 0, 600) ?: null),
                 'publicada_em' => $quando?->setTimezone(config('app.timezone')),
             ];
         }
         usort($lista, fn ($a, $b) => ($b['publicada_em']?->timestamp ?? 0) <=> ($a['publicada_em']?->timestamp ?? 0));
 
         return $lista;
+    }
+
+    /**
+     * Traduz para português as notícias que ainda não o estão (do último mês, as mais recentes primeiro).
+     * Fica a meio se a IA falhar: as que faltam entram na próxima recolha.
+     *
+     * @throws RuntimeException se a IA falhar
+     */
+    public function traduzirPorFazer(int $maximo = 200): int
+    {
+        $porFazer = NoticiaIa::whereNull('titulo_pt')
+            ->where(fn ($q) => $q->whereNull('publicada_em')->orWhere('publicada_em', '>=', now()->subDays(self::DIAS_PARCEIROS)))
+            ->orderByDesc('publicada_em')->limit($maximo)->get();
+
+        return $porFazer->isEmpty() ? 0 : app(TraducaoNoticias::class)->traduzir($porFazer);
     }
 
     /**

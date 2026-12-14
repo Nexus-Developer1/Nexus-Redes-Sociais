@@ -158,7 +158,7 @@
                             @if ($deste->isNotEmpty())
                                 <ul class="cartao-ia-links">
                                     @foreach ($deste as $n)
-                                        <li><a href="{{ $n->link }}" target="_blank" rel="noopener noreferrer">{{ $n->titulo }} ↗</a> <small>{{ $n->fonte }}</small></li>
+                                        <li><a href="{{ $n->link }}" target="_blank" rel="noopener noreferrer">{{ $n->tituloLegivel() }} ↗</a> <small>{{ $n->fonte }}</small></li>
                                     @endforeach
                                 </ul>
                             @endif

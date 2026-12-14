@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Console\Commands\NoticiasIaCommand;
 use App\Models\NoticiaIa;
+use App\Models\PostRequest;
 use App\Models\ResumoIa;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -49,9 +50,13 @@ class NoticiasIaController extends Controller
             $lista = NoticiaIa::where('vertente', self::VERTENTES[$ver][0])
                 ->when($fonte, fn ($q) => $q->where('fonte', $fonte))
                 ->when($procura !== '', fn ($q) => $q->where(fn ($q) => $q->where('titulo', 'like', '%'.$procura.'%')
-                    ->orWhere('descricao', 'like', '%'.$procura.'%')))
+                    ->orWhere('descricao', 'like', '%'.$procura.'%')->orWhere('titulo_pt', 'like', '%'.$procura.'%')
+                    ->orWhere('descricao_pt', 'like', '%'.$procura.'%')))
                 ->orderByDesc('publicada_em')->simplePaginate(30)->withQueryString();
         }
+        // As notícias desta página que já têm um post pedido (mostram "Post pedido" ou "Ver o post" em vez de "Post")
+        $pedidos = $lista->isEmpty() ? collect() : PostRequest::ativos()->with('post')
+            ->whereIn('noticia_id', $lista->pluck('id'))->latest('id')->get()->unique('noticia_id')->keyBy('noticia_id');
 
         return view('painel.noticias', [
             'ver' => $ver,
@@ -63,6 +68,7 @@ class NoticiasIaController extends Controller
             'lista' => $lista,
             'fonte' => $fonte,
             'procura' => $procura,
+            'pedidos' => $pedidos,
             'aTrabalhar' => Cache::has(NoticiasIaCommand::A_TRABALHAR) || Cache::has(NoticiasIaCommand::PEDIDO),
         ]);
     }

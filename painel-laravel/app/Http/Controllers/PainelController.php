@@ -27,6 +27,20 @@ class PainelController extends Controller
         'rejeitados' => ['Rejeitados', Post::REJECTED],
     ];
 
+    /** Ligação para o cartão de um post, na secção onde ele está agora (ex.: da página Notícias, "Ver o post"). */
+    public static function linkDoPost(Post $post): string
+    {
+        $ver = match ($post->status) {
+            Post::APPROVED => 'agendados',
+            Post::IDEA, Post::CREATING => 'ideias',
+            Post::PUBLISHED => 'publicados',
+            Post::REJECTED => 'rejeitados',
+            default => 'fila',
+        };
+
+        return route('painel', ['ver' => $ver]).'#post-'.$post->id;
+    }
+
     public function index(Request $request): View
     {
         // Links antigos: "Pedidos de posts" está em "Ideias e em criação"; "Publicados" e "Rejeitados" em "Histórico".

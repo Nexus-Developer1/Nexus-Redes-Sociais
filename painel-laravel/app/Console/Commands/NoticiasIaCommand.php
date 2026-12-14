@@ -12,10 +12,12 @@ use Throwable;
 /**
  * O agente das notícias de IA: recolhe as notícias dos feeds e a IA faz o resumo (página "Notícias de IA").
  * Corre à segunda e à quinta-feira às 08:00 e, com --pedido, a cada minuto só se alguém carregou em "Recolher agora".
+ * No fim, a IA traduz para português as notícias novas (--traduzir: só isso, sem recolher nem resumir).
  */
 class NoticiasIaCommand extends Command
 {
-    protected $signature = 'ia:noticias {--pedido : Só trabalha se alguém pediu no painel ("Recolher agora")}';
+    protected $signature = 'ia:noticias {--pedido : Só trabalha se alguém pediu no painel ("Recolher agora")}
+        {--traduzir : Só traduz as notícias que ainda estão por traduzir}';
 
     protected $description = 'Recolhe as notícias de IA dos feeds e faz o resumo com a IA';
 
@@ -38,6 +40,11 @@ class NoticiasIaCommand extends Command
         }
         Cache::put(self::A_TRABALHAR, 1, now()->addMinutes(10));
         try {
+            if ($this->option('traduzir')) {
+                $ia->configurado() ? $this->traduzir($agente) : $this->line('IA não configurada (IA_CHAVE).');
+
+                return self::SUCCESS;
+            }
             $r = $agente->recolher();
             $this->info("Notícias novas: {$r['novas']}");
             foreach ($r['erros'] as $fonte => $erro) {
@@ -56,11 +63,23 @@ class NoticiasIaCommand extends Command
                 Log::warning('Resumo das notícias de IA falhou: '.$e->getMessage());
                 $this->warn('O resumo falhou: '.$e->getMessage());
             }
+            $this->traduzir($agente);
         } finally {
             Cache::forget(self::A_TRABALHAR);
             $trinco->release();
         }
 
         return self::SUCCESS;
+    }
+
+    /** A tradução falhar (ex.: limite de pedidos da IA) não estraga nada: as que faltam ficam para a próxima vez. */
+    private function traduzir(NoticiasIa $agente): void
+    {
+        try {
+            $this->info('Notícias traduzidas: '.$agente->traduzirPorFazer());
+        } catch (Throwable $e) {
+            Log::warning('Tradução das notícias falhou: '.$e->getMessage());
+            $this->warn('A tradução falhou: '.$e->getMessage());
+        }
     }
 }

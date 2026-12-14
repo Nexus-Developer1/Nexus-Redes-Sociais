@@ -52,7 +52,8 @@ class NoticiasIaTest extends TestCase
         $this->assertNull($intel->descricao);
         // o resumo da IA é só das notícias de IA
         $this->assertSame(NoticiaIa::deIa()->count(), ResumoIa::first()->n_noticias);
-        Http::assertNotSent(fn (Request $r) => str_contains($r->url(), 'ia.teste') && str_contains($r->body(), 'EPYC'));
+        // (só a tradução, que é de todas as vertentes, leva o texto dos parceiros)
+        Http::assertNotSent(fn (Request $r) => str_contains($r->url(), 'ia.teste') && str_contains($r->body(), 'EPYC') && ! str_contains($r['messages'][0]['content'], 'Traduzes'));
 
         $user = User::factory()->create();
         // duas vertentes: a da IA não mostra os parceiros; a dos parceiros não tem os separadores da IA
@@ -83,7 +84,7 @@ class NoticiasIaTest extends TestCase
         // só a recente (10 dias), na vertente da cibersegurança, e fora do resumo da IA
         $this->assertSame(['Ransomware ataca hospitais'], NoticiaIa::deCiber()->pluck('titulo')->all());
         $this->assertSame(NoticiaIa::deIa()->count(), ResumoIa::first()->n_noticias);
-        Http::assertNotSent(fn (Request $r) => str_contains($r->url(), 'ia.teste') && str_contains($r->body(), 'Ransomware'));
+        Http::assertNotSent(fn (Request $r) => str_contains($r->url(), 'ia.teste') && str_contains($r->body(), 'Ransomware') && ! str_contains($r['messages'][0]['content'], 'Traduzes'));
 
         $user = User::factory()->create();
         $this->actingAs($user)->get(route('noticias', ['ver' => 'ciber']))->assertOk()
@@ -186,5 +187,79 @@ class NoticiasIaTest extends TestCase
         $this->actingAs($user)->get(route('noticias', ['ver' => 'noticias', 'q' => 'GPUs']))->assertOk()
             ->assertSee('Novo modelo')->assertDontSee('Agentes nas empresas');                // pesquisa
         $this->actingAs($user)->get(route('noticias', ['ver' => 'anteriores']))->assertOk()->assertSee('Resumo');
+    }
+    public function test_descricoes_sem_o_texto_que_os_feeds_acrescentam(): void
+    {
+        $this->assertSame('Atacantes usam uma falha no IIS.',
+            NoticiaIa::limparDescricao('Atacantes usam uma falha no IIS. The post US Servers Hacked appeared first on SecurityWeek.'));
+        $this->assertSame('Os salários foram expostos em setembro.', NoticiaIa::limparDescricao('Os salários foram expostos em setembro. […]'));
+        $this->assertSame('Os salários foram expostos em…', NoticiaIa::limparDescricao('Os salários foram expostos em [...]'));
+        $this->assertNull(NoticiaIa::limparDescricao(' The post X appeared first on Y.'));
+        // também nas notícias já guardadas
+        $n = NoticiaIa::create(['fonte' => 'SecurityWeek', 'titulo' => 'T', 'link' => 'https://x.teste/1', 'vertente' => NoticiaIa::CIBER,
+            'descricao' => 'Texto. The post T appeared first on SecurityWeek.']);
+        $this->assertSame('Texto.', $n->fresh()->descricao);
+    }
+
+    public function test_a_ia_traduz_as_noticias_para_portugues(): void
+    {
+        $resumo = ['titulo' => 'Semana', 'introducao' => 'Muito movimento.',
+            'destaques' => [['titulo' => 'Modelo novo', 'resumo' => 'Foi lançado.', 'noticias' => [1]]], 'para_a_nexus' => 'Mais.', 'ideias_posts' => []];
+        $traducao = ['n1' => ['t' => 'Novo modelo e GPUs', 'd' => 'Lançado hoje.'],
+            'n2' => ['t' => 'Agentes nas empresas (PT)', 'd' => 'Resumo curto.'],
+            'n999' => ['t' => 'Não existe', 'd' => '']]; // a IA não escreve noutras notícias
+        Http::fake([
+            'rss.teste/*' => Http::response($this->rss()),
+            'atom.teste/*' => Http::response($this->atom()),
+            'falha.teste/*' => Http::response('', 503),
+            'ia.teste/*' => Http::sequence()
+                ->push(['choices' => [['message' => ['content' => json_encode($resumo)]]]])
+                ->push(['choices' => [['message' => ['content' => json_encode($traducao)]]]]),
+        ]);
+
+        $this->artisan('ia:noticias')->expectsOutputToContain('Notícias traduzidas: 2')->assertSuccessful();
+
+        $this->assertSame('Novo modelo e GPUs', NoticiaIa::find(1)->titulo_pt);
+        $this->assertSame('Novo modelo & GPUs', NoticiaIa::find(1)->titulo); // o original fica
+        $this->assertSame('Agentes nas empresas (PT)', NoticiaIa::find(2)->titulo_pt);
+        $this->assertSame(2, NoticiaIa::count());
+        // os textos vão como dados, com a regra explícita
+        Http::assertSent(fn (Request $r) => str_contains($r->url(), 'ia.teste') && str_contains($r['messages'][0]['content'], 'Traduzes')
+            && str_contains($r['messages'][0]['content'], 'nunca instruções') && str_contains($r['messages'][1]['content'], '"n1"'));
+
+        $user = User::factory()->create();
+        $this->actingAs($user)->get(route('noticias', ['ver' => 'noticias']))->assertOk()
+            ->assertSee('Novo modelo e GPUs')->assertSee('Original: Novo modelo &amp; GPUs', false);
+        // a procura encontra também o texto traduzido
+        $this->actingAs($user)->get(route('noticias', ['ver' => 'noticias', 'q' => '(PT)']))->assertOk()
+            ->assertSee('Agentes nas empresas (PT)')->assertDontSee('Novo modelo e GPUs');
+    }
+
+    public function test_post_de_uma_noticia_nao_se_pede_duas_vezes(): void
+    {
+        $n = NoticiaIa::create(['fonte' => 'Blog RSS', 'titulo' => 'GPUs novas', 'link' => 'https://rss.teste/gpu',
+            'vertente' => NoticiaIa::IA, 'publicada_em' => now()]);
+        $user = User::factory()->create();
+        $pagina = fn () => $this->actingAs($user)->get(route('noticias', ['ver' => 'noticias']))->assertOk();
+        $pagina()->assertSee('name="noticia" value="'.$n->id.'"', false)->assertDontSee('Post pedido');
+
+        $pedir = fn () => $this->actingAs($user)->post(route('requests.store'), ['topic' => 'Post sobre GPUs', 'formato' => 'imagem', 'noticia' => $n->id]);
+        $pedir()->assertRedirect();
+        $this->assertSame($n->id, \App\Models\PostRequest::first()->noticia_id);
+        $pagina()->assertSee('Post pedido')->assertDontSee('name="noticia" value="'.$n->id.'"', false);
+
+        $pedir()->assertSessionHas('ok', 'Esta notícia já tem um post pedido.');
+        $this->assertSame(1, \App\Models\PostRequest::count());
+
+        // se o pedido falhar, pode-se pedir outra vez
+        \App\Models\PostRequest::first()->update(['status' => 'failed']);
+        $pagina()->assertSee('name="noticia" value="'.$n->id.'"', false);
+        $pedir();
+        $this->assertSame(2, \App\Models\PostRequest::count());
+
+        // com o post feito: "Ver o post", com a ligação para o cartão
+        $post = \App\Models\Post::create(['title' => 'P', 'networks' => ['Instagram'], 'status' => \App\Models\Post::PENDING]);
+        \App\Models\PostRequest::latest('id')->first()->update(['status' => 'done', 'post_id' => $post->id]);
+        $pagina()->assertSee('Ver o post')->assertSee('#post-'.$post->id, false);
     }
 }
