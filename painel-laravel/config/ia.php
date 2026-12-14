@@ -4,7 +4,7 @@
 |--------------------------------------------------------------------------
 | IA que escreve os posts (pedidos do painel e alterações pedidas)
 |--------------------------------------------------------------------------
-| Fornecedor com API no formato OpenAI (Groq para testes, grátis).
+| Fornecedor com API no formato OpenAI: em produção, a Groq.
 | Sem IA_CHAVE nada é feito: os pedidos ficam à espera, como antes.
 | A imagem não é feita pela IA: a IA só escreve os textos e escolhe o modelo;
 | o servidor monta a imagem com os modelos (public/modelos).

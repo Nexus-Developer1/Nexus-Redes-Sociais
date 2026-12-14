@@ -118,7 +118,7 @@ class TratarPedidos extends Command
                 $post?->delete();
             }
             if (str_contains($e->getMessage(), 'erro 429')) {
-                // Limite do plano gratuito: o pedido volta à fila e tenta-se de novo no minuto seguinte.
+                // Limite de pedidos da IA: o pedido volta à fila e tenta-se de novo no minuto seguinte.
                 $pedido->update(['status' => 'new', 'error' => 'Limite da IA atingido; volta a tentar sozinho.']);
             } else {
                 $pedido->update(['status' => 'failed', 'error' => mb_substr($e->getMessage(), 0, 1000)]);

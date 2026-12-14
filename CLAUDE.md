@@ -91,7 +91,7 @@ Sistema que cria posts para as redes sociais da NEXUS de forma autónoma.
     (AMD, Intel, NVIDIA, Supermicro, Micron, Microsoft, VMware, DataCore, Open-E, Altaro, Riello UPS, Netgear, Ubiquiti), filtro por
     marca e "Post" em cada notícia. Ficam na mesma
     tabela com `noticias_ia.parceiro` = true (`NoticiaIa::deParceiros()` / `deIa()`), até 30 dias e 6 por marca, e **não entram no
-    resumo da IA** (a Groq gratuita não aguenta). Intel, Netgear, Ubiquiti e Micron não têm RSS que funcione: vão pelo Google
+    resumo da IA** (não cabem no limite de texto da IA). Intel, Netgear, Ubiquiti e Micron não têm RSS que funcione: vão pelo Google
     Notícias (títulos sem o " - site", páginas genéricas com menos de 4 palavras ficam de fora). Logótipos oficiais a cores em
     `public/img/marcas/<marca>.svg|png` (Wikimedia Commons e sites das marcas; Riello UPS e Open-E do site oficial; Altaro, DataCore
     e Ubiquiti só o símbolo, por isso a etiqueta mostra também o nome). Os SVG foram verificados: sem scripts.
@@ -136,8 +136,8 @@ Sistema que cria posts para as redes sociais da NEXUS de forma autónoma.
   Miniaturas dos cartões e da biblioteca: `App\Support\Miniatura` (JPEG feito na 1.ª vez em `public/imagens-posts/mini/`).
   - `php artisan post:tratar-pedidos` (cron a cada minuto): a **IA automática** cria os posts de "Pedir um post" e refaz os que têm
     "Pedir alteração" (só posts com modelo; o pedido pode trazer a data de publicação, que a IA não muda), gera a imagem com os modelos e põe-nos "À espera de aprovação". Nunca aprova nem publica.
-    Fornecedor com API formato OpenAI em `config/ia.php` (`IA_ENDERECO`, `IA_CHAVE`, `IA_MODELO`=qwen/qwen3.8-27b, o melhor em PT-PT); para testes: **Groq** (grátis),
-    conta própria da NEXUS (não usar a chave da conta partilhada da advocacia). Sem `IA_CHAVE` não faz nada. Produção: talvez API do Claude (~1 €/mês).
+    Fornecedor com API formato OpenAI em `config/ia.php` (`IA_ENDERECO`, `IA_CHAVE`, `IA_MODELO`=qwen/qwen3.8-27b, o melhor em PT-PT); **IA de produção: Groq**,
+    conta própria da NEXUS (não usar a chave da conta partilhada da advocacia). Sem `IA_CHAVE` não faz nada.
   - `php artisan post:calendario-ia` (cron a cada minuto): **calendário automático**. A IA troca o tema das ideias com "Trocar tema",
     faz cada ideia sozinha `IA_IDEIAS_DIAS_ANTES` (7) dias antes da data e, de segunda a sexta, propõe uma vez por semana as ideias da semana
     seguinte até `IA_IDEIAS_POR_SEMANA` (3 por defeito; **1 no servidor desde 23 nov 2026**), a pensar nos feriados e dias especiais (`App\Services\DatasEspeciais`).

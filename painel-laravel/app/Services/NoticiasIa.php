@@ -22,7 +22,7 @@ class NoticiasIa
     /** No máximo, por fonte e por recolha (as mais recentes). */
     public const POR_FONTE = 15;
 
-    /** No máximo, num resumo (as mais recentes): a IA gratuita tem pouco espaço. */
+    /** No máximo, num resumo (as mais recentes): a IA tem um limite de texto por pedido. */
     public const NO_RESUMO = 45;
 
     /** Parceiros: publicam menos (a Riello e a Open-E uma vez por mês), por isso entram notícias até 30 dias. */
@@ -150,7 +150,7 @@ class NoticiasIa
         $ultimo = ResumoIa::latest('fim')->first();
         $inicio = $ultimo?->fim ?? now()->subDays(4);
         $fim = now();
-        // Só as de IA: os parceiros têm o separador próprio (e a IA gratuita não tem espaço para mais 13 fontes)
+        // Só as de IA: os parceiros têm o separador próprio (e não cabem mais 13 fontes no limite de texto da IA)
         $noticias = NoticiaIa::deIa()->where(fn ($q) => $q->where('created_at', '>', $inicio)->orWhere('publicada_em', '>', $inicio))
             ->orderByDesc('publicada_em')->limit(self::NO_RESUMO)->get();
         if ($noticias->isEmpty()) {

@@ -132,7 +132,7 @@ class PostWriter
                 ]);
 
             if ($resposta->failed()) {
-                // 429 = limite do plano gratuito; o comando volta a tentar mais tarde.
+                // 429 = limite de pedidos da IA; o comando volta a tentar mais tarde.
                 throw ClienteIa::erro($resposta);
             }
 

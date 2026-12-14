@@ -26,7 +26,7 @@ class ClienteIa
     }
 
     /**
-     * Chamada à IA. Se o plano gratuito pedir para esperar (429 com retry-after até 30 s),
+     * Chamada à IA. Se a IA pedir para esperar (limite de pedidos: 429 com retry-after até 30 s),
      * espera e tenta outra vez, até 3 vezes, em vez de desistir.
      */
     public function chamar(int $timeout, array $pedido): Response
@@ -48,7 +48,7 @@ class ClienteIa
         return (string) $resposta->json('choices.0.message.content');
     }
 
-    /** Erro com a mensagem que a IA devolveu (ex.: 429 = limite do plano gratuito). */
+    /** Erro com a mensagem que a IA devolveu (ex.: 429 = limite de pedidos da IA). */
     public static function erro(Response $resposta): RuntimeException
     {
         return new RuntimeException('A IA respondeu com erro '.$resposta->status().': '

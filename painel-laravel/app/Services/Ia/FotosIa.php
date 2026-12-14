@@ -40,7 +40,7 @@ class FotosIa
                 'temperature' => 0,
             ]);
         if ($resposta->failed()) {
-            // Não é "nenhuma serve": a IA não respondeu (ex.: limite do plano gratuito). Quem chama decide o que fazer.
+            // Não é "nenhuma serve": a IA não respondeu (ex.: limite de pedidos). Quem chama decide o que fazer.
             throw new RuntimeException('A IA não conseguiu escolher a foto (erro '.$resposta->status().').');
         }
         preg_match('/\d+/', ClienteIa::texto($resposta), $m);

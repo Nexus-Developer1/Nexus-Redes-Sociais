@@ -52,7 +52,7 @@ class NoticiasIaCommand extends Command
                 $resumo = $agente->resumir();
                 $this->info($resumo ? "Resumo #{$resumo->id}: {$resumo->conteudo['titulo']} ({$resumo->n_noticias} notícias)" : 'Sem notícias novas para resumir.');
             } catch (Throwable $e) {
-                // ex.: limite do plano gratuito: as notícias ficam guardadas e entram no próximo resumo
+                // ex.: limite de pedidos da IA: as notícias ficam guardadas e entram no próximo resumo
                 Log::warning('Resumo das notícias de IA falhou: '.$e->getMessage());
                 $this->warn('O resumo falhou: '.$e->getMessage());
             }
