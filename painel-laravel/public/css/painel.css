@@ -726,71 +726,82 @@ a.resumo-item:hover { border-color: var(--verde-300); color: inherit; }
 .separadores a[aria-current] { color: var(--verde-600); border-bottom-color: var(--verde-600); }
 .separadores a span { margin-left: 4px; padding: 1px 8px; border-radius: 999px; background: var(--fundo); font-size: .75rem; color: var(--texto-medio); }
 
-/* Resumo em painel: faixa escura no topo, grelha de cartões (largura toda) e as ideias de posts numa fila */
-.resumo-faixa { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px 40px; flex-wrap: wrap;
-  padding: 28px 32px; border-radius: var(--raio-g); color: #fff;
-  background: radial-gradient(circle at 92% 10%, rgba(22,163,74,.35), transparent 45%), linear-gradient(135deg, #0b1a10 0%, #12321f 100%); }
-.resumo-faixa-texto { flex: 1 1 520px; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
-.resumo-faixa-periodo { width: fit-content; padding: 4px 10px; border-radius: 999px; background: rgba(22,163,74,.25); color: #86efac;
-  font-size: .75rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
-.resumo-faixa h2 { margin: 0; font-size: 1.75rem; line-height: 1.2; color: #fff; }
-.resumo-faixa p { margin: 0; max-width: 90ch; font-size: 1rem; line-height: 1.6; color: rgba(255,255,255,.78); }
-.resumo-faixa-numeros { display: flex; gap: 10px; margin: 0; }
-.resumo-faixa-numeros div { min-width: 92px; padding: 10px 14px; border-radius: var(--raio); background: rgba(255,255,255,.07);
-  border: 1px solid rgba(255,255,255,.1); text-align: center; }
-.resumo-faixa-numeros dd { margin: 0; font-size: 1.5rem; font-weight: 700; line-height: 1.1; color: #fff; }
-.resumo-faixa-numeros dt { order: 2; font-size: .75rem; color: rgba(255,255,255,.65); }
-.resumo-faixa-numeros div { display: flex; flex-direction: column-reverse; }
-
-/* "Para a NEXUS": faixa verde clara a toda a largura, com o texto inteiro */
-.resumo-nexus { display: flex; gap: 16px; align-items: flex-start; padding: 18px 22px; border-radius: var(--raio-g); background: var(--verde-50);
-  border: 1px solid var(--verde-200); }
-.resumo-nexus-icone { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--verde-600); color: #fff; }
-.resumo-nexus h3 { margin: 0 0 4px; font-size: .8125rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--verde-600); }
-.resumo-nexus p { margin: 0; max-width: 110ch; line-height: 1.6; color: var(--texto-forte); }
-/* Secções do resumo (Destaques, Ideias de posts): título pequeno com o número */
+/* Resumo (14 dez): duas colunas. À esquerda o panorama e os destaques numa lista por ordem de prioridade (na cibersegurança,
+   de perigo), com o texto inteiro; à direita "Para a NEXUS" e as ideias de posts. Em ecrãs estreitos fica tudo numa coluna. */
+.resumo-grelha { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 24px; align-items: start; }
+.resumo-principal { min-width: 0; display: flex; flex-direction: column; gap: 20px; }
+.resumo-lado { position: sticky; top: 16px; display: flex; flex-direction: column; gap: 16px; }
+@media (max-width: 1100px) { .resumo-grelha { grid-template-columns: 1fr; } .resumo-lado { position: static; } }
+.resumo-cabeca { display: flex; flex-direction: column; gap: 8px; padding: 22px 24px; border-radius: var(--raio-g); background: var(--superficie);
+  border: 1px solid var(--borda); box-shadow: var(--sombra-cartao); }
+.resumo-cabeca-meta { margin: 0; display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; font-size: .8125rem; color: var(--texto-medio); }
+.resumo-periodo { padding: 3px 10px; border-radius: 999px; background: var(--verde-50); color: var(--verde-600); font-weight: 700; }
+.resumo-cabeca h2 { margin: 0; font-size: 1.5rem; line-height: 1.25; color: var(--texto-forte); }
+.resumo-cabeca > p:last-child { margin: 0; max-width: 95ch; line-height: 1.6; color: var(--texto-medio); }
+/* Secções do resumo: título pequeno com o número; à direita, quantos destaques há de cada nível */
 .resumo-seccao { display: flex; flex-direction: column; gap: 12px; }
-.resumo-titulo { margin: 4px 0 0; display: flex; align-items: center; gap: 8px; font-size: .8125rem; font-weight: 700; letter-spacing: .06em;
+.resumo-seccao-topo { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; }
+.resumo-titulo { margin: 0; display: flex; align-items: center; gap: 8px; font-size: .8125rem; font-weight: 700; letter-spacing: .06em;
   text-transform: uppercase; color: var(--texto-fraco); }
 .resumo-titulo span { padding: 1px 8px; border-radius: 999px; background: var(--superficie); border: 1px solid var(--borda); color: var(--texto-medio); letter-spacing: 0; }
-.cartoes-ia { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 16px; align-items: stretch; }
-.cartao-ia { display: flex; flex-direction: column; gap: 10px; padding: 18px 20px; border-radius: var(--raio-g); background: var(--superficie);
-  border: 1px solid var(--borda); box-shadow: var(--sombra-cartao); }
-.cartao-ia-topo { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.cartao-ia-num { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--verde-600);
-  color: #fff; font-size: .8125rem; font-weight: 700; }
-.cartao-ia-fontes { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .75rem; color: var(--texto-fraco); }
-.cartao-ia h3 { margin: 0; font-size: 1.0625rem; line-height: 1.3; }
-/* Prioridade (perigo, na cibersegurança) de cada destaque: etiqueta no topo e uma barra de cor à esquerda do cartão */
 .resumo-titulo small { font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--texto-fraco); }
-.cartao-ia--critico { border-left: 4px solid #dc2626; }
-.cartao-ia--alto { border-left: 4px solid #ea580c; }
-.cartao-ia--medio { border-left: 4px solid #d97706; }
-.cartao-ia--baixo { border-left: 4px solid #94a3b8; }
-.nivel { width: fit-content; padding: 3px 10px; border-radius: 999px; font-size: .75rem; font-weight: 700; line-height: 1.3; }
+.niveis-contagem { margin: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+/* Os níveis: etiqueta e cor (vermelho, laranja, âmbar, cinzento) */
+.nivel { width: fit-content; padding: 3px 10px; border-radius: 999px; font-size: .75rem; font-weight: 700; line-height: 1.3; white-space: nowrap; }
 .nivel--critico { background: #fee2e2; color: #b91c1c; }
 .nivel--alto { background: #ffedd5; color: #c2410c; }
 .nivel--medio { background: #fef3c7; color: #a16207; }
 .nivel--baixo { background: #f1f5f9; color: #475569; }
-/* Cibersegurança: o que as empresas devem fazer */
-.cartao-ia-acao { margin: 0; padding: 8px 12px; border-radius: var(--raio); background: #f8fafc; border: 1px solid var(--borda);
+/* Os destaques: uma caixa, um por linha, com a barra e o número na cor do nível e "Pedir um post" à direita */
+.destaques { list-style: none; margin: 0; padding: 0; border: 1px solid var(--borda); border-radius: var(--raio-g); background: var(--superficie);
+  box-shadow: var(--sombra-cartao); overflow: hidden; }
+.destaque { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; gap: 16px; padding: 18px 20px; border-left: 4px solid transparent; }
+.destaque + .destaque { border-top: 1px solid var(--borda); }
+.destaque-num { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: var(--verde-600); color: #fff;
+  font-size: .875rem; font-weight: 700; }
+.destaque--critico { border-left-color: #dc2626; } .destaque--critico .destaque-num { background: #dc2626; }
+.destaque--alto { border-left-color: #ea580c; } .destaque--alto .destaque-num { background: #ea580c; }
+.destaque--medio { border-left-color: #d97706; } .destaque--medio .destaque-num { background: #d97706; }
+.destaque--baixo { border-left-color: #94a3b8; } .destaque--baixo .destaque-num { background: #94a3b8; }
+.destaque-corpo { min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.destaque-topo { display: flex; flex-direction: column; gap: 6px; }
+.destaque h4 { margin: 0; font-size: 1.0625rem; line-height: 1.35; color: var(--texto-forte); }
+.destaque-corpo > p { margin: 0; max-width: 95ch; line-height: 1.6; color: var(--texto-medio); }
+.destaque-corpo > .destaque-acao { padding: 8px 12px; border-radius: var(--raio); background: #f8fafc; border: 1px solid var(--borda);
   font-size: .875rem; line-height: 1.5; color: var(--texto-forte); }
-.cartao-ia-texto { margin: 0; line-height: 1.55; color: var(--texto-medio);
-  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-/* "Ler tudo": o texto inteiro substitui o resumo cortado */
-.cartao-ia:has(.cartao-ia-mais[open]) .cartao-ia-texto { display: none; }
-.cartao-ia-mais > summary { width: fit-content; cursor: pointer; color: var(--verde-600); font-weight: 600; font-size: .8125rem; list-style: none; }
-.cartao-ia-mais > summary::-webkit-details-marker { display: none; }
-.cartao-ia-mais > summary::after { content: " ›"; }
-.cartao-ia-mais[open] > summary::after { content: " ‹"; }
-.cartao-ia-mais p { margin: 8px 0 0; line-height: 1.55; color: var(--texto-medio); }
-.cartao-ia-links { list-style: none; margin: 10px 0 0; padding: 10px 0 0; border-top: 1px solid var(--borda); display: flex; flex-direction: column;
-  gap: 6px; font-size: .8125rem; }
-.cartao-ia-links a { color: var(--texto-forte); text-decoration: none; }
-.cartao-ia-links a:hover { color: var(--verde-600); text-decoration: underline; }
-.cartao-ia-links small { color: var(--texto-fraco); }
-.cartao-ia-pe { margin: auto 0 0; padding-top: 2px; } /* sempre no fundo do cartão */
-.cartao-ia-mais summary:focus:not(:focus-visible) { outline: none; }
+.destaque-fontes > summary { display: flex; align-items: center; gap: 8px; width: fit-content; max-width: 100%; cursor: pointer; list-style: none;
+  font-size: .8125rem; color: var(--texto-fraco); }
+.destaque-fontes > summary::-webkit-details-marker { display: none; }
+.destaque-fontes > summary::after { content: "Ver as fontes ›"; color: var(--verde-600); font-weight: 600; white-space: nowrap; }
+.destaque-fontes[open] > summary::after { content: "Esconder ‹"; }
+.destaque-fontes summary:focus:not(:focus-visible) { outline: none; }
+.destaque-logos { display: inline-flex; gap: 3px; }
+.destaque-logos img { width: 18px; height: 18px; border-radius: 4px; object-fit: contain; }
+.destaque-links { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: .875rem; }
+.destaque-links a { color: var(--texto-forte); text-decoration: none; }
+.destaque-links a:hover { color: var(--verde-600); text-decoration: underline; }
+.destaque-links small { color: var(--texto-fraco); }
+.destaque-post { margin: 0; align-self: start; }
+@media (max-width: 640px) {
+  .destaque { grid-template-columns: 28px minmax(0, 1fr); gap: 12px; padding: 16px; }
+  .destaque-num { width: 28px; height: 28px; }
+  .destaque-post { grid-column: 2; }
+}
+/* Coluna da direita: "Para a NEXUS" (verde) e as ideias de posts */
+.lado-caixa { display: flex; flex-direction: column; gap: 10px; padding: 18px 20px; border-radius: var(--raio-g); background: var(--superficie);
+  border: 1px solid var(--borda); box-shadow: var(--sombra-cartao); }
+.lado-caixa h3 { margin: 0; display: flex; align-items: center; gap: 8px; font-size: .8125rem; font-weight: 700; letter-spacing: .06em;
+  text-transform: uppercase; color: var(--texto-fraco); }
+.lado-caixa h3 span { padding: 1px 8px; border-radius: 999px; border: 1px solid var(--borda); color: var(--texto-medio); letter-spacing: 0; }
+.lado-caixa > p { margin: 0; line-height: 1.6; color: var(--texto-forte); }
+.lado-caixa--nexus { background: var(--verde-50); border-color: var(--verde-200); }
+.lado-caixa--nexus h3 { color: var(--verde-600); }
+.ideias-lista { list-style: none; margin: 0; padding: 0; }
+.ideias-lista li + li { border-top: 1px solid var(--borda); }
+.ideias-lista form { margin: 0; padding: 10px 0; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.ideias-lista li:first-child form { padding-top: 2px; }
+.ideias-lista li:last-child form { padding-bottom: 0; }
+.ideias-lista p { margin: 0; line-height: 1.5; font-size: .9375rem; color: var(--texto-forte); }
 
 /* "+ Pedir um post": pequeno, para não pesar a página */
 .btn-post { display: inline-flex; align-items: center; gap: 4px; padding: 5px 12px; border-radius: 999px; border: 1px solid var(--verde-200);
@@ -802,11 +813,6 @@ a.resumo-item:hover { border-color: var(--verde-300); color: inherit; }
 a.btn-post--feito { cursor: pointer; }
 a.btn-post--feito:hover { background: var(--verde-50); border-color: var(--verde-200); color: var(--verde-600); }
 
-.ideias-fila-cartoes { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 12px; }
-.ideia-cartao { margin: 0; display: flex; flex-direction: column; justify-content: space-between; gap: 12px; padding: 14px 16px;
-  border-radius: var(--raio-g); border: 1px dashed var(--verde-200); background: var(--superficie); }
-.ideia-cartao p { margin: 0; line-height: 1.5; }
-.ideia-cartao .btn-post { align-self: flex-start; }
 .resumo-ia-nota { margin: 0; font-size: .75rem; line-height: 1.45; color: var(--texto-fraco); }
 
 /* Lista de notícias das três vertentes: procura e, por dia, uma caixa com uma notícia por linha */
@@ -851,9 +857,6 @@ a.btn-post--feito:hover { background: var(--verde-50); border-color: var(--verde
 .resumos-lista-recente { justify-self: end; padding: 2px 10px; border-radius: 999px; background: var(--verde-50); color: var(--verde-600); font-size: .75rem; font-weight: 600; }
 .resumos-lista-seta { color: var(--texto-fraco); font-size: 1.25rem; }
 @media (max-width: 700px) { .resumos-lista a { grid-template-columns: 1fr; gap: 4px; } .resumos-lista-seta { display: none; } .resumos-lista-recente { justify-self: start; } }
-/* Resumo: os ícones das fontes de cada destaque, pequenos e lado a lado */
-.cartao-ia-logos { display: flex; flex: none; gap: 3px; }
-.cartao-ia-logos img { width: 22px; height: 22px; border-radius: 6px; object-fit: contain; background: #fff; border: 1px solid var(--borda); }
 
 /* Topo de "Ideias e em criação": os pedidos à IA ainda sem post (antes era a página "Pedidos de posts") */
 .pedidos-ia { border: 1px solid var(--borda); border-radius: var(--raio-g); background: var(--superficie); padding: 6px 18px; }
@@ -893,19 +896,15 @@ a.btn-post--feito:hover { background: var(--verde-50); border-color: var(--verde
 .noticia-parceiro .noticia-texto a:hover b { color: var(--verde-600); text-decoration: underline; }
 .noticia-parceiro:hover .noticia-texto b { color: var(--texto-forte); }
 .noticia-parceiro form { flex: none; margin: 0; }
-.vertentes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
-.vertente { display: flex; align-items: center; gap: 14px; padding: 16px 18px; border-radius: var(--raio-g); border: 1px solid var(--borda);
-  background: var(--superficie); color: inherit; text-decoration: none; transition: border-color .15s, box-shadow .15s; }
-.vertente:hover { border-color: var(--verde-200); box-shadow: var(--sombra-cartao); }
-.vertente[aria-current] { border-color: var(--verde-600); box-shadow: inset 0 0 0 1px var(--verde-600); background: var(--verde-50); }
-.vertente-icone { flex: none; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 12px; background: var(--fundo); color: var(--texto-medio); }
-.vertente-icone svg { width: 24px; height: 24px; }
-.vertente[aria-current] .vertente-icone { background: var(--verde-600); color: #fff; }
-.vertente-texto { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.vertente-texto b { font-size: 1.0625rem; color: var(--texto-forte); }
-.vertente[aria-current] .vertente-texto b { color: var(--verde-600); }
-.vertente-texto small { font-size: .8125rem; color: var(--texto-medio); }
-@media (max-width: 900px) { .vertentes { grid-template-columns: 1fr; } }
+/* As três vertentes: uma barra de botões no topo (a escolhida a verde), com o número de notícias */
+.vertentes { display: flex; flex-wrap: wrap; gap: 8px; }
+.vertente { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px 8px 12px; border-radius: 999px; border: 1px solid var(--borda);
+  background: var(--superficie); color: var(--texto-medio); font-weight: 600; text-decoration: none; transition: border-color .15s, color .15s; }
+.vertente svg { flex: none; width: 20px; height: 20px; }
+.vertente:hover { border-color: var(--verde-200); color: var(--texto-forte); }
+.vertente[aria-current] { background: var(--verde-600); border-color: var(--verde-600); color: #fff; }
+.vertente-n { padding: 1px 8px; border-radius: 999px; background: var(--fundo); font-size: .75rem; color: var(--texto-medio); }
+.vertente[aria-current] .vertente-n { background: rgba(255,255,255,.2); color: #fff; }
 
 /* ---------- Utilizadores (14 dez): cabeçalho comum, lista com o papel de cada pessoa e "⋯"; "Adicionar pessoa" numa janela ---------- */
 .user-linha { flex-wrap: nowrap; }
