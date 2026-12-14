@@ -31,6 +31,8 @@
     $tituloResumo = function ($r) {
         $t = trim(preg_replace('/^\s*resumo\b[^:\-–]{0,50}[:\-–]\s*/iu', '', $r->conteudo['titulo'] ?? ''));
 
+        $t = mb_strtoupper(mb_substr($t, 0, 1)).mb_substr($t, 1); // "phishing e …" → "Phishing e …"
+
         return preg_match('/\p{L}{4,}/u', preg_replace('/\b(jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez)[a-zç]*\b/iu', '', $t)) ? $t : 'Resumo da semana';
     };
     // As três vertentes: IA, parceiros tecnológicos e cibersegurança. Cada uma tem Resumo, Notícias e Resumos anteriores.
@@ -213,24 +215,56 @@
         @include('painel.noticias-lista')
 
     @else
-        {{-- Resumos anteriores --}}
+        {{-- Resumos anteriores: agrupados por mês, do mais recente para o mais antigo. Em cada um: as datas num bloco, o título,
+             os primeiros destaques e quantos há de cada nível (os resumos antigos não têm nível) --}}
         @if ($resumos->isEmpty())
-            <div class="vazio"><h2>Ainda não há resumos</h2></div>
+            <div class="vazio">
+                <h2>Ainda não há resumos</h2>
+                <p>Saem à segunda e à quinta-feira, depois de cada recolha.</p>
+            </div>
         @else
-            {{-- Uma linha por resumo, do mais recente para o mais antigo --}}
-            <ul class="resumos-lista">
-                @foreach ($resumos as $r)
-                    <li>
-                        <a href="{{ route('noticias', array_filter(['ver' => $vertente === 'ia' ? null : $abas['resumo'], 'resumo' => $loop->first ? null : $r->id])) }}">
-                            <span class="resumos-lista-periodo">{{ $dia($r->inicio) }} a {{ $dia($r->fim) }}</span>
-                            <b>{{ $tituloResumo($r) }}</b>
-                            <small>{{ $quantas($r->n_noticias) }} · {{ count($r->conteudo['destaques'] ?? []) }} destaques</small>
-                            @if ($loop->first)<span class="resumos-lista-recente">Mais recente</span>@else<span></span>@endif
-                            <span class="resumos-lista-seta" aria-hidden="true">›</span>
-                        </a>
-                    </li>
-                @endforeach
-            </ul>
+            @php
+                $mes = fn ($d) => $d->locale('pt_PT')->translatedFormat('M');
+                $nomeNivelCurto = $ciber ? ['critico' => 'crítico', 'alto' => 'alto', 'medio' => 'médio', 'baixo' => 'baixo']
+                    : ['critico' => 'alta', 'alto' => 'alta', 'medio' => 'média', 'baixo' => 'baixa'];
+            @endphp
+            @foreach ($resumos->groupBy(fn ($r) => $r->fim->format('Y-m')) as $ym => $doMes)
+                <section class="noticias-dia">
+                    <h3>{{ ucfirst(\Illuminate\Support\Carbon::parse($ym.'-01')->locale('pt_PT')->translatedFormat('F \d\e Y')) }} <span>{{ $doMes->count() }}</span></h3>
+                    <ul class="anteriores">
+                        @foreach ($doMes as $r)
+                            @php
+                                $destaquesDe = $r->conteudo['destaques'] ?? [];
+                                $niveisDe = collect($destaquesDe)->pluck('nivel')->filter()->countBy()
+                                    ->sortBy(fn ($n, $k) => array_search($k, \App\Models\ResumoIa::NIVEIS, true));
+                                $recente = $r->id === $resumos->first()->id;
+                                $mesmoMes = $r->inicio->format('Y-m') === $r->fim->format('Y-m');
+                            @endphp
+                            <li>
+                                <a href="{{ route('noticias', array_filter(['ver' => $vertente === 'ia' ? null : $abas['resumo'], 'resumo' => $recente ? null : $r->id])) }}"
+                                   @if ($resumo && $resumo->id === $r->id && ! $recente) aria-current="true" @endif>
+                                    <span class="anterior-data" aria-label="{{ $dia($r->inicio) }} a {{ $dia($r->fim) }}">
+                                        <b>{{ $r->inicio->day }}–{{ $r->fim->day }}</b>
+                                        <small>{{ $mesmoMes ? $mes($r->fim) : $mes($r->inicio).'–'.$mes($r->fim) }}</small>
+                                    </span>
+                                    <span class="anterior-corpo">
+                                        <span class="anterior-titulo"><b>{{ $tituloResumo($r) }}</b>
+                                            @if ($recente)<span class="resumos-lista-recente">Mais recente</span>@endif</span>
+                                        @if ($destaquesDe)
+                                            <span class="anterior-destaques">{{ collect($destaquesDe)->take(3)->pluck('titulo')->implode(' · ') }}{{ count($destaquesDe) > 3 ? ' …' : '' }}</span>
+                                        @endif
+                                        <small>{{ $quantas($r->n_noticias) }} · {{ count($destaquesDe) }} {{ count($destaquesDe) === 1 ? 'destaque' : 'destaques' }}</small>
+                                    </span>
+                                    <span class="anterior-niveis">
+                                        @foreach ($niveisDe as $nivel => $n)<span class="nivel nivel--{{ $nivel }}">{{ $n }} {{ $nomeNivelCurto[$nivel] }}</span>@endforeach
+                                    </span>
+                                    <span class="resumos-lista-seta" aria-hidden="true">›</span>
+                                </a>
+                            </li>
+                        @endforeach
+                    </ul>
+                </section>
+            @endforeach
         @endif
     @endif
 </div>
