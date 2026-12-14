@@ -873,7 +873,6 @@ a.resumo-item:hover { border-color: var(--verde-300); color: inherit; }
 @media (max-width: 900px) { .vertentes { grid-template-columns: 1fr; } }
 
 /* ---------- Utilizadores (14 dez): cabeçalho comum, lista com o papel de cada pessoa e "⋯"; "Adicionar pessoa" numa janela ---------- */
-.pagina-media { max-width: 960px; }
 .user-linha { flex-wrap: nowrap; }
 .user-papel { flex: none; }
 .user-acoes { flex: none; align-items: center; }

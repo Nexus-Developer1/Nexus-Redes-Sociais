@@ -7,7 +7,7 @@
     $admins = $users->where('is_admin', true)->count();
 @endphp
 
-<div class="pagina pagina-media">
+<div class="pagina">
     <x-cabecalho titulo="Utilizadores"
                  sub="{{ $users->count() }} {{ $users->count() === 1 ? 'pessoa pode' : 'pessoas podem' }} entrar no painel · {{ $admins }} {{ $admins === 1 ? 'administrador' : 'administradores' }}">
         <button type="button" class="btn btn-principal" data-abrir-dialogo="dlg-utilizador">
