@@ -7,6 +7,7 @@ use App\Models\ResumoIa;
 use App\Services\Ia\ResumoNoticias;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Sleep;
 use RuntimeException;
 use Throwable;
 
@@ -49,8 +50,13 @@ class NoticiasIa
             [(array) config('ia.fontes_parceiros'), NoticiaIa::PARCEIROS, self::DIAS_PARCEIROS, self::POR_PARCEIRO],
             [(array) config('ia.fontes_ciber'), NoticiaIa::CIBER, self::DIAS, self::POR_CIBER],
         ];
+        $google = 0;
         foreach ($listas as [$fontes, $vertente, $dias, $maximo]) {
             foreach ($fontes as $fonte => $url) {
+                // O Google Notícias recusa pedidos seguidos (429): uma pausa curta entre os pedidos que vão para lá.
+                if (str_starts_with($url, 'https://news.google.com/') && $google++ > 0) {
+                    Sleep::for(3)->seconds();
+                }
                 try {
                     $resposta = Http::timeout(25)->withHeaders(['User-Agent' => 'Mozilla/5.0 (compatible; NEXUS-noticias)'])->get($url);
                     if ($resposta->failed()) {
