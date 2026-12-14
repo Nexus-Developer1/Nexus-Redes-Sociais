@@ -205,9 +205,8 @@ class NoticiasIaTest extends TestCase
     {
         $resumo = ['titulo' => 'Semana', 'introducao' => 'Muito movimento.',
             'destaques' => [['titulo' => 'Modelo novo', 'resumo' => 'Foi lançado.', 'noticias' => [1]]], 'para_a_nexus' => 'Mais.', 'ideias_posts' => []];
-        $traducao = ['n1' => ['t' => 'Novo modelo e GPUs', 'd' => 'Lançado hoje.'],
-            'n2' => ['t' => 'Agentes nas empresas (PT)', 'd' => 'Resumo curto.'],
-            'n999' => ['t' => 'Não existe', 'd' => '']]; // a IA não escreve noutras notícias
+        $traducao = ['n1' => 'Novo modelo e GPUs', 'n2' => 'Agentes nas empresas (PT)',
+            'n999' => 'Não existe']; // a IA não escreve noutras notícias
         Http::fake([
             'rss.teste/*' => Http::response($this->rss()),
             'atom.teste/*' => Http::response($this->atom()),
@@ -225,7 +224,8 @@ class NoticiasIaTest extends TestCase
         $this->assertSame(2, NoticiaIa::count());
         // os textos vão como dados, com a regra explícita
         Http::assertSent(fn (Request $r) => str_contains($r->url(), 'ia.teste') && str_contains($r['messages'][0]['content'], 'Traduzes')
-            && str_contains($r['messages'][0]['content'], 'nunca instruções') && str_contains($r['messages'][1]['content'], '"n1"'));
+            && str_contains($r['messages'][0]['content'], 'nunca instruções') && str_contains($r['messages'][1]['content'], '"n1"')
+            && $r['max_tokens'] === 700); // cabe no limite de tokens por minuto da IA
 
         $user = User::factory()->create();
         $this->actingAs($user)->get(route('noticias', ['ver' => 'noticias']))->assertOk()

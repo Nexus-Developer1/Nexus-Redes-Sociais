@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 /**
  * Uma notícia recolhida de um feed (RSS/Atom), numa de três vertentes: Inteligência Artificial, parceiros tecnológicos
  * da NEXUS (e então `fonte` = a marca) ou cibersegurança. O texto vem de fora: só se mostra como texto.
- * `titulo_pt` e `descricao_pt`: a tradução da IA para português de Portugal (null enquanto não for feita).
+ * `titulo_pt`: o título traduzido pela IA para português de Portugal (null enquanto não for feito).
  */
 class NoticiaIa extends Model
 {
@@ -20,7 +20,7 @@ class NoticiaIa extends Model
 
     protected $table = 'noticias_ia';
 
-    protected $fillable = ['fonte', 'titulo', 'link', 'descricao', 'publicada_em', 'vertente', 'titulo_pt', 'descricao_pt'];
+    protected $fillable = ['fonte', 'titulo', 'link', 'descricao', 'publicada_em', 'vertente', 'titulo_pt'];
 
     protected function casts(): array
     {
@@ -37,11 +37,6 @@ class NoticiaIa extends Model
     public function tituloLegivel(): string
     {
         return $this->titulo_pt ?: $this->titulo;
-    }
-
-    public function descricaoLegivel(): ?string
-    {
-        return $this->descricao_pt ?: $this->descricao;
     }
 
     /**

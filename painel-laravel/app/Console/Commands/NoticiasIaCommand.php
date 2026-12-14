@@ -12,7 +12,7 @@ use Throwable;
 /**
  * O agente das notícias de IA: recolhe as notícias dos feeds e a IA faz o resumo (página "Notícias de IA").
  * Corre à segunda e à quinta-feira às 08:00 e, com --pedido, a cada minuto só se alguém carregou em "Recolher agora".
- * No fim, a IA traduz para português as notícias novas (--traduzir: só isso, sem recolher nem resumir).
+ * No fim, a IA traduz para português os títulos novos (--traduzir: só isso, sem recolher nem resumir).
  */
 class NoticiasIaCommand extends Command
 {
@@ -63,6 +63,7 @@ class NoticiasIaCommand extends Command
                 Log::warning('Resumo das notícias de IA falhou: '.$e->getMessage());
                 $this->warn('O resumo falhou: '.$e->getMessage());
             }
+            Cache::forget(self::A_TRABALHAR); // a página já pode mostrar tudo; a tradução demora uns minutos
             $this->traduzir($agente);
         } finally {
             Cache::forget(self::A_TRABALHAR);

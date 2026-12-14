@@ -50,8 +50,7 @@ class NoticiasIaController extends Controller
             $lista = NoticiaIa::where('vertente', self::VERTENTES[$ver][0])
                 ->when($fonte, fn ($q) => $q->where('fonte', $fonte))
                 ->when($procura !== '', fn ($q) => $q->where(fn ($q) => $q->where('titulo', 'like', '%'.$procura.'%')
-                    ->orWhere('descricao', 'like', '%'.$procura.'%')->orWhere('titulo_pt', 'like', '%'.$procura.'%')
-                    ->orWhere('descricao_pt', 'like', '%'.$procura.'%')))
+                    ->orWhere('descricao', 'like', '%'.$procura.'%')->orWhere('titulo_pt', 'like', '%'.$procura.'%')))
                 ->orderByDesc('publicada_em')->simplePaginate(30)->withQueryString();
         }
         // As notícias desta página que já têm um post pedido (mostram "Post pedido" ou "Ver o post" em vez de "Post")

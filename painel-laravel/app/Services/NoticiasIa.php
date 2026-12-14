@@ -153,12 +153,12 @@ class NoticiasIa
     }
 
     /**
-     * Traduz para português as notícias que ainda não o estão (do último mês, as mais recentes primeiro).
+     * Traduz para português os títulos que ainda não o estão (do último mês, as mais recentes primeiro).
      * Fica a meio se a IA falhar: as que faltam entram na próxima recolha.
      *
      * @throws RuntimeException se a IA falhar
      */
-    public function traduzirPorFazer(int $maximo = 200): int
+    public function traduzirPorFazer(int $maximo = 120): int
     {
         $porFazer = NoticiaIa::whereNull('titulo_pt')
             ->where(fn ($q) => $q->whereNull('publicada_em')->orWhere('publicada_em', '>=', now()->subDays(self::DIAS_PARCEIROS)))
