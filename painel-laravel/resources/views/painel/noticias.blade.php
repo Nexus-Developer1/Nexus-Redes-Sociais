@@ -26,7 +26,7 @@
         return null;
     };
     $soSimbolo = ['Altaro', 'DataCore', 'Ubiquiti'];
-    $vertenteIa = $ver !== 'parceiros'; // as duas vertentes da página: IA ou parceiros tecnológicos
+    $vertenteIa = ! in_array($ver, ['parceiros', 'ciber'], true); // as três vertentes: IA, parceiros tecnológicos e cibersegurança
     $maisIcone = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
 @endphp
 
@@ -49,7 +49,7 @@
         </p>
     @endif
 
-    {{-- Duas vertentes: a Inteligência Artificial (resumo da IA, notícias, resumos anteriores) e os parceiros tecnológicos --}}
+    {{-- Três vertentes: a Inteligência Artificial (resumo da IA, notícias, resumos anteriores), os parceiros tecnológicos e a cibersegurança --}}
     <nav class="vertentes" aria-label="Vertentes">
         <a class="vertente" href="{{ route('noticias') }}" @if ($vertenteIa) aria-current="page" @endif>
             <span class="vertente-icone" aria-hidden="true">
@@ -60,13 +60,22 @@
                 <small>{{ $fontes }} fontes · resumo da IA duas vezes por semana</small>
             </span>
         </a>
-        <a class="vertente" href="{{ route('noticias', ['ver' => 'parceiros']) }}" @if (! $vertenteIa) aria-current="page" @endif>
+        <a class="vertente" href="{{ route('noticias', ['ver' => 'parceiros']) }}" @if ($ver === 'parceiros') aria-current="page" @endif>
             <span class="vertente-icone" aria-hidden="true">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/><path d="M7 7h.01M7 17h.01M11 7h6M11 17h6"/></svg>
             </span>
             <span class="vertente-texto">
                 <b>Parceiros tecnológicos</b>
                 <small>{{ $marcas->count() }} marcas · {{ $totalParceiros }} {{ $totalParceiros === 1 ? 'novidade' : 'novidades' }}</small>
+            </span>
+        </a>
+        <a class="vertente" href="{{ route('noticias', ['ver' => 'ciber']) }}" @if ($ver === 'ciber') aria-current="page" @endif>
+            <span class="vertente-icone" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>
+            </span>
+            <span class="vertente-texto">
+                <b>Cibersegurança</b>
+                <small>{{ $fontesCiber->count() }} fontes · {{ $totalCiber }} {{ $totalCiber === 1 ? 'notícia' : 'notícias' }}</small>
             </span>
         </a>
     </nav>
@@ -267,7 +276,8 @@
         @else
             <div class="noticias-cartoes">
                 @foreach ($parceiros as $n)
-                    @include('painel.noticia-parceiro')
+                    @include('painel.noticia-post', ['imagem' => $logoMarca($n->fonte),
+                        'pedido' => 'Post sobre uma novidade do nosso parceiro '.$n->fonte.' (a NEXUS vende e instala as soluções desta marca): '.$n->titulo.'. '.$n->descricao])
                 @endforeach
             </div>
             @if ($parceiros->previousPageUrl() || $parceiros->nextPageUrl())
@@ -279,6 +289,39 @@
             @endif
         @endif
         <p class="resumo-ia-nota">Notícias dos sites oficiais das marcas (Intel, Netgear, Ubiquiti e Micron chegam pelo Google Notícias). Recolhidas com o resto, à segunda e à quinta-feira; entram as do último mês.</p>
+
+    @elseif ($ver === 'ciber')
+        {{-- Cibersegurança: uma etiqueta por fonte para filtrar; cada notícia com "Post" --}}
+        <nav class="marcas-filtro" aria-label="Fontes de cibersegurança">
+            <a href="{{ route('noticias', ['ver' => 'ciber']) }}" @if (! $fonteCiber) aria-current="true" @endif>Todas <span>{{ $totalCiber }}</span></a>
+            @foreach ($fontesCiber as $nome => $num)
+                <a href="{{ route('noticias', ['ver' => 'ciber', 'fonte' => $nome]) }}" @if ($fonteCiber === $nome) aria-current="true" @endif>{{ $nome }} <span>{{ $num }}</span></a>
+            @endforeach
+        </nav>
+
+        @if ($ciber->isEmpty())
+            <div class="vazio">
+                <h2>{{ $fonteCiber ? 'Sem notícias de '.$fonteCiber.' nos últimos dias' : 'Ainda não há notícias de cibersegurança' }}</h2>
+                <p>{{ $fonteCiber ? 'Veja as outras fontes.' : 'Carregue em “Recolher agora”.' }}</p>
+            </div>
+        @else
+            <div class="noticias-cartoes">
+                @foreach ($ciber as $n)
+                    @include('painel.noticia-post', ['imagem' => $logo($n->fonte),
+                        'pedido' => 'Post de cibersegurança para empresas, a partir desta notícia ('.$n->fonte.'): '.$n->titulo.'. '.$n->descricao
+                            .' Explica o risco em linguagem simples e o que uma empresa deve fazer para se proteger (a NEXUS ajuda com cibersegurança, backup e redes). '
+                            .'Sem alarmismo, sem nomes de vítimas e sem dizer mal de marcas.'])
+                @endforeach
+            </div>
+            @if ($ciber->previousPageUrl() || $ciber->nextPageUrl())
+                <nav class="paginas" aria-label="Páginas">
+                    @if ($ciber->previousPageUrl())<a class="btn" href="{{ $ciber->previousPageUrl() }}">‹ Mais recentes</a>@endif
+                    <span>Página {{ $ciber->currentPage() }}</span>
+                    @if ($ciber->nextPageUrl())<a class="btn" href="{{ $ciber->nextPageUrl() }}">Mais antigas ›</a>@endif
+                </nav>
+            @endif
+        @endif
+        <p class="resumo-ia-nota">Notícias de sites de cibersegurança e, em Portugal, do CNCS e da imprensa (pelo Google Notícias). Recolhidas com o resto, à segunda e à quinta-feira; entram as dos últimos 10 dias.</p>
 
     @else
         {{-- Resumos anteriores --}}

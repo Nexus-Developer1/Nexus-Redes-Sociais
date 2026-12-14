@@ -90,11 +90,15 @@ Sistema que cria posts para as redes sociais da NEXUS de forma autónoma.
     **Parceiros tecnológicos**: as notícias das 13 marcas de `config/ia.php` `fontes_parceiros`
     (AMD, Intel, NVIDIA, Supermicro, Micron, Microsoft, VMware, DataCore, Open-E, Altaro, Riello UPS, Netgear, Ubiquiti), filtro por
     marca e "Post" em cada notícia. Ficam na mesma
-    tabela com `noticias_ia.parceiro` = true (`NoticiaIa::deParceiros()` / `deIa()`), até 30 dias e 6 por marca, e **não entram no
+    tabela com `noticias_ia.vertente` = 'parceiros' (`NoticiaIa::deParceiros()` / `deIa()` / `deCiber()`), até 30 dias e 6 por marca, e **não entram no
     resumo da IA** (não cabem no limite de texto da IA). Intel, Netgear, Ubiquiti e Micron não têm RSS que funcione: vão pelo Google
     Notícias (títulos sem o " - site", páginas genéricas com menos de 4 palavras ficam de fora). Logótipos oficiais a cores em
     `public/img/marcas/<marca>.svg|png` (Wikimedia Commons e sites das marcas; Riello UPS e Open-E do site oficial; Altaro, DataCore
     e Ubiquiti só o símbolo, por isso a etiqueta mostra também o nome). Os SVG foram verificados: sem scripts.
+    **Cibersegurança** (14 dez, terceira vertente, `?ver=ciber`): 9 fontes de `config/ia.php` `fontes_ciber` (CNCS e "Em Portugal"
+    pelo Google Notícias, The Hacker News, BleepingComputer, SecurityWeek, Dark Reading, Krebs, Microsoft Security, ESET; a CISA
+    recusa pedidos automáticos), últimos 10 dias, 8 por fonte, filtro por fonte e "Post" em cada notícia (pede um post para
+    empresas, sem alarmismo nem nomes de vítimas). Também fora do resumo da IA. Cartão partilhado: `painel/noticia-post.blade.php`.
   - **Menu (24 nov):** a página "Pedidos de posts" juntou-se a "Ideias e em criação": no topo dessa secção, os pedidos à IA ainda
     sem post (a fazer agora, com rodinha, ou que falharam, com o erro e "Tentar outra vez"; `painel/pedidos.blade.php`). Os pedidos
     de uma ideia já aparecem no cartão da ideia. `?ver=pedidos` abre "Ideias e em criação". O número do menu conta também esses pedidos. **"Publicados" e "Rejeitados" são agora uma só entrada, "Histórico"** (`?ver=historico&estado=publicados|rejeitados`,

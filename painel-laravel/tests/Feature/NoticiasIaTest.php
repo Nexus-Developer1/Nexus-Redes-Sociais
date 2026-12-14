@@ -25,7 +25,7 @@ class NoticiasIaTest extends TestCase
         $this->travelTo(Carbon::parse('2026-11-26 08:00'));
         config(['ia.chave' => 'chave-de-teste', 'ia.endereco' => 'https://ia.teste/v1',
             'ia.fontes_noticias' => ['Blog RSS' => 'https://rss.teste/feed', 'Blog Atom' => 'https://atom.teste/feed', 'Em baixo' => 'https://falha.teste/feed'],
-            'ia.fontes_parceiros' => []]);
+            'ia.fontes_parceiros' => [], 'ia.fontes_ciber' => []]);
     }
 
     public function test_noticias_dos_parceiros_no_separador_proprio_e_fora_do_resumo(): void
@@ -64,6 +64,34 @@ class NoticiasIaTest extends TestCase
             ->assertSee('AMD anuncia EPYC')->assertDontSee('Intel lança novo Xeon');
         // no separador das notícias de IA não aparecem
         $this->actingAs($user)->get(route('noticias', ['ver' => 'noticias']))->assertOk()->assertDontSee('AMD anuncia EPYC');
+    }
+
+    public function test_noticias_de_ciberseguranca_na_vertente_propria_e_fora_do_resumo(): void
+    {
+        config(['ia.fontes_ciber' => ['BleepingComputer' => 'https://ciber.teste/feed']]);
+        $ciber = '<?xml version="1.0"?><rss version="2.0"><channel><title>Ciber</title>'
+            .'<item><title>Ransomware ataca hospitais</title><link>https://ciber.teste/ransomware</link><description>Nova vaga.</description><pubDate>Wed, 25 Nov 2026 10:00:00 +0000</pubDate></item>'
+            .'<item><title>Ataque antigo</title><link>https://ciber.teste/velho</link><pubDate>Mon, 02 Nov 2026 10:00:00 +0000</pubDate></item>'
+            .'</channel></rss>';
+        $this->fingirFeedsEIa(['titulo' => 'Semana', 'introducao' => 'Muito movimento.',
+            'destaques' => [['titulo' => 'Modelo novo', 'resumo' => 'Foi lançado.', 'noticias' => [1]]],
+            'para_a_nexus' => 'Mais procura.', 'ideias_posts' => []]);
+        Http::fake(['ciber.teste/*' => Http::response($ciber)]);
+
+        $this->artisan('ia:noticias')->assertSuccessful();
+
+        // só a recente (10 dias), na vertente da cibersegurança, e fora do resumo da IA
+        $this->assertSame(['Ransomware ataca hospitais'], NoticiaIa::deCiber()->pluck('titulo')->all());
+        $this->assertSame(NoticiaIa::deIa()->count(), ResumoIa::first()->n_noticias);
+        Http::assertNotSent(fn (Request $r) => str_contains($r->url(), 'ia.teste') && str_contains($r->body(), 'Ransomware'));
+
+        $user = User::factory()->create();
+        $this->actingAs($user)->get(route('noticias', ['ver' => 'ciber']))->assertOk()
+            ->assertSee('Cibersegurança')->assertSee('Ransomware ataca hospitais')->assertSee('Post de cibersegurança para empresas', false)
+            ->assertDontSee('Resumos anteriores');
+        $this->actingAs($user)->get(route('noticias', ['ver' => 'ciber', 'fonte' => 'BleepingComputer']))->assertOk()->assertSee('Ransomware ataca hospitais');
+        $this->actingAs($user)->get(route('noticias', ['ver' => 'noticias']))->assertOk()->assertDontSee('Ransomware ataca hospitais');
+        $this->actingAs($user)->get(route('noticias', ['ver' => 'parceiros']))->assertOk()->assertDontSee('Ransomware ataca hospitais');
     }
 
     private function rss(): string

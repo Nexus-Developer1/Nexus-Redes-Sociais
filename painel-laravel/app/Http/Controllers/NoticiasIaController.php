@@ -11,12 +11,13 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\View\View;
 
 /**
- * Página "Notícias", em duas vertentes: a Inteligência Artificial (o resumo, o último ou um anterior; todas as notícias de IA
- * com filtro por fonte; os resumos anteriores) e os parceiros tecnológicos da NEXUS (?ver=parceiros, com filtro por marca).
+ * Página "Notícias", em três vertentes: a Inteligência Artificial (o resumo, o último ou um anterior; todas as notícias de IA
+ * com filtro por fonte; os resumos anteriores), os parceiros tecnológicos da NEXUS (?ver=parceiros, com filtro por marca)
+ * e a cibersegurança (?ver=ciber, com filtro por fonte).
  */
 class NoticiasIaController extends Controller
 {
-    public const SEPARADORES = ['resumo', 'noticias', 'parceiros', 'anteriores'];
+    public const SEPARADORES = ['resumo', 'noticias', 'parceiros', 'ciber', 'anteriores'];
 
     public function index(Request $request): View
     {
@@ -45,6 +46,15 @@ class NoticiasIaController extends Controller
                 ->orderByDesc('publicada_em')->simplePaginate(30)->withQueryString()
             : collect();
 
+        // Cibersegurança: as fontes da configuração (pela ordem de lá) e o número de notícias de cada uma
+        $contagemCiber = NoticiaIa::deCiber()->selectRaw('fonte, count(*) as n')->groupBy('fonte')->pluck('n', 'fonte');
+        $fontesCiber = collect(array_keys((array) config('ia.fontes_ciber')))->mapWithKeys(fn ($f) => [$f => (int) ($contagemCiber[$f] ?? 0)]);
+        $fonteCiber = $fontesCiber->has($request->query('fonte')) ? $request->query('fonte') : null;
+        $ciber = $ver === 'ciber'
+            ? NoticiaIa::deCiber()->when($fonteCiber, fn ($q) => $q->where('fonte', $fonteCiber))
+                ->orderByDesc('publicada_em')->simplePaginate(30)->withQueryString()
+            : collect();
+
         return view('painel.noticias', [
             'ver' => $ver,
             'resumo' => $resumo,
@@ -61,6 +71,10 @@ class NoticiasIaController extends Controller
             'marca' => $marca,
             'parceiros' => $parceiros,
             'totalParceiros' => $contagem->sum(),
+            'fontesCiber' => $fontesCiber,
+            'fonteCiber' => $fonteCiber,
+            'ciber' => $ciber,
+            'totalCiber' => $contagemCiber->sum(),
             'aTrabalhar' => Cache::has(NoticiasIaCommand::A_TRABALHAR) || Cache::has(NoticiasIaCommand::PEDIDO),
         ]);
     }

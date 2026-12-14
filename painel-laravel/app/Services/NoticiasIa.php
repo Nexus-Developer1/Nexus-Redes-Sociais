@@ -11,7 +11,8 @@ use RuntimeException;
 use Throwable;
 
 /**
- * O "agente" das notícias de IA: recolhe as notícias dos feeds (config ia.fontes_noticias) e pede à IA o resumo.
+ * O "agente" das notícias: recolhe as notícias dos feeds (config ia.fontes_noticias, fontes_parceiros e fontes_ciber)
+ * e pede à IA o resumo das de IA.
  * O texto dos feeds vem de fora: guarda-se só como texto (sem HTML) e nunca entra como instrução para a IA.
  */
 class NoticiasIa
@@ -30,6 +31,9 @@ class NoticiasIa
 
     public const POR_PARCEIRO = 6;
 
+    /** Cibersegurança: os sites publicam muito (alguns dezenas por dia), por isso só as mais recentes de cada um. */
+    public const POR_CIBER = 8;
+
     /**
      * Lê todos os feeds e guarda as notícias novas. Uma fonte que falhe não impede as outras.
      *
@@ -39,12 +43,13 @@ class NoticiasIa
     {
         $novas = 0;
         $erros = [];
-        // [lista, é parceiro, dias, no máximo por fonte]: os parceiros publicam menos, por isso vai-se mais para trás
+        // [lista, vertente, dias, no máximo por fonte]: os parceiros publicam menos, por isso vai-se mais para trás
         $listas = [
-            [(array) config('ia.fontes_noticias'), false, self::DIAS, self::POR_FONTE],
-            [(array) config('ia.fontes_parceiros'), true, self::DIAS_PARCEIROS, self::POR_PARCEIRO],
+            [(array) config('ia.fontes_noticias'), NoticiaIa::IA, self::DIAS, self::POR_FONTE],
+            [(array) config('ia.fontes_parceiros'), NoticiaIa::PARCEIROS, self::DIAS_PARCEIROS, self::POR_PARCEIRO],
+            [(array) config('ia.fontes_ciber'), NoticiaIa::CIBER, self::DIAS, self::POR_CIBER],
         ];
-        foreach ($listas as [$fontes, $parceiro, $dias, $maximo]) {
+        foreach ($listas as [$fontes, $vertente, $dias, $maximo]) {
             foreach ($fontes as $fonte => $url) {
                 try {
                     $resposta = Http::timeout(25)->withHeaders(['User-Agent' => 'Mozilla/5.0 (compatible; NEXUS-noticias)'])->get($url);
@@ -52,7 +57,7 @@ class NoticiasIa
                         throw new RuntimeException('erro '.$resposta->status());
                     }
                     foreach (array_slice(self::lerFeed($resposta->body(), $dias), 0, $maximo) as $n) {
-                        $nova = NoticiaIa::firstOrCreate(['link' => $n['link']], ['fonte' => $fonte, 'parceiro' => $parceiro] + $n);
+                        $nova = NoticiaIa::firstOrCreate(['link' => $n['link']], ['fonte' => $fonte, 'vertente' => $vertente] + $n);
                         $novas += $nova->wasRecentlyCreated ? 1 : 0;
                     }
                 } catch (Throwable $e) {

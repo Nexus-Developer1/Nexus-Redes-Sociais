@@ -58,4 +58,18 @@ return [
         // Ubiquiti: o blog oficial e as versões de software / avisos de segurança (sem o fórum)
         'Ubiquiti' => 'https://news.google.com/rss/search?hl=en-US&gl=US&ceid=US:en&q=site:blog.ui.com+OR+site:community.ui.com/releases+when:30d',
     ],
+
+    // Cibersegurança (vertente própria da mesma página): fonte => feed. Testados a 14 dez 2026 a partir do servidor
+    // (a CISA recusa pedidos automáticos). O CNCS e as notícias em Portugal vão pelo Google Notícias.
+    'fontes_ciber' => [
+        'CNCS' => 'https://news.google.com/rss/search?hl=pt-PT&gl=PT&ceid=PT:pt-150&q=site:cncs.gov.pt+when:30d',
+        'Em Portugal' => 'https://news.google.com/rss/search?hl=pt-PT&gl=PT&ceid=PT:pt-150&q=ciberseguran%C3%A7a+when:7d',
+        'The Hacker News' => 'https://feeds.feedburner.com/TheHackersNews',
+        'BleepingComputer' => 'https://www.bleepingcomputer.com/feed/',
+        'SecurityWeek' => 'https://www.securityweek.com/feed/',
+        'Dark Reading' => 'https://www.darkreading.com/rss.xml',
+        'Krebs on Security' => 'https://krebsonsecurity.com/feed/',
+        'Microsoft Security' => 'https://www.microsoft.com/en-us/security/blog/feed/',
+        'ESET WeLiveSecurity' => 'https://www.welivesecurity.com/en/rss/feed/',
+    ],
 ];
