@@ -3,16 +3,21 @@
 @section('title', 'Utilizadores')
 
 @section('body')
+@php
+    $admins = $users->where('is_admin', true)->count();
+@endphp
 
-<div class="pagina-estreita">
-    <h1>Utilizadores</h1>
-    <p class="sub">Quem pode entrar no painel. Todos podem pedir, criar, editar e aprovar posts; os administradores gerem também esta página.</p>
+<div class="pagina pagina-media">
+    <x-cabecalho titulo="Utilizadores"
+                 sub="{{ $users->count() }} {{ $users->count() === 1 ? 'pessoa pode' : 'pessoas podem' }} entrar no painel · {{ $admins }} {{ $admins === 1 ? 'administrador' : 'administradores' }}">
+        <button type="button" class="btn btn-principal" data-abrir-dialogo="dlg-utilizador">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+            Adicionar pessoa
+        </button>
+    </x-cabecalho>
 
     @if (session('ok'))<div class="aviso" role="status">{{ session('ok') }}</div>@endif
     @if (session('erro'))<div class="aviso erro" role="alert">{{ session('erro') }}</div>@endif
-    @if ($errors->any())
-        <div class="aviso erro" role="alert">@foreach ($errors->all() as $e){{ $e }}<br>@endforeach</div>
-    @endif
 
     {{-- A palavra-passe só aparece uma vez: a pessoa muda-a depois em "A minha conta" --}}
     @if (session('password'))
@@ -36,36 +41,60 @@
                     <b>{{ $u->name }}</b> @if ($u->is(auth()->user()))<small>(você)</small>@endif
                     <div class="origem">{{ $u->email }}</div>
                 </div>
-                @if ($u->is_admin)<span class="estado estado-approved">Administrador</span>@endif
+                <span @class(['estado', 'estado-approved' => $u->is_admin, 'user-papel'])>{{ $u->is_admin ? 'Administrador' : 'Membro' }}</span>
                 <div class="user-acoes">
                     <form method="POST" action="{{ route('users.reset', $u) }}"
                           data-confirm="Criar uma palavra-passe nova para {{ $u->name }}? A atual deixa de funcionar.">
                         @csrf<button type="submit" class="btn pequeno">Nova palavra-passe</button>
                     </form>
-                    <form method="POST" action="{{ route('users.admin', $u) }}">
-                        @csrf<button type="submit" class="btn pequeno">{{ $u->is_admin ? 'Tirar admin' : 'Tornar admin' }}</button>
-                    </form>
-                    @unless ($u->is(auth()->user()))
-                        <form method="POST" action="{{ route('users.destroy', $u) }}"
-                              data-confirm="Remover a conta de {{ $u->name }}? O histórico dos posts mantém-se.">
-                            @csrf<button type="submit" class="btn pequeno btn-perigo">Remover</button>
-                        </form>
-                    @endunless
+                    <details class="mais-opcoes">
+                        <summary title="Mais opções" aria-label="Mais opções para {{ $u->name }}">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>
+                        </summary>
+                        <div class="mais-painel">
+                            <form method="POST" action="{{ route('users.admin', $u) }}">
+                                @csrf<button type="submit" class="mais-item">{{ $u->is_admin ? 'Deixar de ser administrador' : 'Tornar administrador' }}</button>
+                            </form>
+                            @unless ($u->is(auth()->user()))
+                                <form method="POST" action="{{ route('users.destroy', $u) }}" class="mais-separado"
+                                      data-confirm="Remover a conta de {{ $u->name }}? O histórico dos posts mantém-se.">
+                                    @csrf<button type="submit" class="mais-item mais-perigo">Remover a conta</button>
+                                </form>
+                            @endunless
+                        </div>
+                    </details>
                 </div>
             </div>
         @endforeach
     </div>
 
-    <form method="POST" action="{{ route('users.store') }}" class="bloco formulario">
-        @csrf
-        <h2>Adicionar pessoa</h2>
-        <div class="dupla">
-            <label>Nome <input name="name" required maxlength="100" value="{{ old('name') }}" placeholder="Ex.: Ana Costa"></label>
-            <label>Email <input type="email" name="email" required maxlength="150" value="{{ old('email') }}" placeholder="ana@nexus-solutions.pt"></label>
-        </div>
-        <label class="check"><input type="checkbox" name="is_admin" value="1"> Administrador (pode gerir utilizadores)</label>
-        <small>É criada uma palavra-passe temporária, que aparece aqui para enviar à pessoa.</small>
-        <button type="submit" class="btn btn-principal">Adicionar</button>
-    </form>
+    <p class="resumo-ia-nota">Todos podem pedir, criar, editar e aprovar posts. Os administradores também gerem esta página.</p>
 </div>
+
+{{-- "Adicionar pessoa": abre por cima da página (volta a abrir sozinho se faltar algum dado) --}}
+<dialog class="dialogo" id="dlg-utilizador" aria-labelledby="dlg-utilizador-titulo" @if ($errors->any()) data-abrir-ao-carregar @endif>
+    <form method="POST" action="{{ route('users.store') }}" class="dialogo-form">
+        @csrf
+        <div class="dialogo-topo">
+            <h2 id="dlg-utilizador-titulo">Adicionar pessoa</h2>
+            <button type="button" class="dialogo-fechar" data-fechar-dialogo aria-label="Fechar">×</button>
+        </div>
+        <div class="dialogo-corpo">
+            <label for="u-nome">Nome</label>
+            <input id="u-nome" name="name" required maxlength="100" value="{{ old('name') }}" placeholder="Ex.: Ana Costa" autofocus>
+            @error('name')<div class="erro">{{ $message }}</div>@enderror
+
+            <label for="u-email">Email <small>É o que a pessoa usa para entrar.</small></label>
+            <input id="u-email" type="email" name="email" required maxlength="150" value="{{ old('email') }}" placeholder="ana@nexus-solutions.pt">
+            @error('email')<div class="erro">{{ $message }}</div>@enderror
+
+            <label class="check"><input type="checkbox" name="is_admin" value="1" @checked(old('is_admin'))> Administrador <small>(pode gerir esta página)</small></label>
+            <p class="dialogo-nota">É criada uma palavra-passe temporária, que aparece nesta página para enviar à pessoa.</p>
+        </div>
+        <div class="dialogo-acoes">
+            <button type="button" class="btn" data-fechar-dialogo>Cancelar</button>
+            <button type="submit" class="btn btn-principal">Adicionar</button>
+        </div>
+    </form>
+</dialog>
 @endsection

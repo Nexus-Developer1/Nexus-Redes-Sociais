@@ -871,3 +871,17 @@ a.resumo-item:hover { border-color: var(--verde-300); color: inherit; }
 .vertente[aria-current] .vertente-texto b { color: var(--verde-600); }
 .vertente-texto small { font-size: .8125rem; color: var(--texto-medio); }
 @media (max-width: 900px) { .vertentes { grid-template-columns: 1fr; } }
+
+/* ---------- Utilizadores (14 dez): cabeçalho comum, lista com o papel de cada pessoa e "⋯"; "Adicionar pessoa" numa janela ---------- */
+.pagina-media { max-width: 960px; }
+.user-linha { flex-wrap: nowrap; }
+.user-papel { flex: none; }
+.user-acoes { flex: none; align-items: center; }
+.dialogo-corpo input:not([type=checkbox]):not([type=radio]) { padding: .6rem .8rem; border: 1px solid var(--borda); border-radius: var(--raio); font: inherit; font-weight: 400; }
+.dialogo-corpo .check { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
+.dialogo-corpo .check small { display: inline; }
+.dialogo-nota { margin: 4px 0 0; font-size: .8125rem; color: var(--texto-medio); }
+@media (max-width: 640px) {
+  .user-linha { flex-wrap: wrap; }
+  .user-acoes { width: 100%; padding-left: 46px; }
+}
