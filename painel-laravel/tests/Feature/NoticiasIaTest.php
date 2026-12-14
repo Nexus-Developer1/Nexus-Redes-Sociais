@@ -126,7 +126,8 @@ class NoticiasIaTest extends TestCase
         $this->assertSame(['VPN atacada', 'Sem nível', 'Phishing em alta'], array_column($c['destaques'], 'titulo'));
         $this->assertSame(['critico', 'medio', 'baixo'], array_column($c['destaques'], 'nivel'));
         $this->assertSame('Atualizar a VPN hoje.', $c['destaques'][0]['acao']);
-        Http::assertSent(fn (Request $r) => str_contains($r->url(), 'ia.teste') && str_contains($r['messages'][0]['content'], '"critico"'));
+        Http::assertSent(fn (Request $r) => str_contains($r->url(), 'ia.teste') && str_contains($r['messages'][0]['content'], '"critico"')
+            && $r['max_tokens'] === 980); // cabe no limite de tokens por minuto da IA
         // fora da cibersegurança não há "crítico" nem "o que fazer"
         $this->assertSame('alto', \App\Services\Ia\ResumoNoticias::nivel('critico', false));
 
