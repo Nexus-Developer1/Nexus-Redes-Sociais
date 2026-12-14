@@ -86,7 +86,7 @@ Sistema que cria posts para as redes sociais da NEXUS de forma autónoma.
     atende. O texto dos feeds vai à IA como DADOS (nunca instruções) e só se mostra escapado; a IA só pode citar ids da lista.
     Em cada destaque e ideia há "Pedir um post sobre isto" (um pedido à IA, como o "Pedir um post à IA").
     **Vertentes** (página "Notícias" no menu): "Inteligência Artificial" (Resumo, Notícias, Resumos anteriores),
-    "Parceiros tecnológicos" (`?ver=parceiros`, 24 nov) e "Cibersegurança" (`?ver=ciber`, 14 dez), em três cartões no topo (`.vertentes`).
+    "Parceiros tecnológicos" (`?ver=parceiros`, 24 nov) e "Cibersegurança" (`?ver=ciber`, 14 dez), em três cartões no topo (`.vertentes`). Resumo (14 dez): panorama, "Para a NEXUS" a toda a largura, destaques em cartões da mesma altura e as ideias; as listas das três vertentes têm uma notícia por linha, agrupadas por dia.
     **Parceiros tecnológicos**: as notícias das 13 marcas de `config/ia.php` `fontes_parceiros`
     (AMD, Intel, NVIDIA, Supermicro, Micron, Microsoft, VMware, DataCore, Open-E, Altaro, Riello UPS, Netgear, Ubiquiti), filtro por
     marca e "Post" em cada notícia. Ficam na mesma

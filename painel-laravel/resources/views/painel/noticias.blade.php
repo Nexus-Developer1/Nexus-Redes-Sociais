@@ -27,6 +27,8 @@
     };
     $soSimbolo = ['Altaro', 'DataCore', 'Ubiquiti'];
     $quantas = fn (int $n) => $n.' '.($n === 1 ? 'notícia' : 'notícias');
+    // O título do resumo sem "Resumo de IA:" (a página já diz o que é)
+    $tituloResumo = fn ($r) => trim(preg_replace('/^\s*(resumo( semanal)?( de| das not[ií]cias de)? ia\s*[:\-–]\s*)/iu', '', $r->conteudo['titulo'] ?? '')) ?: 'Notícias de IA';
     $vertenteIa = ! in_array($ver, ['parceiros', 'ciber'], true); // as três vertentes: IA, parceiros tecnológicos e cibersegurança
     $maisIcone = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
 @endphp
@@ -97,16 +99,15 @@
                 <p>O primeiro sai na próxima segunda ou quinta-feira às 08:00. Para não esperar, carregue em “Recolher agora”.</p>
             </div>
         @else
-            @php
-                $c = $resumo->conteudo;
-                // O título sem "Resumo de IA:" (a página já diz o que é)
-                $titulo = trim(preg_replace('/^\s*(resumo( semanal)?( de| das not[ií]cias de)? ia\s*[:\-–]\s*)/iu', '', $c['titulo'] ?? '')) ?: 'Notícias de IA';
-            @endphp
+            @php($c = $resumo->conteudo)
+            @if ($resumos->isNotEmpty() && $resumo->id !== $resumos->first()->id)
+                <p class="faixa-info" role="note">Está a ver um resumo anterior. <a href="{{ route('noticias') }}">Ver o mais recente ›</a></p>
+            @endif
             {{-- Faixa escura no topo (cores do menu lateral): o período, o título e o panorama --}}
             <header class="resumo-faixa">
                 <div class="resumo-faixa-texto">
                     <span class="resumo-faixa-periodo">{{ $dia($resumo->inicio) }} a {{ $dia($resumo->fim) }}</span>
-                    <h2>{{ $titulo }}</h2>
+                    <h2>{{ $tituloResumo($resumo) }}</h2>
                     @if (! empty($c['introducao']))<p>{{ $c['introducao'] }}</p>@endif
                 </div>
                 <dl class="resumo-faixa-numeros">
@@ -116,18 +117,23 @@
                 </dl>
             </header>
 
-            {{-- Grelha de cartões: primeiro o que interessa à NEXUS, depois um cartão por destaque --}}
+            {{-- O que interessa à NEXUS: logo a seguir ao panorama, a toda a largura e sem cortes --}}
+            @if (! empty($c['para_a_nexus']))
+                <section class="resumo-nexus">
+                    <span class="resumo-nexus-icone" aria-hidden="true">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/></svg>
+                    </span>
+                    <div>
+                        <h3>Para a NEXUS</h3>
+                        <p>{{ $c['para_a_nexus'] }}</p>
+                    </div>
+                </section>
+            @endif
+
+            {{-- Os destaques: cartões da mesma altura, com "Pedir um post" sempre em baixo --}}
+            <section class="resumo-seccao">
+            <h3 class="resumo-titulo">Destaques <span>{{ count($c['destaques'] ?? []) }}</span></h3>
             <div class="cartoes-ia">
-                @if (! empty($c['para_a_nexus']))
-                    <article class="cartao-ia cartao-nexus">
-                        <span class="cartao-ia-etiqueta">
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/></svg>
-                            Para a NEXUS
-                        </span>
-                        <p class="cartao-ia-texto">{{ $c['para_a_nexus'] }}</p>
-                        <details class="cartao-ia-mais"><summary>Ler tudo</summary><p>{{ $c['para_a_nexus'] }}</p></details>
-                    </article>
-                @endif
 
                 @foreach ($c['destaques'] ?? [] as $i => $d)
                     @php($deste = collect($d['noticias'] ?? [])->map(fn ($id) => $noticiasDoResumo[$id] ?? null)->filter())
@@ -141,7 +147,7 @@
                                         @if ($u = $logo($nomeFonte))<img src="{{ $u }}" alt="" width="22" height="22">@endif
                                     @endforeach
                                 </span>
-                                <span class="cartao-ia-fontes">{{ $deste->count() }} {{ $deste->count() === 1 ? 'fonte' : 'fontes' }} · {{ $deste->pluck('fonte')->unique()->implode(', ') }}</span>
+                                <span class="cartao-ia-fontes">{{ $quantas($deste->count()) }} · {{ $deste->pluck('fonte')->unique()->implode(', ') }}</span>
                             @endif
                         </div>
                         <h3>{{ $d['titulo'] }}</h3>
@@ -166,11 +172,12 @@
                     </article>
                 @endforeach
             </div>
+            </section>
 
             @if (! empty($c['ideias_posts']))
                 {{-- Ideias de posts: cartões pequenos numa fila --}}
-                <section class="ideias-fila">
-                    <h3>Ideias de posts para as redes</h3>
+                <section class="resumo-seccao">
+                    <h3 class="resumo-titulo">Ideias de posts para as redes <span>{{ count($c['ideias_posts']) }}</span></h3>
                     <div class="ideias-fila-cartoes">
                         @foreach ($c['ideias_posts'] as $ideia)
                             <form method="POST" action="{{ route('requests.store') }}" class="ideia-cartao" data-a-enviar="A pedir…">
@@ -196,13 +203,16 @@
         @if ($resumos->isEmpty())
             <div class="vazio"><h2>Ainda não há resumos</h2></div>
         @else
-            <ul class="resumos-cartoes">
+            {{-- Uma linha por resumo, do mais recente para o mais antigo --}}
+            <ul class="resumos-lista">
                 @foreach ($resumos as $r)
                     <li>
-                        <a class="bloco" href="{{ route('noticias', ['resumo' => $r->id]) }}">
-                            <span class="resumo-ia-periodo">{{ $dia($r->inicio) }} a {{ $dia($r->fim) }}</span>
-                            <b>{{ $r->conteudo['titulo'] ?? 'Resumo' }}</b>
-                            <small>{{ $r->n_noticias }} notícias · {{ count($r->conteudo['destaques'] ?? []) }} destaques</small>
+                        <a href="{{ route('noticias', $loop->first ? [] : ['resumo' => $r->id]) }}">
+                            <span class="resumos-lista-periodo">{{ $dia($r->inicio) }} a {{ $dia($r->fim) }}</span>
+                            <b>{{ $tituloResumo($r) }}</b>
+                            <small>{{ $quantas($r->n_noticias) }} · {{ count($r->conteudo['destaques'] ?? []) }} destaques</small>
+                            @if ($loop->first)<span class="resumos-lista-recente">Mais recente</span>@else<span></span>@endif
+                            <span class="resumos-lista-seta" aria-hidden="true">›</span>
                         </a>
                     </li>
                 @endforeach

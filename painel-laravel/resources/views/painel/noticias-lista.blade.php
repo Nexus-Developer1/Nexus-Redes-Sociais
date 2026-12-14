@@ -1,5 +1,5 @@
 {{-- As notícias de uma vertente (IA, parceiros tecnológicos ou cibersegurança), todas organizadas da mesma maneira:
-     procura, uma etiqueta por fonte (com o ícone ou o logótipo), as notícias agrupadas por dia e "Post" em cada uma.
+     procura, uma etiqueta por fonte (com o ícone ou o logótipo) e as notícias agrupadas por dia, uma por linha, com "Post" à direita.
      Usa $ver, $fontes[$ver], $fonte, $procura e $lista do controlador e $logo, $logoMarca, $soSimbolo e $tema da página. --}}
 @php
     $deMarcas = $ver === 'parceiros'; // os parceiros têm o logótipo largo da marca; as outras, o ícone quadrado do site
