@@ -815,34 +815,50 @@ a.btn-post--feito:hover { background: var(--verde-50); border-color: var(--verde
 
 .resumo-ia-nota { margin: 0; font-size: .75rem; line-height: 1.45; color: var(--texto-fraco); }
 
-/* Lista de notícias das três vertentes: procura e, por dia, uma caixa com uma notícia por linha */
-.noticias-barra { display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap; padding: 14px 16px; border-radius: var(--raio-g);
-  background: var(--superficie); border: 1px solid var(--borda); }
-.noticias-procura { flex: 1; }
-/* Procura numa linha só, por baixo das etiquetas das fontes */
-.noticias-barra--linha { align-items: center; padding: 8px 10px; }
-.noticias-barra--linha .noticias-procura input { font: inherit; font-size: .9375rem; padding: 8px 10px; border: 1px solid var(--borda); border-radius: var(--raio); }
-.noticias-procura input { width: 100%; }
+/* Lista de notícias das três vertentes (14 dez): duas colunas como o resumo. À esquerda, por dia, uma caixa com uma notícia por
+   linha (título, nível se entrou no último resumo, fonte e hora, descrição em 2 linhas); à direita a procura e as fontes. */
+.lista-filtros { margin: 0; display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; padding: 10px 14px; border-radius: var(--raio-g);
+  background: var(--verde-50); border: 1px solid var(--verde-200); font-size: .875rem; color: var(--texto-medio); }
+.lista-filtros b { color: var(--texto-forte); }
+.lista-filtros a { margin-left: auto; color: var(--verde-600); font-weight: 600; }
+.lista-procura { flex-direction: row; align-items: center; gap: 8px; padding: 10px; }
+.lista-procura input { flex: 1; min-width: 0; font: inherit; font-size: .9375rem; padding: 8px 10px; border: 1px solid var(--borda); border-radius: var(--raio); }
+.fontes-lista { list-style: none; margin: 0 -8px; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.fontes-lista a { display: flex; align-items: center; gap: 10px; padding: 7px 8px; border-radius: var(--raio); color: var(--texto-forte);
+  font-size: .9375rem; text-decoration: none; }
+.fontes-lista a:hover { background: var(--fundo); }
+.fontes-lista a[aria-current] { background: var(--verde-50); color: var(--verde-600); font-weight: 600; }
+.fontes-lista a.vazia:not([aria-current]) { opacity: .5; }
+.fontes-lista a > span:last-child { margin-left: auto; padding: 0 8px; border-radius: 999px; background: var(--fundo); font-size: .75rem; color: var(--texto-medio); }
+.fontes-lista a[aria-current] > span:last-child { background: #fff; color: var(--verde-600); }
+.fontes-lista-icone { flex: none; width: 22px; height: 22px; border-radius: 5px; display: grid; place-items: center; object-fit: contain;
+  background: var(--fundo); color: var(--texto-medio); font-size: .75rem; font-weight: 700; }
+.fontes-lista-icone--destaque { background: #fef3c7; color: #a16207; }
+.fontes-lista-marca { flex: none; width: 48px; height: 20px; object-fit: contain; }
 .noticias-dia h3 { margin: 6px 0 10px; display: flex; align-items: center; gap: 8px; font-size: .8125rem; font-weight: 700; letter-spacing: .06em;
   text-transform: uppercase; color: var(--texto-fraco); }
-.noticias-dia h3 span { padding: 1px 8px; border-radius: 999px; background: var(--fundo); color: var(--texto-medio); letter-spacing: 0; }
-.noticias-cartoes { display: flex; flex-direction: column; border: 1px solid var(--borda); border-radius: var(--raio-g); background: var(--superficie); overflow: hidden; }
+.noticias-dia h3 span { padding: 1px 8px; border-radius: 999px; background: var(--superficie); border: 1px solid var(--borda); color: var(--texto-medio); letter-spacing: 0; }
+.noticias-cartoes { display: flex; flex-direction: column; border: 1px solid var(--borda); border-radius: var(--raio-g); background: var(--superficie);
+  box-shadow: var(--sombra-cartao); overflow: hidden; }
 .noticias-cartoes .noticia-cartao { border: 0; border-radius: 0; }
 .noticias-cartoes .noticia-cartao + .noticia-cartao { border-top: 1px solid var(--borda); }
 .noticias-cartoes .noticia-cartao:hover { background: var(--fundo); box-shadow: none; }
-.noticias-cartoes .noticia-desc { max-width: 120ch; }
+.noticias-cartoes .noticia-desc { max-width: 110ch; }
 .noticia-cartao { display: flex; gap: 14px; align-items: flex-start; padding: 14px 16px; border-radius: var(--raio-g); background: var(--superficie);
   border: 1px solid var(--borda); color: inherit; text-decoration: none; transition: border-color .15s, box-shadow .15s; }
 .noticia-cartao:hover { border-color: var(--verde-200); box-shadow: var(--sombra-cartao); }
 /* Ícone oficial da fonte (public/img/fontes); sem ícone, as iniciais a verde */
-.noticia-logo { flex: none; width: 40px; height: 40px; border-radius: 10px; object-fit: contain; background: #fff; border: 1px solid var(--borda); }
+.noticia-logo { flex: none; width: 36px; height: 36px; border-radius: 9px; object-fit: contain; background: #fff; border: 1px solid var(--borda); }
 .noticia-iniciais { display: grid; place-items: center; background: var(--verde-600); border: 0; color: #fff; font-size: .75rem; font-weight: 700; }
 .noticia-texto { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 .noticia-texto b { font-weight: 600; line-height: 1.35; color: var(--texto-forte); }
 .noticia-cartao:hover .noticia-texto b { color: var(--verde-600); }
+.noticia-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; }
+.noticia-meta small { font-size: .75rem; color: var(--texto-fraco); }
+.noticia-meta .nivel { padding: 1px 8px; font-size: .6875rem; }
+.nivel--resumo { background: var(--verde-50); color: var(--verde-600); }
 .noticia-desc { font-size: .875rem; line-height: 1.45; color: var(--texto-medio);
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.noticia-texto small { font-size: .75rem; color: var(--texto-fraco); }
 
 /* Separador "Resumos anteriores": uma linha por resumo (período, título, números) */
 .resumos-lista { list-style: none; margin: 0; padding: 0; border: 1px solid var(--borda); border-radius: var(--raio-g); background: var(--superficie); overflow: hidden; }
@@ -876,20 +892,10 @@ a.btn-post--feito:hover { background: var(--verde-50); border-color: var(--verde
 .pedido-ia-texto small { font-size: .8125rem; color: var(--texto-fraco); }
 .pedido-ia-erro { margin-top: 4px; font-size: .8125rem; color: var(--perigo-600); }
 
-/* Notícias: as três vertentes (IA, parceiros tecnológicos e cibersegurança) em cima, como três cartões; nos parceiros, uma etiqueta por marca (com o logótipo) e cada notícia com "Post" à direita */
-.marcas-filtro { display: flex; flex-wrap: wrap; gap: 8px; }
-.marcas-filtro a { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--borda);
-  background: var(--superficie); color: var(--texto-medio); font-size: .875rem; font-weight: 600; text-decoration: none; }
-.marcas-filtro a:hover { border-color: var(--verde-200); color: var(--texto-forte); }
-.marcas-filtro a[aria-current] { border-color: var(--verde-600); background: var(--verde-50); color: var(--verde-600); }
-.marcas-filtro a { min-height: 36px; }
-.marca-logo { display: block; height: 20px; width: auto; max-width: 84px; object-fit: contain; }
+/* Notícias dos parceiros: cada notícia com o logótipo da marca e "Post" à direita */
 /* logótipo oficial da marca (largo) no cartão da notícia, numa caixa branca */
 .noticia-marca { flex: none; width: 92px; height: 46px; padding: 6px 8px; box-sizing: border-box; object-fit: contain; background: #fff;
   border: 1px solid var(--borda); border-radius: 10px; }
-.marcas-filtro a.vazia:not([aria-current]) { opacity: .5; }
-.marcas-filtro .fonte-mini { width: 20px; height: 20px; border-radius: 5px; object-fit: contain; }
-.marcas-filtro a span { padding: 0 6px; border-radius: 999px; background: var(--fundo); font-size: .75rem; color: var(--texto-medio); }
 .noticia-parceiro { align-items: center; }
 .noticia-parceiro .noticia-texto { flex: 1; }
 .noticia-parceiro .noticia-texto a { text-decoration: none; }

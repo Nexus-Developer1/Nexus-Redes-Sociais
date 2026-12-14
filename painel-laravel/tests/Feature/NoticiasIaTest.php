@@ -135,6 +135,11 @@ class NoticiasIaTest extends TestCase
         $this->actingAs($user)->get(route('noticias', ['ver' => 'ciber-resumo']))->assertOk()
             ->assertSeeInOrder(['por ordem de perigo', 'Perigo crítico', 'VPN atacada', 'O que fazer:', 'Atualizar a VPN hoje.', 'Perigo médio', 'Perigo baixo', 'Phishing em alta']);
         $this->actingAs($user)->get(route('noticias', ['ver' => 'ciber-anteriores']))->assertOk()->assertSee('Semana agitada');
+        // na lista, as notícias do último resumo levam o nível; "Em destaque no resumo" mostra só essas
+        $this->actingAs($user)->get(route('noticias', ['ver' => 'ciber']))->assertOk()
+            ->assertSeeInOrder(['Falha no VPN explorada', 'Perigo crítico', 'Relatório anual de phishing', 'Perigo baixo'])->assertSee('Em destaque no resumo');
+        $this->actingAs($user)->get(route('noticias', ['ver' => 'ciber', 'destaque' => 1]))->assertOk()
+            ->assertSee('Falha no VPN explorada')->assertSee('as do último resumo');
         // a vertente da IA continua sem resumo (não há notícias de IA)
         $this->actingAs($user)->get(route('noticias'))->assertOk()->assertSee('Ainda não há nenhum resumo')->assertDontSee('VPN atacada');
     }

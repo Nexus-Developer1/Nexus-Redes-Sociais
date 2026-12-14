@@ -53,14 +53,23 @@ class NoticiasIaController extends Controller
             ->mapWithKeys(fn ($f) => [$f => (int) ($contagem[$v[0]][$f] ?? 0)]));
 
         // A lista da vertente aberta: filtro por fonte (?fonte=, ou ?marca= nos links antigos) e procura no título e na descrição
+        // e, com ?destaque=1, só as que entraram no último resumo. As do último resumo levam o nível do destaque onde entraram.
         $lista = collect();
         $fonte = null;
         $procura = mb_substr(trim((string) $request->query('q')), 0, 80);
+        $niveis = [];
+        foreach ($resumos->first()?->conteudo['destaques'] ?? [] as $d) { // do mais urgente para o menos: fica o nível mais alto
+            foreach ((array) ($d['noticias'] ?? []) as $id) {
+                $niveis[(int) $id] ??= $d['nivel'] ?? '';
+            }
+        }
+        $soDestaques = $request->boolean('destaque') && $niveis;
         if ($aba === 'lista') {
             $pedida = $request->query('fonte', $request->query('marca'));
             $fonte = $fontes[$ver]->has($pedida) ? $pedida : null;
             $lista = NoticiaIa::where('vertente', self::VERTENTES[$ver][0])
                 ->when($fonte, fn ($q) => $q->where('fonte', $fonte))
+                ->when($soDestaques, fn ($q) => $q->whereIn('id', array_keys($niveis)))
                 ->when($procura !== '', fn ($q) => $q->where(fn ($q) => $q->where('titulo', 'like', '%'.$procura.'%')
                     ->orWhere('descricao', 'like', '%'.$procura.'%')->orWhere('titulo_pt', 'like', '%'.$procura.'%')))
                 ->orderByDesc('publicada_em')->simplePaginate(30)->withQueryString();
@@ -83,6 +92,8 @@ class NoticiasIaController extends Controller
             'fonte' => $fonte,
             'procura' => $procura,
             'pedidos' => $pedidos,
+            'niveis' => $niveis,
+            'soDestaques' => $soDestaques,
             'aTrabalhar' => Cache::has(NoticiasIaCommand::A_TRABALHAR) || Cache::has(NoticiasIaCommand::PEDIDO),
         ]);
     }

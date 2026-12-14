@@ -1,11 +1,16 @@
-{{-- As notícias de uma vertente (IA, parceiros tecnológicos ou cibersegurança), todas organizadas da mesma maneira:
-     procura, uma etiqueta por fonte (com o ícone ou o logótipo) e as notícias agrupadas por dia, uma por linha, com "Post" à direita.
-     Usa $ver, $fontes[$ver], $fonte, $procura e $lista do controlador e $logo, $logoMarca, $soSimbolo e $tema da página. --}}
+{{-- As notícias de uma vertente (IA, parceiros tecnológicos ou cibersegurança), todas organizadas da mesma maneira, em duas
+     colunas como o resumo: à esquerda as notícias agrupadas por dia, uma por linha, com "Post" à direita; à direita a procura,
+     "Em destaque no último resumo" e as fontes numa lista (com o ícone ou o logótipo e o número de notícias).
+     As notícias que entraram no último resumo mostram o nível do destaque (prioridade ou, na cibersegurança, perigo).
+     Usa $ver, $vertente, $fontes[$ver], $fonte, $procura, $lista, $niveis e $soDestaques do controlador e $logo, $logoMarca,
+     $soSimbolo e $tema da página. --}}
 @php
     $deMarcas = $ver === 'parceiros'; // os parceiros têm o logótipo largo da marca; as outras, o ícone quadrado do site
     $daVertente = $fontes[$ver];
     $total = $daVertente->sum();
-    $filtrado = $fonte || $procura !== '';
+    $filtrado = $fonte || $procura !== '' || $soDestaques;
+    // os links do filtro guardam os outros filtros
+    $com = fn (array $mudar) => route('noticias', array_filter(array_merge(['ver' => $ver, 'fonte' => $fonte, 'q' => $procura, 'destaque' => $soDestaques ? 1 : null], $mudar)));
     $pedidoDe = match ($ver) {
         'parceiros' => fn ($n) => 'Post sobre uma novidade do nosso parceiro '.$n->fonte.' (a NEXUS vende e instala as soluções desta marca): '
             .$n->titulo.'. '.$n->descricao,
@@ -22,60 +27,94 @@
     };
 @endphp
 
-<nav class="marcas-filtro" aria-label="Fontes">
-    <a href="{{ route('noticias', array_filter(['ver' => $ver, 'q' => $procura])) }}" @if (! $fonte) aria-current="true" @endif>Todas <span>{{ $total }}</span></a>
-    @foreach ($daVertente as $nome => $num)
-        <a href="{{ route('noticias', array_filter(['ver' => $ver, 'fonte' => $nome, 'q' => $procura])) }}" title="{{ $nome }}"
-           @class(['vazia' => $num === 0]) @if ($fonte === $nome) aria-current="true" @endif>
-            @if ($deMarcas)
-                @if ($u = $logoMarca($nome))<img class="marca-logo" src="{{ $u }}" alt="{{ $nome }}">@endif
-                @if (! $u || in_array($nome, $soSimbolo, true)){{ $nome }}@endif
-            @else
-                @if ($u = $logo($nome))<img class="fonte-mini" src="{{ $u }}" alt="" width="20" height="20">@endif
-                {{ $nome }}
-            @endif
-            <span>{{ $num }}</span>
-        </a>
-    @endforeach
-</nav>
+<div class="resumo-grelha">
+    <div class="resumo-principal">
+        @if ($filtrado)
+            <p class="lista-filtros" role="status">
+                A mostrar
+                @if ($soDestaques)<b>as do último resumo</b>@endif
+                @if ($fonte)<b>{{ $fonte }}</b>@endif
+                @if ($procura !== '')<b>“{{ $procura }}”</b>@endif
+                <a href="{{ route('noticias', ['ver' => $ver]) }}">Limpar filtros</a>
+            </p>
+        @endif
 
-<form method="GET" action="{{ route('noticias') }}" class="noticias-barra noticias-barra--linha">
-    <input type="hidden" name="ver" value="{{ $ver }}">
-    @if ($fonte)<input type="hidden" name="fonte" value="{{ $fonte }}">@endif
-    <label class="noticias-procura">
-        <input type="search" name="q" aria-label="Procurar nas notícias" value="{{ $procura }}" placeholder="{{ ['parceiros' => 'Procurar (ex.: servidor, GPU, UPS)', 'ciber' => 'Procurar (ex.: ransomware, phishing, Windows)'][$ver] ?? 'Procurar (ex.: GPU, agentes, segurança)' }}">
-    </label>
-    <button type="submit" class="btn">Procurar</button>
-    @if ($filtrado)
-        <a class="btn btn-link" href="{{ route('noticias', ['ver' => $ver]) }}">Limpar</a>
-    @endif
-</form>
-
-@if ($lista->isEmpty())
-    <div class="vazio">
-        <h2>{{ $filtrado ? 'Nenhuma notícia com estes filtros' : 'Ainda não há notícias recolhidas' }}</h2>
-        <p>{{ $filtrado ? 'Experimente outra fonte ou outra palavra.' : 'Carregue em “Recolher agora”.' }}</p>
-    </div>
-@else
-    @foreach ($lista->groupBy(fn ($n) => $n->publicada_em?->format('Y-m-d') ?? '—') as $quando => $doDia)
-        <section class="noticias-dia">
-            <h3>
-                {{ $quando === '—' ? 'Sem data' : ucfirst(\Illuminate\Support\Carbon::parse($quando)->locale('pt_PT')->translatedFormat('l, j \d\e F')) }}
-                <span>{{ $doDia->count() }}</span>
-            </h3>
-            <div class="noticias-cartoes">
-                @foreach ($doDia as $n)
-                    @include('painel.noticia-post', ['imagem' => $deMarcas ? $logoMarca($n->fonte) : $logo($n->fonte), 'icone' => ! $deMarcas, 'pedido' => $pedidoDe($n)])
-                @endforeach
+        @if ($lista->isEmpty())
+            <div class="vazio">
+                <h2>{{ $filtrado ? 'Nenhuma notícia com estes filtros' : 'Ainda não há notícias recolhidas' }}</h2>
+                <p>{{ $filtrado ? 'Experimente outra fonte ou outra palavra.' : 'Carregue em “Recolher agora”.' }}</p>
             </div>
-        </section>
-    @endforeach
-    @if ($lista->previousPageUrl() || $lista->nextPageUrl())
-        <nav class="paginas" aria-label="Páginas">
-            @if ($lista->previousPageUrl())<a class="btn" href="{{ $lista->previousPageUrl() }}">‹ Mais recentes</a>@endif
-            <span>Página {{ $lista->currentPage() }}</span>
-            @if ($lista->nextPageUrl())<a class="btn" href="{{ $lista->nextPageUrl() }}">Mais antigas ›</a>@endif
+        @else
+            @foreach ($lista->groupBy(fn ($n) => $n->publicada_em?->format('Y-m-d') ?? '—') as $quando => $doDia)
+                <section class="noticias-dia">
+                    <h3>
+                        {{ $quando === '—' ? 'Sem data' : ucfirst(\Illuminate\Support\Carbon::parse($quando)->locale('pt_PT')->translatedFormat('l, j \d\e F')) }}
+                        <span>{{ $doDia->count() }}</span>
+                    </h3>
+                    <div class="noticias-cartoes">
+                        @foreach ($doDia as $n)
+                            @include('painel.noticia-post', ['imagem' => $deMarcas ? $logoMarca($n->fonte) : $logo($n->fonte), 'icone' => ! $deMarcas,
+                                'pedido' => $pedidoDe($n), 'nivel' => $niveis[$n->id] ?? null])
+                        @endforeach
+                    </div>
+                </section>
+            @endforeach
+            @if ($lista->previousPageUrl() || $lista->nextPageUrl())
+                <nav class="paginas" aria-label="Páginas">
+                    @if ($lista->previousPageUrl())<a class="btn" href="{{ $lista->previousPageUrl() }}">‹ Mais recentes</a>@endif
+                    <span>Página {{ $lista->currentPage() }}</span>
+                    @if ($lista->nextPageUrl())<a class="btn" href="{{ $lista->nextPageUrl() }}">Mais antigas ›</a>@endif
+                </nav>
+            @endif
+        @endif
+    </div>
+
+    <aside class="resumo-lado">
+        <form method="GET" action="{{ route('noticias') }}" class="lado-caixa lista-procura" role="search">
+            <input type="hidden" name="ver" value="{{ $ver }}">
+            @if ($fonte)<input type="hidden" name="fonte" value="{{ $fonte }}">@endif
+            @if ($soDestaques)<input type="hidden" name="destaque" value="1">@endif
+            <input type="search" name="q" aria-label="Procurar nas notícias" value="{{ $procura }}" placeholder="Procurar nas notícias" title="{{ ['parceiros' => 'Ex.: servidor, GPU, UPS', 'ciber' => 'Ex.: ransomware, phishing, Windows'][$ver] ?? 'Ex.: GPU, agentes, segurança' }}">
+            <button type="submit" class="btn">Procurar</button>
+        </form>
+
+        <nav class="lado-caixa" aria-label="Filtrar as notícias">
+            <h3>{{ $deMarcas ? 'Marcas' : 'Fontes' }}</h3>
+            <ul class="fontes-lista">
+                @if ($niveis)
+                    <li>
+                        <a href="{{ $com(['destaque' => $soDestaques ? null : 1, 'fonte' => null]) }}" @if ($soDestaques) aria-current="true" @endif>
+                            <span class="fontes-lista-icone fontes-lista-icone--destaque" aria-hidden="true">★</span>
+                            Em destaque no resumo <span>{{ count($niveis) }}</span>
+                        </a>
+                    </li>
+                @endif
+                <li>
+                    <a href="{{ $com(['fonte' => null, 'destaque' => null]) }}" @if (! $fonte && ! $soDestaques) aria-current="true" @endif>
+                        <span class="fontes-lista-icone" aria-hidden="true">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+                        </span>
+                        Todas <span>{{ $total }}</span>
+                    </a>
+                </li>
+                @foreach ($daVertente as $nome => $num)
+                    <li>
+                        <a href="{{ $com(['fonte' => $fonte === $nome ? null : $nome, 'destaque' => null]) }}" title="{{ $nome }}"
+                           @class(['vazia' => $num === 0]) @if ($fonte === $nome) aria-current="true" @endif>
+                            @if ($deMarcas && ($u = $logoMarca($nome)))
+                                <img class="fontes-lista-marca" src="{{ $u }}" alt="" loading="lazy">
+                            @elseif (! $deMarcas && ($u = $logo($nome)))
+                                <img class="fontes-lista-icone" src="{{ $u }}" alt="" width="22" height="22" loading="lazy">
+                            @else
+                                <span class="fontes-lista-icone" aria-hidden="true">{{ mb_strtoupper(mb_substr($nome, 0, 1)) }}</span>
+                            @endif
+                            {{ $nome }} <span>{{ $num }}</span>
+                        </a>
+                    </li>
+                @endforeach
+            </ul>
         </nav>
-    @endif
-@endif
-<p class="resumo-ia-nota">{{ $nota }} Recolhidas à segunda e à quinta-feira.</p>
+
+        <p class="resumo-ia-nota">{{ $nota }} Recolhidas à segunda e à quinta-feira. Os títulos são traduzidos pela IA (o original aparece ao passar o rato).</p>
+    </aside>
+</div>
