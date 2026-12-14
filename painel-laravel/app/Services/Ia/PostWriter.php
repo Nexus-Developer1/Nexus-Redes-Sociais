@@ -177,7 +177,7 @@ class PostWriter
         $referencia = $r['publicar_em'] instanceof Carbon ? $r['publicar_em'] : now();
         foreach ($this->ia->rever($textos) as $chave => $t) {
             // a IA engana-se no dia da semana ("Sábado, 30 de novembro" num ano em que é segunda): acerta-se aqui
-            $t = \App\Support\AvisoDatas::acertarDiasDaSemana($t, $referencia);
+            $t = AvisoDatas::acertarDiasDaSemana($t, $referencia);
             if ($chave === 'legenda' || $chave === 'titulo_interno') {
                 $r[$chave] = $t;
             } elseif (str_starts_with($chave, 'design.')) {

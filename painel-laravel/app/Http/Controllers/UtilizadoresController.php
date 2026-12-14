@@ -44,7 +44,7 @@ class UtilizadoresController extends Controller
         $password = $this->novaPassword();
         $user->update(['password' => $password]);
         // Termina as sessões dessa pessoa (incluindo "manter sessão iniciada").
-        $user->setRememberToken(\Illuminate\Support\Str::random(60));
+        $user->setRememberToken(Str::random(60));
         $user->save();
 
         return back()->with('password', [$user->email, $password])
