@@ -2,25 +2,10 @@
      Em cima, "O mais importante agora": os destaques mais urgentes dos últimos resumos das três, por ordem de perigo/prioridade
      (a empatar, a cibersegurança primeiro). Depois um cartão por vertente (título, panorama, níveis) com as ligações para o
      resumo completo, as notícias e os resumos anteriores. À direita, "Para a NEXUS" e as ideias de posts das três.
-     Usa $ultimos (vertente => último ResumoIa ou null), $urgentes e $fontes do controlador; $dia, $tema, $maisIcone, $quantas e
-     $tituloResumo da página. Não pede nada à IA: junta os resumos que já existem. --}}
+     Usa $ultimos (vertente => último ResumoIa ou null), $urgentes e $fontes do controlador; $dia, $tema, $maisIcone, $quantas,
+     $tituloResumo, $vertentesGeral, $prefixoDe, $nomeNivelDe, $ligacao e $icone da página. Não pede nada à IA: junta os resumos que já existem. --}}
 @php
-    $abasDe = \App\Http\Controllers\NoticiasIaController::ABAS;
-    $vertentesGeral = [
-        'ia' => ['Inteligência Artificial', '<rect x="6" y="6" width="12" height="12" rx="2"/><path d="M10 10h4v4h-4zM9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/>'],
-        'parceiros' => ['Parceiros tecnológicos', '<rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/><path d="M7 7h.01M7 17h.01M11 7h6M11 17h6"/>'],
-        'ciber' => ['Cibersegurança', '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>'],
-    ];
-    $prefixoDe = [
-        'ia' => 'Post a partir das notícias de IA: ',
-        'parceiros' => 'Post a partir das notícias dos parceiros tecnológicos da NEXUS: ',
-        'ciber' => 'Post de cibersegurança para empresas (sem alarmismo nem nomes de vítimas), a partir das notícias: ',
-    ];
     $comResumo = $ultimos->filter();
-    $nomeNivelDe = fn ($v) => $v === 'ciber' ? ['critico' => 'crítico', 'alto' => 'alto', 'medio' => 'médio', 'baixo' => 'baixo']
-        : ['critico' => 'alta', 'alto' => 'alta', 'medio' => 'média', 'baixo' => 'baixa'];
-    $ligacao = fn ($v, $aba) => route('noticias', ['ver' => $abasDe[$v][$aba]]);
-    $icone = fn ($v) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'.$vertentesGeral[$v][1].'</svg>';
 @endphp
 
 @if ($comResumo->isEmpty())

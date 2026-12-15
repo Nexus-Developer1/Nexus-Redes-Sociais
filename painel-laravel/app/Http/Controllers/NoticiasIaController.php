@@ -20,6 +20,8 @@ class NoticiasIaController extends Controller
 {
     /** Os separadores (?ver=) de cada vertente: resumo, notícias e resumos anteriores. Os da IA não têm prefixo (links antigos). */
     public const ABAS = [
+        // "Geral" (15 dez): as três vertentes juntas; IA, Parceiros e Ciber são filtros que mantêm o separador aberto
+        self::GERAL => ['resumo' => 'geral', 'lista' => 'todas', 'anteriores' => 'todos-anteriores'],
         NoticiaIa::IA => ['resumo' => 'resumo', 'lista' => 'noticias', 'anteriores' => 'anteriores'],
         NoticiaIa::PARCEIROS => ['resumo' => 'parceiros-resumo', 'lista' => 'parceiros', 'anteriores' => 'parceiros-anteriores'],
         NoticiaIa::CIBER => ['resumo' => 'ciber-resumo', 'lista' => 'ciber', 'anteriores' => 'ciber-anteriores'],
@@ -32,23 +34,30 @@ class NoticiasIaController extends Controller
         'ciber' => [NoticiaIa::CIBER, 'ia.fontes_ciber'],
     ];
 
+    public const GERAL = 'geral';
+
     /** No resumo geral: quantos destaques das três vertentes aparecem em "O mais importante agora". */
     public const URGENTES = 6;
 
     public function index(Request $request): View
     {
-        // Sem ?ver= (nem ?resumo=, dos links antigos de um resumo de IA): o resumo geral das três vertentes (15 dez)
-        $geral = ! $request->filled('ver') && ! $request->filled('resumo') || $request->query('ver') === 'geral';
-        // O separador pedido: a vertente e a aba (resumo, lista ou anteriores)
-        [$vertente, $aba, $ver] = [NoticiaIa::IA, 'resumo', 'resumo'];
+        // O separador pedido: a vertente (ou "Geral", as três juntas) e a aba (resumo, lista ou anteriores).
+        // Sem ?ver=: o Geral. Com só ?resumo= (links antigos de um resumo de IA): esse resumo de IA.
+        [$vertente, $aba, $ver] = $request->filled('resumo') && ! $request->filled('ver')
+            ? [NoticiaIa::IA, 'resumo', 'resumo'] : [self::GERAL, 'resumo', 'geral'];
         foreach (self::ABAS as $v => $abas) {
             if (($a = array_search($request->query('ver'), $abas, true)) !== false) {
                 [$vertente, $aba, $ver] = [$v, $a, $abas[$a]];
             }
         }
-        $resumos = ResumoIa::daVertente($vertente)->latest('fim')->limit(30)->get(['id', 'inicio', 'fim', 'conteudo', 'n_noticias', 'created_at']);
-        $resumo = $request->filled('resumo')
-            ? ResumoIa::daVertente($vertente)->find((int) $request->query('resumo')) : $resumos->first();
+        $geral = $vertente === self::GERAL;
+        $resumos = ResumoIa::query()->when(! $geral, fn ($q) => $q->daVertente($vertente))->latest('fim')->limit($geral ? 60 : 30)
+            ->get(['id', 'vertente', 'inicio', 'fim', 'conteudo', 'n_noticias', 'created_at']);
+        $resumo = $geral ? null : ($request->filled('resumo')
+            ? ResumoIa::daVertente($vertente)->find((int) $request->query('resumo')) : $resumos->first());
+        // o último resumo de cada vertente (no Geral: o resumo geral, os níveis das notícias e os "Mais recente")
+        $ultimos = collect([NoticiaIa::IA, NoticiaIa::PARCEIROS, NoticiaIa::CIBER])
+            ->mapWithKeys(fn ($v) => [$v => $geral || $v === $vertente ? ResumoIa::daVertente($v)->latest('fim')->first() : null]);
         $noticiasDoResumo = $resumo?->noticias() ?? collect();
 
         // Número de notícias de cada fonte, por vertente, pela ordem da configuração (mesmo as que ainda não têm nenhuma)
@@ -56,6 +65,8 @@ class NoticiasIaController extends Controller
             ->groupBy('vertente')->map(fn ($l) => $l->pluck('n', 'fonte'));
         $fontes = collect(self::VERTENTES)->map(fn ($v) => collect(array_keys((array) config($v[1])))
             ->mapWithKeys(fn ($f) => [$f => (int) ($contagem[$v[0]][$f] ?? 0)]));
+        // "Todas" (Geral): só para o total (a lista do Geral não filtra por fonte: primeiro escolhe-se a vertente)
+        $fontes['todas'] = collect(['todas' => $fontes->sum(fn ($l) => $l->sum())]);
 
         // A lista da vertente aberta: filtro por fonte (?fonte=, ou ?marca= nos links antigos) e procura no título e na descrição
         // e, com ?destaque=1, só as que entraram no último resumo. As do último resumo levam o nível do destaque onde entraram.
@@ -63,9 +74,11 @@ class NoticiasIaController extends Controller
         $fonte = null;
         $procura = mb_substr(trim((string) $request->query('q')), 0, 80);
         $niveis = [];
-        foreach ($resumos->first()?->conteudo['destaques'] ?? [] as $d) { // do mais urgente para o menos: fica o nível mais alto
-            foreach ((array) ($d['noticias'] ?? []) as $id) {
-                $niveis[(int) $id] ??= $d['nivel'] ?? '';
+        foreach ($ultimos->filter() as $ultimo) {
+            foreach ($ultimo->conteudo['destaques'] ?? [] as $d) { // do mais urgente para o menos: fica o nível mais alto
+                foreach ((array) ($d['noticias'] ?? []) as $id) {
+                    $niveis[(int) $id] ??= $d['nivel'] ?? '';
+                }
             }
         }
         $soDestaques = $request->boolean('destaque') && $niveis;
@@ -74,11 +87,11 @@ class NoticiasIaController extends Controller
         $interesses = collect();
         if ($aba === 'lista') {
             $pedida = $request->query('fonte', $request->query('marca'));
-            $fonte = $fontes[$ver]->has($pedida) ? $pedida : null;
-            $interesses = NoticiaIa::where('vertente', self::VERTENTES[$ver][0])->whereNotNull('interesse')
+            $fonte = ! $geral && $fontes[$ver]->has($pedida) ? $pedida : null;
+            $interesses = NoticiaIa::when(! $geral, fn ($q) => $q->where('vertente', $vertente))->whereNotNull('interesse')
                 ->selectRaw('interesse, count(*) as n')->groupBy('interesse')->pluck('n', 'interesse')
                 ->mapWithKeys(fn ($n, $v) => [((bool) $v ? 'sim' : 'nao') => (int) $n]);
-            $lista = NoticiaIa::where('vertente', self::VERTENTES[$ver][0])
+            $lista = NoticiaIa::when(! $geral, fn ($q) => $q->where('vertente', $vertente))
                 ->with('interessePor:id,name')
                 ->when($fonte, fn ($q) => $q->where('fonte', $fonte))
                 ->when($soDestaques, fn ($q) => $q->whereIn('id', array_keys($niveis)))
@@ -91,12 +104,9 @@ class NoticiasIaController extends Controller
         $pedidos = $lista->isEmpty() ? collect() : PostRequest::ativos()->with('post')
             ->whereIn('noticia_id', $lista->pluck('id'))->latest('id')->get()->unique('noticia_id')->keyBy('noticia_id');
 
-        // Resumo geral: o último resumo de cada vertente e, juntos, os destaques mais urgentes das três
-        $ultimos = collect();
+        // Resumo geral: juntos, os destaques mais urgentes dos últimos resumos das três vertentes
         $urgentes = collect();
-        if ($geral) {
-            $ultimos = collect([NoticiaIa::IA, NoticiaIa::PARCEIROS, NoticiaIa::CIBER])
-                ->mapWithKeys(fn ($v) => [$v => ResumoIa::daVertente($v)->latest('fim')->first()]);
+        if ($geral && $aba === 'resumo') {
             $ordemVertente = [NoticiaIa::CIBER => 0, NoticiaIa::IA => 1, NoticiaIa::PARCEIROS => 2]; // a empatar, os riscos primeiro
             $urgentes = $ultimos->filter()
                 ->flatMap(fn ($r, $v) => collect($r->conteudo['destaques'] ?? [])->map(fn ($d) => $d + ['vertente' => $v]))

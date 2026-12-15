@@ -35,15 +35,28 @@
 
         return preg_match('/\p{L}{4,}/u', preg_replace('/\b(jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez)[a-zç]*\b/iu', '', $t)) ? $t : 'Resumo da semana';
     };
-    // As três vertentes: IA, parceiros tecnológicos e cibersegurança. Cada uma tem Resumo, Notícias e Resumos anteriores.
-    $nomeVertente = ['ia' => 'Inteligência Artificial', 'parceiros' => 'Parceiros tecnológicos', 'ciber' => 'Cibersegurança'][$vertente];
+    // As três vertentes (IA, parceiros tecnológicos e cibersegurança) e o "Geral", as três juntas. Todas têm Resumo, Notícias e
+    // Resumos anteriores; no Geral, as outras três funcionam como filtros (o botão mantém o separador aberto).
+    $abasDe = \App\Http\Controllers\NoticiasIaController::ABAS;
+    $vertentesGeral = [
+        'ia' => ['Inteligência Artificial', '<rect x="6" y="6" width="12" height="12" rx="2"/><path d="M10 10h4v4h-4zM9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/>'],
+        'parceiros' => ['Parceiros tecnológicos', '<rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/><path d="M7 7h.01M7 17h.01M11 7h6M11 17h6"/>'],
+        'ciber' => ['Cibersegurança', '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>'],
+    ];
+    $nomeVertente = $geral ? 'Geral' : $vertentesGeral[$vertente][0];
     $ciber = $vertente === \App\Models\NoticiaIa::CIBER;
     // O que vai no pedido do post de um destaque (na cibersegurança, as mesmas regras do "Post" de cada notícia)
-    $prefixoPost = [
+    $prefixoDe = [
         'ia' => 'Post a partir das notícias de IA: ',
         'parceiros' => 'Post a partir das notícias dos parceiros tecnológicos da NEXUS: ',
         'ciber' => 'Post de cibersegurança para empresas (sem alarmismo nem nomes de vítimas), a partir das notícias: ',
-    ][$vertente];
+    ];
+    $prefixoPost = $prefixoDe[$vertente] ?? '';
+    $nomeNivelDe = fn ($v) => $v === 'ciber' ? ['critico' => 'crítico', 'alto' => 'alto', 'medio' => 'médio', 'baixo' => 'baixo']
+        : ['critico' => 'alta', 'alto' => 'alta', 'medio' => 'média', 'baixo' => 'baixa'];
+    // Ligação a um separador de uma vertente (o resumo do Geral é a página sem ?ver=)
+    $ligacao = fn ($v, $a) => $v === 'geral' && $a === 'resumo' ? route('noticias') : route('noticias', ['ver' => $abasDe[$v][$a]]);
+    $icone = fn ($v) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'.$vertentesGeral[$v][1].'</svg>';
     $maisIcone = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
 @endphp
 
@@ -66,38 +79,32 @@
         </p>
     @endif
 
-    {{-- Três vertentes numa barra (IA, parceiros tecnológicos, cibersegurança); cada uma com Resumo, Notícias e Resumos anteriores --}}
+    {{-- Barra: Geral (as três juntas, abre por defeito) e as três vertentes. Mudar de vertente mantém o separador aberto
+         (ex.: em Notícias, carregar em Cibersegurança mostra só as notícias de cibersegurança) --}}
     <nav class="vertentes" aria-label="Vertentes">
-        {{-- Resumo geral (15 dez): as três vertentes numa só página; é a que abre por defeito --}}
-        <a class="vertente vertente--geral" href="{{ route('noticias') }}" @if ($geral) aria-current="page" @endif>
+        <a class="vertente vertente--geral" href="{{ $ligacao('geral', $aba) }}" @if ($geral) aria-current="page" @endif>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
-            Geral
+            Geral <span class="vertente-n">{{ $fontes['todas']->sum() }}</span>
         </a>
-        <a class="vertente" href="{{ route('noticias', ['ver' => 'resumo']) }}" title="{{ $fontes['noticias']->count() }} fontes" @if (! $geral && $vertente === 'ia') aria-current="page" @endif>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M10 10h4v4h-4zM9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg>
-            Inteligência Artificial <span class="vertente-n">{{ $fontes['noticias']->sum() }}</span>
-        </a>
-        <a class="vertente" href="{{ route('noticias', ['ver' => 'parceiros-resumo']) }}" title="{{ $fontes['parceiros']->count() }} marcas" @if (! $geral && $vertente === 'parceiros') aria-current="page" @endif>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/><path d="M7 7h.01M7 17h.01M11 7h6M11 17h6"/></svg>
-            Parceiros tecnológicos <span class="vertente-n">{{ $fontes['parceiros']->sum() }}</span>
-        </a>
-        <a class="vertente" href="{{ route('noticias', ['ver' => 'ciber-resumo']) }}" title="{{ $fontes['ciber']->count() }} fontes" @if (! $geral && $ciber) aria-current="page" @endif>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>
-            Cibersegurança <span class="vertente-n">{{ $fontes['ciber']->sum() }}</span>
-        </a>
+        @foreach ($vertentesGeral as $v => [$nome])
+            <a class="vertente" href="{{ $ligacao($v, $aba) }}" title="{{ $fontes[$abasDe[$v]['lista']]->count() }} {{ $v === 'parceiros' ? 'marcas' : 'fontes' }}" @if ($vertente === $v) aria-current="page" @endif>
+                {!! $icone($v) !!}
+                {{ $nome }} <span class="vertente-n">{{ $fontes[$abasDe[$v]['lista']]->sum() }}</span>
+            </a>
+        @endforeach
     </nav>
 
-    @if ($geral)
-        @include('painel.noticias-geral')
-    @else
-    {{-- Separadores da vertente: o resumo fica sozinho; as notícias e os resumos anteriores à parte --}}
+    {{-- Separadores (do Geral ou da vertente): o resumo fica sozinho; as notícias e os resumos anteriores à parte --}}
     <nav class="separadores" aria-label="{{ $nomeVertente }}">
-        <a href="{{ route('noticias', array_filter(['ver' => $abas['resumo'], 'resumo' => request('resumo')])) }}" @if ($aba === 'resumo') aria-current="page" @endif>Resumo</a>
+        <a href="{{ $geral ? route('noticias') : route('noticias', array_filter(['ver' => $abas['resumo'], 'resumo' => request('resumo')])) }}" @if ($aba === 'resumo') aria-current="page" @endif>Resumo</a>
         <a href="{{ route('noticias', ['ver' => $abas['lista']]) }}" @if ($aba === 'lista') aria-current="page" @endif>Notícias <span>{{ $fontes[$abas['lista']]->sum() }}</span></a>
         <a href="{{ route('noticias', ['ver' => $abas['anteriores']]) }}" @if ($aba === 'anteriores') aria-current="page" @endif>Resumos anteriores <span>{{ $resumos->count() }}</span></a>
     </nav>
 
-    @if ($aba === 'resumo')
+    @if ($aba === 'resumo' && $geral)
+        @include('painel.noticias-geral')
+
+    @elseif ($aba === 'resumo')
         @if (! $resumo)
             <div class="vazio">
                 <h2>Ainda não há nenhum resumo</h2>
@@ -233,8 +240,6 @@
         @else
             @php
                 $mes = fn ($d) => $d->locale('pt_PT')->translatedFormat('M');
-                $nomeNivelCurto = $ciber ? ['critico' => 'crítico', 'alto' => 'alto', 'medio' => 'médio', 'baixo' => 'baixo']
-                    : ['critico' => 'alta', 'alto' => 'alta', 'medio' => 'média', 'baixo' => 'baixa'];
             @endphp
             @foreach ($resumos->groupBy(fn ($r) => $r->fim->format('Y-m')) as $ym => $doMes)
                 <section class="noticias-dia">
@@ -245,18 +250,20 @@
                                 $destaquesDe = $r->conteudo['destaques'] ?? [];
                                 $niveisDe = collect($destaquesDe)->pluck('nivel')->filter()->countBy()
                                     ->sortBy(fn ($n, $k) => array_search($k, \App\Models\ResumoIa::NIVEIS, true));
-                                $recente = $r->id === $resumos->first()->id;
+                                // "Mais recente" = o último da vertente dele (no Geral há três); cada um abre no resumo da vertente dele
+                                $recente = $r->id === $ultimos[$r->vertente]?->id;
+                                $nomeNivelCurto = $nomeNivelDe($r->vertente);
                                 $mesmoMes = $r->inicio->format('Y-m') === $r->fim->format('Y-m');
                             @endphp
                             <li>
-                                <a href="{{ route('noticias', array_filter(['ver' => $abas['resumo'], 'resumo' => $recente ? null : $r->id])) }}"
+                                <a href="{{ route('noticias', array_filter(['ver' => $abasDe[$r->vertente]['resumo'] ?? $abas['resumo'], 'resumo' => $recente ? null : $r->id])) }}"
                                    @if ($resumo && $resumo->id === $r->id && ! $recente) aria-current="true" @endif>
                                     <span class="anterior-data" aria-label="{{ $dia($r->inicio) }} a {{ $dia($r->fim) }}">
                                         <b>{{ $r->inicio->day }}–{{ $r->fim->day }}</b>
                                         <small>{{ $mesmoMes ? $mes($r->fim) : $mes($r->inicio).'–'.$mes($r->fim) }}</small>
                                     </span>
                                     <span class="anterior-corpo">
-                                        <span class="anterior-titulo"><b>{{ $tituloResumo($r) }}</b>
+                                        <span class="anterior-titulo">@if ($geral && isset($vertentesGeral[$r->vertente]))<span class="geral-etiqueta">{!! $icone($r->vertente) !!} {{ $vertentesGeral[$r->vertente][0] }}</span>@endif <b>{{ $tituloResumo($r) }}</b>
                                             @if ($recente)<span class="resumos-lista-recente">Mais recente</span>@endif</span>
                                         @if ($destaquesDe)
                                             <span class="anterior-destaques">{{ collect($destaquesDe)->take(3)->pluck('titulo')->implode(' · ') }}{{ count($destaquesDe) > 3 ? ' …' : '' }}</span>
@@ -275,7 +282,6 @@
             @endforeach
         @endif
     @endif
-    @endif {{-- fim do "não é o resumo geral" --}}
 </div>
 
 @if ($aTrabalhar)

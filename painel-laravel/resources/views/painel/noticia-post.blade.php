@@ -6,7 +6,7 @@
      português quando a IA já o traduziu (o original fica ao passar o rato). Se já houver um post pedido desta notícia
      ($pedidos, do controlador), em vez de "Post" aparece "Post pedido" ou "Ver o post": não se pede duas vezes.
      "Tenho interesse" / "Não tenho interesse" (15 dez): uma marca da equipa (a última escolha vale; carregar outra vez tira-a).
-     As marcadas sem interesse ficam esbatidas. --}}
+     As marcadas sem interesse ficam esbatidas. No Geral, $vertenteDe (opcional: o nome da vertente) mostra de onde é. --}}
 @php
     $jaPedido = $pedidos[$n->id] ?? null;
     $marca = $n->interesse === null ? null : ($n->interesse ? 'sim' : 'nao');
@@ -23,6 +23,7 @@
     <span class="noticia-texto">
         <a href="{{ $n->link }}" target="_blank" rel="noopener noreferrer" @if ($n->titulo_pt) title="Original: {{ $n->titulo }}" @endif><b>{{ $n->tituloLegivel() }}</b></a>
         <span class="noticia-meta">
+            @if (! empty($vertenteDe))<span class="geral-etiqueta">{{ $vertenteDe }}</span>@endif
             @isset($nivel)
                 <span class="nivel nivel--{{ $nivel ?: 'resumo' }}">{{ \App\Models\ResumoIa::etiquetaNivel($nivel, $n->vertente) ?? 'No resumo' }}</span>
             @endisset

@@ -191,6 +191,36 @@ class NoticiasIaTest extends TestCase
             ->assertSee(route('noticias', ['ver' => 'ciber-anteriores']), false);
     }
 
+    public function test_geral_tem_todas_as_noticias_e_as_vertentes_sao_filtros(): void
+    {
+        NoticiaIa::create(['fonte' => 'Blog RSS', 'titulo' => 'Modelo novo de IA', 'link' => 'https://ia.teste/1', 'vertente' => NoticiaIa::IA, 'publicada_em' => now()]);
+        NoticiaIa::create(['fonte' => 'BleepingComputer', 'titulo' => 'Ransomware ataca hospitais', 'link' => 'https://ciber.teste/1', 'vertente' => NoticiaIa::CIBER, 'publicada_em' => now()]);
+        ResumoIa::create(['vertente' => NoticiaIa::CIBER, 'inicio' => now()->subDays(3), 'fim' => now(), 'n_noticias' => 1, 'modelo' => 'teste',
+            'conteudo' => ['titulo' => 'Semana agitada', 'introducao' => 'X.', 'destaques' => [], 'para_a_nexus' => '', 'ideias_posts' => []]]);
+        $user = User::factory()->create();
+
+        // Geral › Notícias: as das três vertentes, cada uma com a etiqueta da vertente; à direita, as vertentes como filtro
+        $this->actingAs($user)->get(route('noticias', ['ver' => 'todas']))->assertOk()
+            ->assertSee('Modelo novo de IA')->assertSee('Ransomware ataca hospitais')
+            ->assertSee('<span class="geral-etiqueta">Cibersegurança</span>', false)->assertSee('Vertentes')
+            ->assertSee('Post de cibersegurança para empresas', false)          // o pedido do post segue a vertente da notícia
+            ->assertSee(route('noticias', ['ver' => 'ciber']), false);           // Cibersegurança mantém o separador Notícias
+        // a procura e o interesse ficam ao escolher a vertente
+        $this->actingAs($user)->get(route('noticias', ['ver' => 'todas', 'q' => 'Ransomware']))->assertOk()
+            ->assertSee('Ransomware ataca hospitais')->assertDontSee('Modelo novo de IA')
+            ->assertSee(route('noticias', ['ver' => 'ciber', 'q' => 'Ransomware']));
+        // numa vertente, "Geral" volta às notícias todas
+        $this->actingAs($user)->get(route('noticias', ['ver' => 'ciber']))->assertOk()
+            ->assertSee(route('noticias', ['ver' => 'todas']), false)->assertDontSee('Modelo novo de IA');
+        // Geral › Resumos anteriores: os das três, cada um abre no resumo da vertente dele
+        $this->actingAs($user)->get(route('noticias', ['ver' => 'todos-anteriores']))->assertOk()
+            ->assertSee('Semana agitada')->assertSee(route('noticias', ['ver' => 'ciber-resumo']), false)
+            ->assertSee(route('noticias', ['ver' => 'ciber-anteriores']), false);
+        // Geral › Resumo continua a abrir por defeito, com os separadores
+        $this->actingAs($user)->get(route('noticias'))->assertOk()->assertSee('Resumo geral')
+            ->assertSee(route('noticias', ['ver' => 'todos-anteriores']), false);
+    }
+
     private function rss(): string
     {
         return '<?xml version="1.0"?><rss version="2.0"><channel><title>Blog</title>'
