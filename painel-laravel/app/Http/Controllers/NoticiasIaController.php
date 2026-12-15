@@ -64,12 +64,20 @@ class NoticiasIaController extends Controller
             }
         }
         $soDestaques = $request->boolean('destaque') && $niveis;
+        // ?interesse=sim|nao: só as marcadas com "Tenho interesse" / "Não tenho interesse"
+        $interesse = in_array($request->query('interesse'), ['sim', 'nao'], true) ? $request->query('interesse') : null;
+        $interesses = collect();
         if ($aba === 'lista') {
             $pedida = $request->query('fonte', $request->query('marca'));
             $fonte = $fontes[$ver]->has($pedida) ? $pedida : null;
+            $interesses = NoticiaIa::where('vertente', self::VERTENTES[$ver][0])->whereNotNull('interesse')
+                ->selectRaw('interesse, count(*) as n')->groupBy('interesse')->pluck('n', 'interesse')
+                ->mapWithKeys(fn ($n, $v) => [((bool) $v ? 'sim' : 'nao') => (int) $n]);
             $lista = NoticiaIa::where('vertente', self::VERTENTES[$ver][0])
+                ->with('interessePor:id,name')
                 ->when($fonte, fn ($q) => $q->where('fonte', $fonte))
                 ->when($soDestaques, fn ($q) => $q->whereIn('id', array_keys($niveis)))
+                ->when($interesse, fn ($q) => $q->where('interesse', $interesse === 'sim'))
                 ->when($procura !== '', fn ($q) => $q->where(fn ($q) => $q->where('titulo', 'like', '%'.$procura.'%')
                     ->orWhere('descricao', 'like', '%'.$procura.'%')->orWhere('titulo_pt', 'like', '%'.$procura.'%')))
                 ->orderByDesc('publicada_em')->simplePaginate(30)->withQueryString();
@@ -94,8 +102,29 @@ class NoticiasIaController extends Controller
             'pedidos' => $pedidos,
             'niveis' => $niveis,
             'soDestaques' => $soDestaques,
+            'interesse' => $interesse,
+            'interesses' => $interesses,
             'aTrabalhar' => Cache::has(NoticiasIaCommand::A_TRABALHAR) || Cache::has(NoticiasIaCommand::PEDIDO),
         ]);
+    }
+
+    /**
+     * "Tenho interesse" / "Não tenho interesse" numa notícia. Carregar outra vez no mesmo botão tira a marca.
+     * Volta à mesma notícia na lista (sem perder os filtros).
+     */
+    public function interesse(Request $request, NoticiaIa $noticia): RedirectResponse
+    {
+        $dados = $request->validate(['interesse' => ['required', 'in:sim,nao']]);
+        $quer = $dados['interesse'] === 'sim';
+        $tirar = $noticia->interesse === $quer;
+
+        $noticia->forceFill([
+            'interesse' => $tirar ? null : $quer,
+            'interesse_por' => $tirar ? null : $request->user()->id,
+            'interesse_em' => $tirar ? null : now(),
+        ])->save();
+
+        return redirect()->to(url()->previous(route('noticias')).'#noticia-'.$noticia->id);
     }
 
     /** "Recolher agora": o agente trabalha no minuto seguinte (no servidor, pelo agendador). */

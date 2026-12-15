@@ -80,6 +80,8 @@ Route::middleware(['auth', 'auth.session'])->group(function () {
 
     // Notícias de IA: resumo do agente (segunda e quinta-feira)
     Route::get('/noticias-ia', [NoticiasIaController::class, 'index'])->name('noticias');
+    Route::post('/noticias-ia/{noticia}/interesse', [NoticiasIaController::class, 'interesse'])->name('noticias.interesse')
+        ->whereNumber('noticia');
     Route::post('/noticias-ia/recolher', [NoticiasIaController::class, 'recolher'])->name('noticias.recolher')->middleware('throttle:6,1');
 
     // Parceiros: quem recebe os posts por email

@@ -24,7 +24,13 @@ class NoticiaIa extends Model
 
     protected function casts(): array
     {
-        return ['publicada_em' => 'datetime'];
+        return ['publicada_em' => 'datetime', 'interesse' => 'boolean', 'interesse_em' => 'datetime'];
+    }
+
+    /** Quem carregou em "Tenho interesse" / "Não tenho interesse" (a marca é da equipa: a última escolha vale). */
+    public function interessePor(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(User::class, 'interesse_por');
     }
 
     /** A descrição sem o texto que alguns feeds acrescentam (também nas notícias guardadas antes desta limpeza). */

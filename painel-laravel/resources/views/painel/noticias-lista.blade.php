@@ -2,15 +2,15 @@
      colunas como o resumo: à esquerda as notícias agrupadas por dia, uma por linha, com "Post" à direita; à direita a procura,
      "Em destaque no último resumo" e as fontes numa lista (com o ícone ou o logótipo e o número de notícias).
      As notícias que entraram no último resumo mostram o nível do destaque (prioridade ou, na cibersegurança, perigo).
-     Usa $ver, $vertente, $fontes[$ver], $fonte, $procura, $lista, $niveis e $soDestaques do controlador e $logo, $logoMarca,
+     Usa $ver, $vertente, $fontes[$ver], $fonte, $procura, $lista, $niveis, $soDestaques, $interesse e $interesses do controlador e $logo, $logoMarca,
      $soSimbolo e $tema da página. --}}
 @php
     $deMarcas = $ver === 'parceiros'; // os parceiros têm o logótipo largo da marca; as outras, o ícone quadrado do site
     $daVertente = $fontes[$ver];
     $total = $daVertente->sum();
-    $filtrado = $fonte || $procura !== '' || $soDestaques;
+    $filtrado = $fonte || $procura !== '' || $soDestaques || $interesse;
     // os links do filtro guardam os outros filtros
-    $com = fn (array $mudar) => route('noticias', array_filter(array_merge(['ver' => $ver, 'fonte' => $fonte, 'q' => $procura, 'destaque' => $soDestaques ? 1 : null], $mudar)));
+    $com = fn (array $mudar) => route('noticias', array_filter(array_merge(['ver' => $ver, 'fonte' => $fonte, 'q' => $procura, 'destaque' => $soDestaques ? 1 : null, 'interesse' => $interesse], $mudar)));
     $pedidoDe = match ($ver) {
         'parceiros' => fn ($n) => 'Post sobre uma novidade do nosso parceiro '.$n->fonte.' (a NEXUS vende e instala as soluções desta marca): '
             .$n->titulo.'. '.$n->descricao,
@@ -33,6 +33,7 @@
             <p class="lista-filtros" role="status">
                 A mostrar
                 @if ($soDestaques)<b>as do último resumo</b>@endif
+                @if ($interesse)<b>{{ $interesse === 'sim' ? 'com interesse' : 'sem interesse' }}</b>@endif
                 @if ($fonte)<b>{{ $fonte }}</b>@endif
                 @if ($procura !== '')<b>“{{ $procura }}”</b>@endif
                 <a href="{{ route('noticias', ['ver' => $ver]) }}">Limpar filtros</a>
@@ -74,6 +75,7 @@
             <input type="hidden" name="ver" value="{{ $ver }}">
             @if ($fonte)<input type="hidden" name="fonte" value="{{ $fonte }}">@endif
             @if ($soDestaques)<input type="hidden" name="destaque" value="1">@endif
+            @if ($interesse)<input type="hidden" name="interesse" value="{{ $interesse }}">@endif
             <input type="search" name="q" aria-label="Procurar nas notícias" value="{{ $procura }}" placeholder="Procurar nas notícias" title="{{ ['parceiros' => 'Ex.: servidor, GPU, UPS', 'ciber' => 'Ex.: ransomware, phishing, Windows'][$ver] ?? 'Ex.: GPU, agentes, segurança' }}">
             <button type="submit" class="btn">Procurar</button>
         </form>
@@ -90,7 +92,7 @@
                     </li>
                 @endif
                 <li>
-                    <a href="{{ $com(['fonte' => null, 'destaque' => null]) }}" @if (! $fonte && ! $soDestaques) aria-current="true" @endif>
+                    <a href="{{ $com(['fonte' => null, 'destaque' => null, 'interesse' => null]) }}" @if (! $fonte && ! $soDestaques && ! $interesse) aria-current="true" @endif>
                         <span class="fontes-lista-icone" aria-hidden="true">
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
                         </span>
@@ -109,6 +111,22 @@
                                 <span class="fontes-lista-icone" aria-hidden="true">{{ mb_strtoupper(mb_substr($nome, 0, 1)) }}</span>
                             @endif
                             {{ $nome }} <span>{{ $num }}</span>
+                        </a>
+                    </li>
+                @endforeach
+            </ul>
+        </nav>
+
+        {{-- "Tenho interesse" / "Não tenho interesse": ver só as marcadas --}}
+        <nav class="lado-caixa" aria-label="Filtrar pelo interesse">
+            <h3>Interesse</h3>
+            <ul class="fontes-lista">
+                @foreach (['sim' => ['Tenho interesse', '✓'], 'nao' => ['Não tenho interesse', '✕']] as $valor => [$nome, $simbolo])
+                    <li>
+                        <a href="{{ $com(['interesse' => $interesse === $valor ? null : $valor]) }}" @class(['vazia' => ! ($interesses[$valor] ?? 0)])
+                           @if ($interesse === $valor) aria-current="true" @endif>
+                            <span class="fontes-lista-icone fontes-lista-icone--{{ $valor }}" aria-hidden="true">{{ $simbolo }}</span>
+                            {{ $nome }} <span>{{ $interesses[$valor] ?? 0 }}</span>
                         </a>
                     </li>
                 @endforeach

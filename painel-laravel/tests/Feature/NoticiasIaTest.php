@@ -30,6 +30,45 @@ class NoticiasIaTest extends TestCase
             'ia.fontes_parceiros' => [], 'ia.fontes_ciber' => []]);
     }
 
+    public function test_tenho_interesse_e_nao_tenho_interesse_em_cada_noticia(): void
+    {
+        $user = User::factory()->create(['name' => 'Ana']);
+        $boa = NoticiaIa::create(['fonte' => 'Blog RSS', 'titulo' => 'Modelo novo para empresas', 'link' => 'https://rss.teste/a',
+            'publicada_em' => now()->subDay(), 'vertente' => NoticiaIa::IA]);
+        $ma = NoticiaIa::create(['fonte' => 'Blog RSS', 'titulo' => 'Polémica nas redes', 'link' => 'https://rss.teste/b',
+            'publicada_em' => now()->subDay(), 'vertente' => NoticiaIa::IA]);
+        $lista = route('noticias', ['ver' => 'noticias']);
+
+        $this->actingAs($user)->get($lista)->assertOk()->assertSee('Tenho interesse')->assertSee('Não tenho interesse');
+
+        // marca e volta à mesma notícia na lista
+        $this->from($lista)->post(route('noticias.interesse', $boa), ['interesse' => 'sim'])
+            ->assertRedirect($lista.'#noticia-'.$boa->id);
+        $this->post(route('noticias.interesse', $ma), ['interesse' => 'nao']);
+        $this->assertTrue($boa->fresh()->interesse);
+        $this->assertSame($user->id, $boa->fresh()->interesse_por);
+        $this->assertFalse($ma->fresh()->interesse);
+
+        $this->get($lista)->assertSee('noticia-cartao--sem-interesse', false)->assertSee('Marcada com interesse por Ana', false);
+        // filtros
+        $this->get(route('noticias', ['ver' => 'noticias', 'interesse' => 'sim']))
+            ->assertSee('Modelo novo para empresas')->assertDontSee('Polémica nas redes');
+        $this->get(route('noticias', ['ver' => 'noticias', 'interesse' => 'nao']))
+            ->assertSee('Polémica nas redes')->assertDontSee('Modelo novo para empresas');
+
+        // carregar outra vez no mesmo tira a marca; o outro botão troca-a
+        $this->post(route('noticias.interesse', $boa), ['interesse' => 'sim']);
+        $this->assertNull($boa->fresh()->interesse);
+        $this->assertNull($boa->fresh()->interesse_por);
+        $this->post(route('noticias.interesse', $ma), ['interesse' => 'sim']);
+        $this->assertTrue($ma->fresh()->interesse);
+
+        $this->post(route('noticias.interesse', $ma), ['interesse' => 'talvez'])->assertSessionHasErrors('interesse');
+        auth()->logout();
+        $this->post(route('noticias.interesse', $boa), ['interesse' => 'sim'])->assertRedirect();
+        $this->assertNull($boa->fresh()->interesse); // sem sessão não marca
+    }
+
     public function test_noticias_dos_parceiros_no_separador_proprio_e_fora_do_resumo(): void
     {
         config(['ia.fontes_parceiros' => ['AMD' => 'https://amd.teste/rss', 'Intel' => 'https://news.google.com/rss/search?q=site:intel.com']]);

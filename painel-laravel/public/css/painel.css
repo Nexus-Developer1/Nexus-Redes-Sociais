@@ -960,3 +960,17 @@ a.btn-post--feito:hover { background: var(--verde-50); border-color: var(--verde
   .user-linha { flex-wrap: wrap; }
   .user-acoes { width: 100%; padding-left: 46px; }
 }
+
+/* "Tenho interesse" / "Não tenho interesse" em cada notícia (15 dez): por baixo do "Post", pequenos; o escolhido fica pintado.
+   As notícias sem interesse ficam esbatidas (continuam na lista, para se poder mudar de ideias). */
+.noticia-acoes { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.noticia-acoes form { margin: 0; }
+.interesse { display: flex; gap: 4px; }
+.btn-interesse { padding: 3px 9px; border-radius: 999px; border: 1px solid var(--borda); background: var(--superficie); color: var(--texto-medio);
+  font: inherit; font-size: .75rem; font-weight: 500; cursor: pointer; white-space: nowrap; }
+.btn-interesse:hover { border-color: var(--texto-fraco); color: var(--texto-forte); }
+.btn-interesse--sim[aria-pressed="true"] { background: var(--verde-600); border-color: var(--verde-600); color: #fff; }
+.btn-interesse--nao[aria-pressed="true"] { background: #fee2e2; border-color: #fca5a5; color: #b91c1c; }
+.noticia-cartao--sem-interesse .noticia-texto, .noticia-cartao--sem-interesse .noticia-logo, .noticia-cartao--sem-interesse .noticia-marca { opacity: .5; }
+.fontes-lista-icone--sim { background: var(--verde-50); color: var(--verde-600); }
+.fontes-lista-icone--nao { background: #fee2e2; color: #b91c1c; }
