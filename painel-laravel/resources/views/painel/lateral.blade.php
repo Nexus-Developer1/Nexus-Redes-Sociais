@@ -26,6 +26,13 @@
     </div>
 
     <nav class="lateral__nav" aria-label="Navegação principal">
+        @if (config('portal.ligado'))
+            {{-- De volta ao portal da suite (as outras aplicações) --}}
+            <a class="nav-item" href="{{ config('portal.url') }}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+                <span>Portal</span>
+            </a>
+        @endif
         <p class="lateral__grupo">Posts</p>
         @foreach (\App\Http\Controllers\PainelController::SECTIONS as $chave => [$titulo, $estados])
             {{-- o Histórico só cresce: sem número (o número do menu é o que pede atenção) --}}
@@ -54,7 +61,7 @@
 
         @if ($pessoa->is_admin)
             <p class="lateral__grupo">Gestão</p>
-            <a class="nav-item {{ request()->routeIs('users.*') ? 'nav-item--activo' : '' }}" href="{{ route('users.index') }}">
+            <a class="nav-item {{ request()->routeIs('users.*') ? 'nav-item--activo' : '' }}" href="{{ config('portal.ligado') ? config('portal.url').'/gestao/utilizadores' : route('users.index') }}">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M21.5 20a6.5 6.5 0 0 0-4-6"/></svg>
                 <span>Utilizadores</span>
             </a>
@@ -72,7 +79,8 @@
             <span class="lateral__nome">{{ $pessoa->name }}</span>
             <span class="lateral__papel">{{ $pessoa->email }}</span>
         </a>
-        <form method="POST" action="{{ route('logout') }}">
+        {{-- Com o portal ligado, sair é sair da suite (a sessão é a mesma) --}}
+        <form method="POST" action="{{ config('portal.ligado') ? config('portal.url').'/sair' : route('logout') }}">
             @csrf
             <button type="submit" class="lateral__sair" title="Terminar sessão" aria-label="Terminar sessão">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>

@@ -17,6 +17,7 @@ class ContaController extends Controller
 
     public function update(Request $request): RedirectResponse
     {
+        abort_if(config('portal.ligado'), 403, 'Com o portal ligado, os dados mudam-se no portal.');
         $user = $request->user();
         $data = $request->validate([
             'name' => ['required', 'string', 'max:100'],
@@ -30,6 +31,7 @@ class ContaController extends Controller
 
     public function password(Request $request): RedirectResponse
     {
+        abort_if(config('portal.ligado'), 403, 'Com o portal ligado, a palavra-passe muda-se no portal.');
         $request->validate([
             'current_password' => ['required', 'current_password'],
             'password' => ['required', 'string', 'min:10', 'confirmed'],

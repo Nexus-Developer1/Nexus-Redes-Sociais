@@ -13,7 +13,15 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        //
+        // Com o portal ligado, quem entrou no portal (e tem acesso a esta aplicação) é quem usa o painel;
+        // sem sessão vai-se ao portal fazer o login (config/portal.php).
+        $middleware->web(append: [\App\Http\Middleware\EntrarPeloPortal::class]);
+        // tem de correr antes do "auth" (senão o "auth" manda para o portal sem saber quem entrou)
+        $middleware->prependToPriorityList(
+            before: \Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests::class,
+            prepend: \App\Http\Middleware\EntrarPeloPortal::class,
+        );
+        $middleware->redirectGuestsTo(fn () => config('portal.ligado') ? config('portal.url') : route('login'));
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

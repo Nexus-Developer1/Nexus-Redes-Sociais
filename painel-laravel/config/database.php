@@ -99,6 +99,21 @@ return [
             'sslmode' => env('DB_SSLMODE', 'prefer'),
         ],
 
+        // Base da suite NEXUS (utilizadores, aplicações e acessos do portal). Só se lê, com o portal ligado.
+        'suite' => [
+            'driver' => env('SUITE_DB_CONNECTION', 'pgsql'),
+            'host' => env('SUITE_DB_HOST', '127.0.0.1'),
+            'port' => env('SUITE_DB_PORT', '5432'),
+            'database' => env('SUITE_DB_DATABASE', 'nexus_ops'),
+            'username' => env('SUITE_DB_USERNAME', ''),
+            'password' => env('SUITE_DB_PASSWORD', ''),
+            'charset' => 'utf8',
+            'prefix' => '',
+            'prefix_indexes' => true,
+            'search_path' => 'public',
+            'sslmode' => env('SUITE_DB_SSLMODE', 'prefer'),
+        ],
+
         'sqlsrv' => [
             'driver' => 'sqlsrv',
             'url' => env('DB_URL'),

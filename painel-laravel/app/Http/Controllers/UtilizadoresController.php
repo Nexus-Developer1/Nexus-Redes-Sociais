@@ -14,9 +14,13 @@ use Illuminate\View\View;
  */
 class UtilizadoresController extends Controller
 {
-    public function index(Request $request): View
+    public function index(Request $request): View|RedirectResponse
     {
         $this->soAdmin($request);
+        // Com o portal ligado, as contas e os acessos geram-se na Gestão do portal
+        if (config('portal.ligado')) {
+            return redirect()->away(config('portal.url').'/gestao/utilizadores');
+        }
 
         return view('painel.utilizadores', ['users' => User::orderBy('name')->get()]);
     }

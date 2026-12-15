@@ -12,6 +12,16 @@
         <div class="aviso erro" role="alert">@foreach ($errors->all() as $e){{ $e }}<br>@endforeach</div>
     @endif
 
+    @if (config('portal.ligado'))
+        {{-- Com o portal ligado, o nome, o email e a palavra-passe são os do portal --}}
+        <div class="bloco">
+            <h2>{{ auth()->user()->name }}</h2>
+            <p class="origem">{{ auth()->user()->email }}</p>
+            <p>Entra pelo portal da NEXUS: o nome, o email e a palavra-passe mudam-se lá (na entrada do portal, “Esqueci-me da palavra-passe”).
+                Os acessos às aplicações são dados pelos administradores em Gestão.</p>
+            <a class="btn" href="{{ config('portal.url') }}">Ir ao portal</a>
+        </div>
+    @else
     <form method="POST" action="{{ route('conta.update') }}" class="bloco formulario">
         @csrf
         <h2>Dados</h2>
@@ -32,8 +42,9 @@
         <label>Repita a palavra-passe nova <input type="password" name="password_confirmation" required minlength="10" autocomplete="new-password"></label>
         <button type="submit" class="btn btn-principal">Mudar palavra-passe</button>
     </form>
+    @endif
 
-    @if (auth()->user()->is_admin)
+    @if (auth()->user()->is_admin && ! config('portal.ligado'))
         <p class="origem">É administrador: pode gerir as contas dos colegas em <a href="{{ route('users.index') }}">Utilizadores</a>.</p>
     @endif
 </div>

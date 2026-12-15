@@ -34,6 +34,13 @@ return [
 
     'stores' => [
 
+        // Onde a suite NEXUS guarda as sessões (SESSION_STORE=sessao com o portal ligado): igual às outras aplicações.
+        'sessao' => [
+            'driver' => 'redis',
+            'connection' => env('REDIS_CACHE_CONNECTION', 'cache'),
+            'prefix' => env('SESSION_CACHE_PREFIX', 'nexus-infra-cache-'),
+        ],
+
         'array' => [
             'driver' => 'array',
             'serialize' => false,

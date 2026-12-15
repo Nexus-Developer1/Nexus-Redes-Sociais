@@ -6,8 +6,9 @@
 #
 # Segue o padrão das outras aplicações do servidor:
 #   - utilizador próprio (app-social), pool PHP-FPM próprio, base PostgreSQL própria
-#   - servido só por IP, na porta 8091 (fora do infra.nexus-solutions.pt;
-#     o default-deny das portas 80/443 não é tocado)
+#   - com PORTAL_LIGADO=true no .env: módulo do portal em https://infra.nexus-solutions.pt:9443/redes-sociais
+#     (login do portal); a porta 8091 só encaminha para lá
+#   - sem isso: só por IP, na porta 8091, com login próprio
 # Pode correr-se de novo para atualizar: mantém o .env, a base de dados e os uploads.
 # ============================================================
 set -euo pipefail
@@ -180,6 +181,90 @@ php-fpm8.3 -t
 systemctl reload php8.3-fpm
 
 echo "== Apache"
+PORTAL_URL_APP=https://infra.nexus-solutions.pt:9443/redes-sociais
+PORTAL=false
+grep -qE '^PORTAL_LIGADO=(true|1)[[:space:]]*$' "$DIR/.env" && PORTAL=true
+
+# Módulo do portal: o painel em /redes-sociais dentro do vhost HTTPS do infra.nexus-solutions.pt
+# (sites-available/nexus-ops.conf, de outro projeto). Esse vhost só leva uma linha nossa, o IncludeOptional
+# da pasta $SUITE; o resto está no ficheiro que este script gera lá. Só existe com PORTAL_LIGADO=true.
+SUITE=/etc/apache2/nexus-suite
+mkdir -p "$SUITE"
+if [ "$PORTAL" = true ]; then
+cat > "$SUITE/$APP.conf" <<EOF
+# NEXUS Redes Sociais em /redes-sociais (módulo do portal, login do portal).
+# Gerado por instalar-servidor.sh do Nexus-Redes-Sociais: alterações à mão perdem-se na próxima instalação.
+# Incluído no vhost *:443 de sites-available/nexus-ops.conf.
+Alias /redes-sociais $DIR/public
+<Directory "$DIR/public">
+    Options -Indexes +FollowSymLinks
+    AllowOverride None
+    Require all granted
+    DirectoryIndex index.php
+    RewriteEngine On
+    RewriteBase /redes-sociais
+    RewriteRule ^$ index.php [L]
+    RewriteCond %{HTTP:Authorization} .
+    RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteRule ^ index.php [L]
+    <FilesMatch "\.php$">
+        SetHandler "proxy:unix:$SOCK|fcgi://localhost"
+    </FilesMatch>
+</Directory>
+# Na pasta onde a app escreve (imagens dos posts e da biblioteca) nunca se executa código.
+<Directory "$DIR/public/imagens-posts">
+    <FilesMatch "\\.(php|phtml|phar|pht|php[0-9])$">
+        Require all denied
+    </FilesMatch>
+    RemoveHandler .php .phtml .phar
+    Options -ExecCGI
+</Directory>
+<Directory "$DIR">
+    Require all denied
+</Directory>
+EOF
+else
+    rm -f "$SUITE/$APP.conf"
+fi
+
+INFRA=/etc/apache2/sites-available/nexus-ops.conf
+if [ "$PORTAL" = true ] && [ -f "$INFRA" ] && ! grep -qF "IncludeOptional $SUITE/" "$INFRA"; then
+    # Uma só vez: a linha entra no vhost *:443, antes do ErrorLog dele. Fica uma cópia; se não der, volta atrás.
+    cp -a "$INFRA" "$INFRA.antes-redes-sociais"
+    awk -v pasta="$SUITE" '
+        /^<VirtualHost \*:443>/ { em = 1 }
+        em && !feito && /ErrorLog .*nexus-ops-ssl-error/ {
+            print "    # Módulos da suite com ficheiro próprio (ex.: Redes Sociais, gerado pelo instalar-servidor.sh dele)"
+            print "    IncludeOptional " pasta "/*.conf"
+            print ""
+            feito = 1
+        }
+        { print }' "$INFRA.antes-redes-sociais" > "$INFRA.novo"
+    if grep -qF "IncludeOptional $SUITE/" "$INFRA.novo"; then
+        cat "$INFRA.novo" > "$INFRA"
+        apache2ctl configtest || { cat "$INFRA.antes-redes-sociais" > "$INFRA"; echo "AVISO: o Apache não aceitou; nexus-ops.conf reposto"; }
+    else
+        echo "AVISO: não encontrei onde pôr o IncludeOptional em $INFRA"
+    fi
+    rm -f "$INFRA.novo"
+fi
+
+if [ "$PORTAL" = true ]; then
+# Com o portal ligado, o endereço antigo (rede interna) só encaminha para o módulo do portal.
+cat > /etc/apache2/sites-available/$APP.conf <<EOF
+# NEXUS Redes Sociais: o painel está agora em $PORTAL_URL_APP (módulo do portal).
+# Este endereço antigo só encaminha. Gerado por instalar-servidor.sh: alterações à mão perdem-se.
+Listen $PORT
+
+<VirtualHost *:$PORT>
+    Redirect 302 / $PORTAL_URL_APP/
+    ErrorLog \${APACHE_LOG_DIR}/$APP-error.log
+    CustomLog \${APACHE_LOG_DIR}/$APP-access.log combined
+</VirtualHost>
+EOF
+else
 cat > /etc/apache2/sites-available/$APP.conf <<EOF
 # ============================================================
 # NEXUS Redes Sociais (painel de aprovação) — só pelo IP do servidor, porta $PORT.
@@ -228,8 +313,9 @@ Listen $PORT
     CustomLog \${APACHE_LOG_DIR}/$APP-access.log combined
 </VirtualHost>
 EOF
+fi
 a2ensite -q $APP
 apache2ctl configtest
 systemctl reload apache2
 
-echo "== pronto: http://$IP:$PORT"
+if [ "$PORTAL" = true ]; then echo "== pronto: $PORTAL_URL_APP"; else echo "== pronto: http://$IP:$PORT"; fi

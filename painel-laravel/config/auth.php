@@ -16,7 +16,7 @@ return [
     */
 
     'defaults' => [
-        'guard' => env('AUTH_GUARD', 'web'),
+        'guard' => env('AUTH_GUARD', 'painel'),
         'passwords' => env('AUTH_PASSWORD_BROKER', 'users'),
     ],
 
@@ -38,9 +38,16 @@ return [
     */
 
     'guards' => [
-        'web' => [
+        // As contas do painel (tabela users): os posts, o histórico e as decisões estão ligados a elas.
+        'painel' => [
             'driver' => 'session',
             'provider' => 'users',
+        ],
+        // A sessão da suite NEXUS: o portal grava aqui quem entrou (tem de se chamar "web", como no portal). O painel
+        // só a lê, com o portal ligado (App\Http\Middleware\EntrarPeloPortal).
+        'web' => [
+            'driver' => 'session',
+            'provider' => 'suite',
         ],
     ],
 
@@ -65,6 +72,11 @@ return [
         'users' => [
             'driver' => 'eloquent',
             'model' => env('AUTH_MODEL', User::class),
+        ],
+
+        'suite' => [
+            'driver' => 'eloquent',
+            'model' => App\Models\UtilizadorSuite::class,
         ],
 
         // 'users' => [
