@@ -29,7 +29,7 @@ class PainelController extends Controller
 
     /**
      * Ordem dos posts em "Para aprovar" (seletor "Ordenar", como na Nexus Infra): ?ordem= => [nome, coluna, sentido].
-     * "Publicado" = a data de publicação marcada. Sem ?ordem= fica a de sempre: a que sai primeiro em cima.
+     * "Publicado" = a data de publicação marcada. Sem ?ordem= fica "Criado: Mais recente" (o último post feito em cima; escolhido a 15 dez).
      */
     public const ORDENS = [
         'publicado-recente' => ['Publicado: Mais recente', 'scheduled_at', 'desc'],
@@ -38,7 +38,7 @@ class PainelController extends Controller
         'criado-antigo' => ['Criado: Mais antigo', 'created_at', 'asc'],
     ];
 
-    public const ORDEM_DEFEITO = 'publicado-antigo';
+    public const ORDEM_DEFEITO = 'criado-recente';
 
     /** Ligação para o cartão de um post, na secção onde ele está agora (ex.: da página Notícias, "Ver o post"). */
     public static function linkDoPost(Post $post): string

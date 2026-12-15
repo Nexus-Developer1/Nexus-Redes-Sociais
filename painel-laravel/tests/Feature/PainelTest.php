@@ -28,18 +28,18 @@ class PainelTest extends TestCase
     public function test_para_aprovar_ordena_pela_data_de_publicacao_ou_de_criacao(): void
     {
         $this->actingAs(User::factory()->create());
-        $criadoPrimeiro = $this->novoPost(['title' => 'Criado primeiro', 'scheduled_at' => now()->addDays(5)]);
+        $criadoPrimeiro = $this->novoPost(['title' => 'Criado primeiro', 'scheduled_at' => now()->addDay()]);
         $criadoPrimeiro->forceFill(['created_at' => now()->subDays(3)])->save();
-        $this->novoPost(['title' => 'Criado depois', 'scheduled_at' => now()->addDay()]);
+        $this->novoPost(['title' => 'Criado depois', 'scheduled_at' => now()->addDays(5)]);
 
-        // por defeito: a que sai primeiro em cima ("Publicado: Mais antigo"), com o seletor como na Nexus Infra
+        // por defeito: "Criado: Mais recente" (o último feito em cima), com o seletor como na Nexus Infra
         $this->get(route('painel'))->assertOk()
             ->assertSeeInOrder(['Criado depois', 'Criado primeiro'])
             ->assertSeeInOrder(['Publicado: Mais recente', 'Publicado: Mais antigo', 'Criado: Mais recente', 'Criado: Mais antigo'])
-            ->assertSee('<option value="publicado-antigo" selected', false);
+            ->assertSee('<option value="criado-recente" selected', false);
         $ordem = fn ($o) => $this->get(route('painel', ['ordem' => $o]))->assertOk();
-        $ordem('publicado-recente')->assertSeeInOrder(['Criado primeiro', 'Criado depois']);
-        $ordem('publicado-antigo')->assertSeeInOrder(['Criado depois', 'Criado primeiro']);
+        $ordem('publicado-recente')->assertSeeInOrder(['Criado depois', 'Criado primeiro']);
+        $ordem('publicado-antigo')->assertSeeInOrder(['Criado primeiro', 'Criado depois']);
         $ordem('criado-recente')->assertSeeInOrder(['Criado depois', 'Criado primeiro'])
             ->assertSee('<option value="criado-recente" selected', false);
         $ordem('criado-antigo')->assertSeeInOrder(['Criado primeiro', 'Criado depois']);
