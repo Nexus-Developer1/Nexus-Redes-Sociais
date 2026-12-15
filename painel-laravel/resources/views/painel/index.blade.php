@@ -87,6 +87,17 @@
         </nav>
     @endif
 
+    {{-- "Para aprovar": ordenar pela data de publicação (a de defeito) ou pela de criação --}}
+    @if ($ver === 'fila' && $posts->count() > 1)
+        <nav class="separadores separadores--ordem" aria-label="Ordenar">
+            <span class="separadores-rotulo">Ordenar por</span>
+            @foreach (\App\Http\Controllers\PainelController::ORDENS as $chave => [$nome])
+                <a href="{{ route('painel', $chave === array_key_first(\App\Http\Controllers\PainelController::ORDENS) ? [] : ['ordem' => $chave]) }}"
+                   @if ($ordem === $chave) aria-current="page" @endif>{{ $nome }}</a>
+            @endforeach
+        </nav>
+    @endif
+
     {{-- Em "Ideias e em criação": no topo, os pedidos à IA ainda sem post (a fazer agora ou que falharam) --}}
     @if ($requests->isNotEmpty())
         @include('painel.pedidos')

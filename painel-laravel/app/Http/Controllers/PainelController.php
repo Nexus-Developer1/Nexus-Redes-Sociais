@@ -27,6 +27,12 @@ class PainelController extends Controller
         'rejeitados' => ['Rejeitados', Post::REJECTED],
     ];
 
+    /** Ordem dos posts em "Para aprovar": ?ordem= => [nome]. A primeira é a de defeito. */
+    public const ORDENS = [
+        'publicacao' => ['Data de publicação'], // a que sai primeiro em cima
+        'criacao' => ['Data de criação'],       // o mais recente em cima
+    ];
+
     /** Ligação para o cartão de um post, na secção onde ele está agora (ex.: da página Notícias, "Ver o post"). */
     public static function linkDoPost(Post $post): string
     {
@@ -73,9 +79,13 @@ class PainelController extends Controller
             // a IA está a fazer / falhou: perguntado de uma vez, não um pedido por cartão
             ->withExists(['pedidos as ia_a_fazer' => fn ($q) => $q->whereIn('status', ['new', 'in_progress'])])
             ->withExists(['pedidos as ia_falhou' => fn ($q) => $q->where('status', 'failed')])
-            ->whereIn('status', $estados)
-            ->orderByRaw('scheduled_at is null')
-            ->orderBy('scheduled_at', $antigos ? 'desc' : 'asc');
+            ->whereIn('status', $estados);
+        $ordem = $ver === 'fila' && isset(self::ORDENS[$request->query('ordem')]) ? $request->query('ordem') : array_key_first(self::ORDENS);
+        if ($ordem === 'criacao') {
+            $query->orderByDesc('created_at')->orderByDesc('id');
+        } else {
+            $query->orderByRaw('scheduled_at is null')->orderBy('scheduled_at', $antigos ? 'desc' : 'asc');
+        }
         $posts = $antigos ? $query->simplePaginate(20)->withQueryString() : $query->get();
 
         // Resumo no topo da fila: o que espera por si, o que vai sair a seguir e se algo correu mal.
@@ -97,6 +107,7 @@ class PainelController extends Controller
             'resumo' => $resumo,
             'ver' => $ver,
             'estado' => $estado,
+            'ordem' => $ordem,
             'sections' => $sections,
             'posts' => $posts,
             'requests' => $requests,

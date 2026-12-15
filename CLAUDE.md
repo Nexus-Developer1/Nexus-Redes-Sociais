@@ -60,6 +60,7 @@ Sistema que cria posts para as redes sociais da NEXUS de forma autónoma.
   `.bloco`, `.legenda-post`, `.filtros-bib`, `.procura-img`. Páginas sem barra lateral: `@section('sem_lateral', '1')`.
   Organização (23 nov): cada página = `<div class="pagina">` + `<x-cabecalho titulo= sub=>botões</x-cabecalho>` (componente em
   `resources/views/components/cabecalho.blade.php`). Na fila não há coluna à direita: "Pedir um post à IA" é uma janela (`#dlg-pedir`).
+  "Para aprovar" tem "Ordenar por" Data de publicação (defeito, a que sai primeiro em cima) | Data de criação (a mais recente em cima), `?ordem=criacao`, `PainelController::ORDENS` (15 dez).
   Cartão do post: só imagem, título, data · redes, legenda e botões; o secundário (Instagram, Stories, imagem grande, outra foto,
   origem, histórico) está no menu "⋯" (`details.mais-opcoes`). Clicar na imagem abre a pré-visualização do Instagram
   (`painel/instagram.blade.php`). O estado só aparece quando diz algo (Atrasado, Em criação, Alteração pedida).
