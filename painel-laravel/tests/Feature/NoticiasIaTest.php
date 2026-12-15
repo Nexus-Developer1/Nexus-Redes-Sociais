@@ -209,6 +209,48 @@ class NoticiasIaTest extends TestCase
         ]);
     }
 
+    public function test_nao_traz_noticias_do_mesmo_tema_de_uma_sem_interesse_e_tira_as_do_resumo(): void
+    {
+        // marcada "Não tenho interesse" antes: a mesma história noutro site não volta a entrar
+        NoticiaIa::forceCreate(['fonte' => 'Outro site', 'titulo' => 'US Government Agencies Hit by AI-Driven NemesIIS Attacks',
+            'link' => 'https://outro.teste/x', 'vertente' => NoticiaIa::IA, 'publicada_em' => now()->subDay(),
+            'interesse' => false, 'interesse_em' => now()->subDay()]);
+        $feed = '<?xml version="1.0"?><rss version="2.0"><channel><title>Blog</title>'
+            .'<item><title>US Government Servers Hacked via NemesIIS Flaw in AI-Driven Attacks</title><link>https://rss.teste/nemesiis</link><pubDate>Wed, 25 Nov 2026 10:00:00 +0000</pubDate></item>'
+            .'<item><title>Barnes &amp; Noble discloses data breach exposing customer info</title><link>https://rss.teste/bn</link><pubDate>Wed, 25 Nov 2026 09:00:00 +0000</pubDate></item>'
+            .'</channel></rss>';
+        Http::fake(['rss.teste/*' => Http::response($feed), 'atom.teste/*' => Http::response($this->atom()), 'falha.teste/*' => Http::response('', 503)]);
+
+        $r = app(NoticiasIa::class)->recolher();
+
+        $this->assertSame(1, $r['sem_interesse']);
+        $this->assertFalse(NoticiaIa::where('link', 'https://rss.teste/nemesiis')->exists()); // mesmo tema: fica de fora
+        $this->assertTrue(NoticiaIa::where('link', 'https://rss.teste/bn')->exists());        // outro tema: entra
+        $this->assertTrue(NoticiaIa::where('link', 'https://atom.teste/b')->exists());
+
+        // a sem interesse também não vai ao resumo da IA
+        $pedidos = [];
+        Http::fake(['ia.teste/*' => function ($pedido) use (&$pedidos) {
+            $pedidos[] = $pedido->body();
+
+            return Http::response(['choices' => [['message' => ['content' => json_encode(['titulo' => 'T', 'introducao' => 'I',
+                'destaques' => [], 'para_a_nexus' => 'N', 'ideias_posts' => []])]]]]);
+        }]);
+        try {
+            app(NoticiasIa::class)->resumir(NoticiaIa::IA);
+        } catch (\RuntimeException) {
+            // a resposta de teste não traz destaques: só interessa o que foi pedido à IA
+        }
+        $this->assertNotEmpty($pedidos);
+        $this->assertStringNotContainsString('NemesIIS', implode(' ', $pedidos));
+        $this->assertStringContainsString('Barnes', implode(' ', $pedidos));
+
+        // títulos curtos: só com todas as palavras (dois alertas diferentes do CNCS não são o mesmo tema)
+        $this->assertFalse(\App\Support\TemaParecido::mesmoTema(
+            \App\Support\TemaParecido::palavras('Alerta de Vulnerabilidade - Microsoft IIS'),
+            \App\Support\TemaParecido::palavras('Alerta de Vulnerabilidade - Microsoft Windows BitLocker')));
+    }
+
     public function test_le_rss_e_atom_so_com_texto_e_so_recentes(): void
     {
         $rss = NoticiasIa::lerFeed($this->rss());

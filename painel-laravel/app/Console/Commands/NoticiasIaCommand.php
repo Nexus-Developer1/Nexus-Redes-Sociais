@@ -54,7 +54,7 @@ class NoticiasIaCommand extends Command
                 return self::SUCCESS;
             }
             $r = $agente->recolher();
-            $this->info("Notícias novas: {$r['novas']}");
+            $this->info("Notícias novas: {$r['novas']}".($r['sem_interesse'] ? " ({$r['sem_interesse']} de fora: mesmo tema de uma sem interesse)" : ''));
             foreach ($r['erros'] as $fonte => $erro) {
                 $this->warn("{$fonte}: {$erro}");
             }

@@ -6,6 +6,7 @@ use App\Models\NoticiaIa;
 use App\Models\ResumoIa;
 use App\Services\Ia\ResumoNoticias;
 use App\Services\Ia\TraducaoNoticias;
+use App\Support\TemaParecido;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Sleep;
@@ -36,15 +37,24 @@ class NoticiasIa
     /** Cibersegurança: os sites publicam muito (alguns dezenas por dia), por isso só as mais recentes de cada um. */
     public const POR_CIBER = 8;
 
+    /** As marcadas "Não tenho interesse" nestes dias afastam as notícias novas do mesmo tema. */
+    public const SEM_INTERESSE_DIAS = 90;
+
     /**
      * Lê todos os feeds e guarda as notícias novas. Uma fonte que falhe não impede as outras.
+     * Não traz as do mesmo tema de uma marcada "Não tenho interesse" nos últimos SEM_INTERESSE_DIAS (App\Support\TemaParecido).
      *
-     * @return array{novas: int, erros: array<string, string>}
+     * @return array{novas: int, sem_interesse: int, erros: array<string, string>}
      */
     public function recolher(): array
     {
         $novas = 0;
+        $semInteresse = 0;
         $erros = [];
+        // as palavras dos títulos marcados "Não tenho interesse", por vertente (feitas uma vez)
+        $recusadas = NoticiaIa::where('interesse', false)->where('interesse_em', '>=', now()->subDays(self::SEM_INTERESSE_DIAS))
+            ->get(['vertente', 'titulo'])->groupBy('vertente')
+            ->map(fn ($l) => $l->map(fn ($n) => TemaParecido::palavras($n->titulo))->all());
         // [lista, vertente, dias, no máximo por fonte]: os parceiros publicam menos, por isso vai-se mais para trás
         $listas = [
             [(array) config('ia.fontes_noticias'), NoticiaIa::IA, self::DIAS, self::POR_FONTE],
@@ -64,6 +74,12 @@ class NoticiasIa
                         throw new RuntimeException('erro '.$resposta->status());
                     }
                     foreach (array_slice(self::lerFeed($resposta->body(), $dias), 0, $maximo) as $n) {
+                        if (! empty($recusadas[$vertente]) && ! NoticiaIa::where('link', $n['link'])->exists()
+                            && TemaParecido::pareceAlgum($n['titulo'], $recusadas[$vertente])) {
+                            $semInteresse++; // mesmo tema de uma sem interesse: não se traz
+
+                            continue;
+                        }
                         $nova = NoticiaIa::firstOrCreate(['link' => $n['link']], ['fonte' => $fonte, 'vertente' => $vertente] + $n);
                         $novas += $nova->wasRecentlyCreated ? 1 : 0;
                     }
@@ -73,7 +89,7 @@ class NoticiasIa
             }
         }
 
-        return ['novas' => $novas, 'erros' => $erros];
+        return ['novas' => $novas, 'sem_interesse' => $semInteresse, 'erros' => $erros];
     }
 
     /**
@@ -180,6 +196,7 @@ class NoticiasIa
         $inicio = $ultimo?->fim ?? now()->subDays($vertente === NoticiaIa::PARCEIROS ? 10 : 4);
         $fim = now();
         $noticias = NoticiaIa::where('vertente', $vertente)->where(fn ($q) => $q->where('created_at', '>', $inicio)->orWhere('publicada_em', '>', $inicio))
+            ->where(fn ($q) => $q->whereNull('interesse')->orWhere('interesse', true)) // as "Não tenho interesse" não entram no resumo
             ->orderByDesc('publicada_em')->limit(self::NO_RESUMO)->get();
         if ($noticias->isEmpty()) {
             return null;
