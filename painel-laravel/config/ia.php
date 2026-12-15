@@ -24,9 +24,11 @@ return [
     'ideias_dias_antes' => (int) env('IA_IDEIAS_DIAS_ANTES', 7),
 
     // Página "Notícias de IA": o agente recolhe estes feeds (RSS/Atom) à segunda e à quinta-feira e a IA faz o resumo.
-    // Testados a 24 nov 2026 a partir do servidor (VentureBeat bloqueia com 429; Anthropic não tem feed).
+    // Testados a 24 nov 2026 a partir do servidor (VentureBeat bloqueia com 429). A Anthropic não tem feed (15 dez):
+    // vai pelo Google Notícias, só com páginas do site oficial.
     'fontes_noticias' => [
         'OpenAI' => 'https://openai.com/news/rss.xml',
+        'Anthropic' => 'https://news.google.com/rss/search?hl=en-US&gl=US&ceid=US:en&q=site:anthropic.com+when:10d',
         'Google AI' => 'https://blog.google/technology/ai/rss/',
         'NVIDIA' => 'https://blogs.nvidia.com/feed/',
         'Hugging Face' => 'https://huggingface.co/blog/feed.xml',

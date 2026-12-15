@@ -23,7 +23,7 @@
     $nota = match ($ver) {
         'parceiros' => 'Notícias dos sites oficiais das marcas (Intel, Netgear, Ubiquiti e Micron chegam pelo Google Notícias). Entram as do último mês.',
         'ciber' => 'Notícias de sites de cibersegurança e, em Portugal, do CNCS e da imprensa (pelo Google Notícias). Entram as dos últimos 10 dias.',
-        default => 'Notícias dos blogues oficiais (OpenAI, Google, NVIDIA, Microsoft…) e de sites de tecnologia. Entram as dos últimos 10 dias.',
+        default => 'Notícias dos blogues oficiais (OpenAI, Anthropic, Google, NVIDIA, Microsoft…) e de sites de tecnologia. Entram as dos últimos 10 dias.',
     };
 @endphp
 

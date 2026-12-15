@@ -79,7 +79,7 @@ Sistema que cria posts para as redes sociais da NEXUS de forma autónoma.
     Depois de 3 falhas, o cartão tem "Tentar publicar de novo".
   - `php artisan post:lembrar`: de hora a hora (8h–20h) envia um lembrete por email dos posts ainda por aprovar a menos de 48 h da data (um por versão, `posts.lembrete_em`).
   - `php artisan ia:noticias [--pedido]` — **página "Notícias de IA"** (desde 24 nov): o agente lê os feeds RSS/Atom de
-    `config/ia.php` `fontes_noticias` (9 fontes: OpenAI, Google AI, NVIDIA, Hugging Face, Microsoft, AWS ML, TechCrunch, The Verge,
+    `config/ia.php` `fontes_noticias` (10 fontes: OpenAI, Anthropic (pelo Google Notícias, só anthropic.com), Google AI, NVIDIA, Hugging Face, Microsoft, AWS ML, TechCrunch, The Verge,
     MIT Tech Review; só texto, últimos 10 dias, 15 por fonte, guarda em `noticias_ia` sem repetir o link) e a IA faz o resumo
     (`Ia\ResumoNoticias::resumir`, JSON: título, introdução, 4–7 destaques com os ids das notícias, "para a NEXUS", ideias de posts;
     guardado em `resumos_ia`). Segunda e quinta às 08:00; "Recolher agora" põe um pedido em cache que o `--pedido` (a cada minuto)
