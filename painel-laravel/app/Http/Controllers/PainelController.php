@@ -27,11 +27,18 @@ class PainelController extends Controller
         'rejeitados' => ['Rejeitados', Post::REJECTED],
     ];
 
-    /** Ordem dos posts em "Para aprovar": ?ordem= => [nome]. A primeira é a de defeito. */
+    /**
+     * Ordem dos posts em "Para aprovar" (seletor "Ordenar", como na Nexus Infra): ?ordem= => [nome, coluna, sentido].
+     * "Publicado" = a data de publicação marcada. Sem ?ordem= fica a de sempre: a que sai primeiro em cima.
+     */
     public const ORDENS = [
-        'publicacao' => ['Data de publicação'], // a que sai primeiro em cima
-        'criacao' => ['Data de criação'],       // o mais recente em cima
+        'publicado-recente' => ['Publicado: Mais recente', 'scheduled_at', 'desc'],
+        'publicado-antigo' => ['Publicado: Mais antigo', 'scheduled_at', 'asc'],
+        'criado-recente' => ['Criado: Mais recente', 'created_at', 'desc'],
+        'criado-antigo' => ['Criado: Mais antigo', 'created_at', 'asc'],
     ];
+
+    public const ORDEM_DEFEITO = 'publicado-antigo';
 
     /** Ligação para o cartão de um post, na secção onde ele está agora (ex.: da página Notícias, "Ver o post"). */
     public static function linkDoPost(Post $post): string
@@ -80,9 +87,10 @@ class PainelController extends Controller
             ->withExists(['pedidos as ia_a_fazer' => fn ($q) => $q->whereIn('status', ['new', 'in_progress'])])
             ->withExists(['pedidos as ia_falhou' => fn ($q) => $q->where('status', 'failed')])
             ->whereIn('status', $estados);
-        $ordem = $ver === 'fila' && isset(self::ORDENS[$request->query('ordem')]) ? $request->query('ordem') : array_key_first(self::ORDENS);
-        if ($ordem === 'criacao') {
-            $query->orderByDesc('created_at')->orderByDesc('id');
+        $ordem = $ver === 'fila' && isset(self::ORDENS[$request->query('ordem')]) ? $request->query('ordem') : self::ORDEM_DEFEITO;
+        if ($ver === 'fila') {
+            [, $coluna, $sentido] = self::ORDENS[$ordem];
+            $query->orderByRaw("$coluna is null")->orderBy($coluna, $sentido)->orderBy('id', $sentido); // sem data: no fim
         } else {
             $query->orderByRaw('scheduled_at is null')->orderBy('scheduled_at', $antigos ? 'desc' : 'asc');
         }

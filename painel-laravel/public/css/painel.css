@@ -755,11 +755,10 @@ a.resumo-item:hover { border-color: var(--verde-300); color: inherit; }
   font-size: .9375rem; text-decoration: none; white-space: nowrap; }
 .separadores a:hover { color: var(--texto-forte); }
 .separadores a[aria-current] { color: var(--verde-600); border-bottom-color: var(--verde-600); }
-/* "Ordenar por" em "Para aprovar": botões pequenos, à direita, por cima dos cartões */
-.separadores--ordem { border-bottom: 0; justify-content: flex-end; align-items: center; gap: 6px; margin-bottom: -4px; }
-.separadores--ordem .separadores-rotulo { color: var(--texto-medio); font-size: .8125rem; margin-right: 4px; }
-.separadores--ordem a { padding: 6px 14px; margin: 0; border: 1px solid var(--borda); border-radius: 999px; background: #fff; font-size: .8125rem; }
-.separadores--ordem a[aria-current] { background: var(--verde-50, #f0fdf4); border-color: var(--verde-600); }
+/* "Ordenar" em "Para aprovar" (como na Nexus Infra): seletor à direita, por cima dos cartões */
+.ordenar { display: flex; align-items: center; justify-content: flex-end; gap: 10px; margin-bottom: -4px; }
+.ordenar .campo-label { margin: 0; }
+.ordenar select { width: auto; min-width: 14rem; padding-top: .55rem; padding-bottom: .55rem; }
 .separadores a span { margin-left: 4px; padding: 1px 8px; border-radius: 999px; background: var(--fundo); font-size: .75rem; color: var(--texto-medio); }
 
 /* Resumo (14 dez): duas colunas. À esquerda o panorama e os destaques numa lista por ordem de prioridade (na cibersegurança,

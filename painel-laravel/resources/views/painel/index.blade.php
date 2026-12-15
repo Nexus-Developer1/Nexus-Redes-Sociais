@@ -76,15 +76,17 @@
         </nav>
     @endif
 
-    {{-- "Para aprovar": ordenar pela data de publicação (a de defeito) ou pela de criação --}}
+    {{-- "Para aprovar": seletor "Ordenar" como na Nexus Infra (muda ao escolher; sem JavaScript, há o botão) --}}
     @if ($ver === 'fila' && $posts->count() > 1)
-        <nav class="separadores separadores--ordem" aria-label="Ordenar">
-            <span class="separadores-rotulo">Ordenar por</span>
-            @foreach (\App\Http\Controllers\PainelController::ORDENS as $chave => [$nome])
-                <a href="{{ route('painel', $chave === array_key_first(\App\Http\Controllers\PainelController::ORDENS) ? [] : ['ordem' => $chave]) }}"
-                   @if ($ordem === $chave) aria-current="page" @endif>{{ $nome }}</a>
-            @endforeach
-        </nav>
+        <form method="GET" action="{{ route('painel') }}" class="ordenar">
+            <label for="ordem" class="campo-label">Ordenar</label>
+            <select id="ordem" name="ordem" data-submeter-ao-mudar>
+                @foreach (\App\Http\Controllers\PainelController::ORDENS as $chave => [$nome])
+                    <option value="{{ $chave }}" @selected($ordem === $chave)>{{ $nome }}</option>
+                @endforeach
+            </select>
+            <noscript><button type="submit" class="btn">Ordenar</button></noscript>
+        </form>
     @endif
 
     {{-- Em "Ideias e em criação": no topo, os pedidos à IA ainda sem post (a fazer agora ou que falharam) --}}

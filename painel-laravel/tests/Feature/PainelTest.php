@@ -28,21 +28,22 @@ class PainelTest extends TestCase
     public function test_para_aprovar_ordena_pela_data_de_publicacao_ou_de_criacao(): void
     {
         $this->actingAs(User::factory()->create());
-        $antigoSaiDepois = $this->novoPost(['title' => 'Criado primeiro', 'scheduled_at' => now()->addDays(5)]);
-        $antigoSaiDepois->forceFill(['created_at' => now()->subDays(3)])->save();
+        $criadoPrimeiro = $this->novoPost(['title' => 'Criado primeiro', 'scheduled_at' => now()->addDays(5)]);
+        $criadoPrimeiro->forceFill(['created_at' => now()->subDays(3)])->save();
         $this->novoPost(['title' => 'Criado depois', 'scheduled_at' => now()->addDay()]);
 
-        // por defeito: a que sai primeiro em cima
+        // por defeito: a que sai primeiro em cima ("Publicado: Mais antigo"), com o seletor como na Nexus Infra
         $this->get(route('painel'))->assertOk()
             ->assertSeeInOrder(['Criado depois', 'Criado primeiro'])
-            ->assertSee('Ordenar por');
-        // pela data de criação: o mais recente em cima
-        $this->get(route('painel', ['ordem' => 'criacao']))->assertOk()
-            ->assertSeeInOrder(['Criado depois', 'Criado primeiro']);
-        $antigoSaiDepois->forceFill(['created_at' => now()->addMinute()])->save();
-        $this->get(route('painel', ['ordem' => 'criacao']))->assertOk()
-            ->assertSeeInOrder(['Criado primeiro', 'Criado depois']);
-        $this->get(route('painel'))->assertSeeInOrder(['Criado depois', 'Criado primeiro']); // a de defeito não mudou
+            ->assertSeeInOrder(['Publicado: Mais recente', 'Publicado: Mais antigo', 'Criado: Mais recente', 'Criado: Mais antigo'])
+            ->assertSee('<option value="publicado-antigo" selected', false);
+        $ordem = fn ($o) => $this->get(route('painel', ['ordem' => $o]))->assertOk();
+        $ordem('publicado-recente')->assertSeeInOrder(['Criado primeiro', 'Criado depois']);
+        $ordem('publicado-antigo')->assertSeeInOrder(['Criado depois', 'Criado primeiro']);
+        $ordem('criado-recente')->assertSeeInOrder(['Criado depois', 'Criado primeiro'])
+            ->assertSee('<option value="criado-recente" selected', false);
+        $ordem('criado-antigo')->assertSeeInOrder(['Criado primeiro', 'Criado depois']);
+        $ordem('qualquer-coisa')->assertSeeInOrder(['Criado depois', 'Criado primeiro']); // desconhecida = a de defeito
     }
 
     public function test_nao_aprova_sem_imagem_nem_com_data_muito_passada(): void

@@ -58,6 +58,11 @@
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && lateral.classList.contains('aberta')) fechar(); });
 })();
 
+// Um seletor com data-submeter-ao-mudar envia o formulário logo (ex.: "Ordenar" em "Para aprovar").
+document.addEventListener('change', function (e) {
+    if (e.target.hasAttribute && e.target.hasAttribute('data-submeter-ao-mudar') && e.target.form) e.target.form.submit();
+});
+
 // Formulários com data-confirm pedem confirmação. O texto vem de um atributo HTML (nunca de código JS),
 // por isso nomes ou textos escritos por utilizadores não podem correr como código.
 document.addEventListener('submit', function (e) {
