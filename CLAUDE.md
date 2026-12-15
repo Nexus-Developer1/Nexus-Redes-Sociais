@@ -177,8 +177,18 @@ Sistema que cria posts para as redes sociais da NEXUS de forma autónoma.
   "Pedir alteração" (`EmailDecisionController`): links assinados, válidos 7 dias e só para aquela versão do post, que abrem
   uma página de confirmação (o M365 abre os links para os verificar, por isso abrir o link nunca decide nada).
   Estas funcionalidades foram feitas diretamente no servidor a 28 out 2026 e depois trazidas para o Git: **alterações ao código devem passar sempre pelo repositório**.
-- **Servidor (instalado a 27 out 2026):** http://192.168.1.69:8091 (só rede interna). Ubuntu 24.04, servidor partilhado com
-  outras apps (nexus-ops, nexus-tempos, portal, advocacia): **não mexer nelas**.
+- **Módulo do portal (desde 15 dez 2026):** o painel está em https://infra.nexus-solutions.pt:9443/redes-sociais (também de fora
+  da rede) e entra-se pelo **login do portal** (email + palavra-passe + código), como a Nexus Infra, o Suporte e a Knowledgebase.
+  Com `PORTAL_LIGADO=true` no .env: a sessão é a do portal (redis, cookie `nexus-infra-session`, mesma `APP_KEY`, guard `web` →
+  `App\Models\UtilizadorSuite`, tabela `utilizadores` da base `nexus_ops`, lida pela conta só de leitura `nexus_social_leitura`, que
+  não vê as palavras-passe); `App\Http\Middleware\EntrarPeloPortal` aceita quem está ativo, não é cliente, tem o acesso
+  `redes-sociais` (tabelas `aplicacoes`/`acessos`) e não mudou a palavra-passe depois de entrar, e liga-o à conta local com o
+  mesmo email (guard `painel`, tabela `users`; criada na 1.ª vez; nome e admin vêm do portal). Os acessos dão-se na Gestão do
+  portal; o login, a página Utilizadores e a mudança de palavra-passe do painel deixam de se usar. Sem `PORTAL_LIGADO` tudo
+  volta ao login próprio. Apache: `/etc/apache2/nexus-suite/nexus-redes-sociais.conf` (gerado pelo instalar-servidor.sh e
+  incluído por uma linha `IncludeOptional` no vhost 443 de `nexus-ops.conf`); a porta 8091 só encaminha para o novo endereço.
+- **Servidor (instalado a 27 out 2026):** antes em http://192.168.1.69:8091 (só rede interna; hoje encaminha para o portal).
+  Ubuntu 24.04, servidor partilhado com outras apps (nexus-ops, nexus-tempos, portal, advocacia): **não mexer nelas**.
   Pasta `/var/www/nexus-redes-sociais`, utilizador `app-social`, pool PHP-FPM próprio, PostgreSQL (base `nexus_social`),
   Apache em `sites-available/nexus-redes-sociais.conf` (porta 8091).
   Acesso SSH: `ssh -i ~/.ssh/nexus_painel dev@192.168.1.69` (chave criada para isto; a `nexus_prod` é de outra coisa).
