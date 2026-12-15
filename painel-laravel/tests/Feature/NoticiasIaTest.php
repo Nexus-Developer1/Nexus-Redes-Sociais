@@ -180,7 +180,15 @@ class NoticiasIaTest extends TestCase
         $this->actingAs($user)->get(route('noticias', ['ver' => 'ciber', 'destaque' => 1]))->assertOk()
             ->assertSee('Falha no VPN explorada')->assertSee('as do último resumo');
         // a vertente da IA continua sem resumo (não há notícias de IA)
-        $this->actingAs($user)->get(route('noticias'))->assertOk()->assertSee('Ainda não há nenhum resumo')->assertDontSee('VPN atacada');
+        $this->actingAs($user)->get(route('noticias', ['ver' => 'resumo']))->assertOk()->assertSee('Ainda não há nenhum resumo')->assertDontSee('VPN atacada');
+        // o resumo geral (a página que abre por defeito) junta-o com as outras vertentes, o mais urgente primeiro
+        $this->actingAs($user)->get(route('noticias'))->assertOk()
+            ->assertSee('Resumo geral')->assertSee('O mais importante agora')
+            ->assertSeeInOrder(['Perigo crítico', 'VPN atacada', 'Atualizar a VPN hoje.', 'Perigo médio'])
+            ->assertSee('Ainda sem resumo')                                          // IA e parceiros ainda sem resumo
+            ->assertSee(route('noticias', ['ver' => 'ciber-resumo']), false)          // e as ligações para o resto
+            ->assertSee(route('noticias', ['ver' => 'ciber']), false)
+            ->assertSee(route('noticias', ['ver' => 'ciber-anteriores']), false);
     }
 
     private function rss(): string
@@ -310,7 +318,7 @@ class NoticiasIaTest extends TestCase
         $this->artisan('ia:noticias --pedido')->assertSuccessful();
         Http::assertNothingSent();
 
-        $this->actingAs($user)->get(route('noticias'))->assertOk()
+        $this->actingAs($user)->get(route('noticias', ['ver' => 'resumo']))->assertOk()
             ->assertSee('Agentes')->assertSee('https://rss.teste/a', false)->assertSee('Pedir à IA um post sobre este tema');
         $this->actingAs($user)->get(route('noticias', ['ver' => 'noticias', 'fonte' => 'Blog Atom']))->assertOk()
             ->assertSee('Agentes nas empresas')->assertDontSee('Novo modelo');                // filtro por fonte

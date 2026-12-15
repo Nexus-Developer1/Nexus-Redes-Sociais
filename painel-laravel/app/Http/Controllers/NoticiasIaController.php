@@ -32,8 +32,13 @@ class NoticiasIaController extends Controller
         'ciber' => [NoticiaIa::CIBER, 'ia.fontes_ciber'],
     ];
 
+    /** No resumo geral: quantos destaques das três vertentes aparecem em "O mais importante agora". */
+    public const URGENTES = 6;
+
     public function index(Request $request): View
     {
+        // Sem ?ver= (nem ?resumo=, dos links antigos de um resumo de IA): o resumo geral das três vertentes (15 dez)
+        $geral = ! $request->filled('ver') && ! $request->filled('resumo') || $request->query('ver') === 'geral';
         // O separador pedido: a vertente e a aba (resumo, lista ou anteriores)
         [$vertente, $aba, $ver] = [NoticiaIa::IA, 'resumo', 'resumo'];
         foreach (self::ABAS as $v => $abas) {
@@ -86,7 +91,25 @@ class NoticiasIaController extends Controller
         $pedidos = $lista->isEmpty() ? collect() : PostRequest::ativos()->with('post')
             ->whereIn('noticia_id', $lista->pluck('id'))->latest('id')->get()->unique('noticia_id')->keyBy('noticia_id');
 
+        // Resumo geral: o último resumo de cada vertente e, juntos, os destaques mais urgentes das três
+        $ultimos = collect();
+        $urgentes = collect();
+        if ($geral) {
+            $ultimos = collect([NoticiaIa::IA, NoticiaIa::PARCEIROS, NoticiaIa::CIBER])
+                ->mapWithKeys(fn ($v) => [$v => ResumoIa::daVertente($v)->latest('fim')->first()]);
+            $ordemVertente = [NoticiaIa::CIBER => 0, NoticiaIa::IA => 1, NoticiaIa::PARCEIROS => 2]; // a empatar, os riscos primeiro
+            $urgentes = $ultimos->filter()
+                ->flatMap(fn ($r, $v) => collect($r->conteudo['destaques'] ?? [])->map(fn ($d) => $d + ['vertente' => $v]))
+                ->sortBy(fn ($d) => [ // sem nível (resumos antigos) = no fim
+                    ($i = array_search($d['nivel'] ?? null, ResumoIa::NIVEIS, true)) === false ? 9 : $i,
+                    $ordemVertente[$d['vertente']],
+                ])->take(self::URGENTES)->values();
+        }
+
         return view('painel.noticias', [
+            'geral' => $geral,
+            'ultimos' => $ultimos,
+            'urgentes' => $urgentes,
             'ver' => $ver,
             'vertente' => $vertente,
             'aba' => $aba,
