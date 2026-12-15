@@ -96,19 +96,10 @@ class PainelController extends Controller
         }
         $posts = $antigos ? $query->simplePaginate(20)->withQueryString() : $query->get();
 
-        // Resumo no topo da fila: o que espera por si, o que vai sair a seguir e se algo correu mal.
-        $resumo = null;
-        if ($ver === 'fila') {
-            $n = Post::contagens();
-            $resumo = [
-                'para_aprovar' => ($n[Post::PENDING] ?? 0),
-                'atrasados' => Post::where('status', Post::PENDING)->where('scheduled_at', '<', now()->addHour())->count(),
-                'agendados' => ($n[Post::APPROVED] ?? 0),
-                'proximo' => Post::where('status', Post::APPROVED)->where('scheduled_at', '>=', now())->orderBy('scheduled_at')->first(),
-                'falhas' => Post::where('status', Post::APPROVED)->whereNotNull('publish_error')->count(),
-                'ideias' => ($n[Post::IDEA] ?? 0) + ($n[Post::CREATING] ?? 0),
-            ];
-        }
+        // No topo da fila só fica o aviso de posts aprovados que não saíram (o resumo com os números saiu a 15 dez).
+        $resumo = $ver === 'fila'
+            ? ['falhas' => Post::where('status', Post::APPROVED)->whereNotNull('publish_error')->count()]
+            : null;
 
         return view('painel.index', [
             'resumo' => $resumo,

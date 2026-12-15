@@ -22,23 +22,7 @@
     </x-cabecalho>
 
     @if ($resumo)
-        {{-- Resumo: o que espera por si, o que sai a seguir e o que correu mal --}}
-        <div class="resumo" aria-label="Resumo">
-            <div class="resumo-item {{ $resumo['para_aprovar'] ? 'resumo-item--destaque' : '' }}">
-                <span class="resumo-num">{{ $resumo['para_aprovar'] }}</span>
-                <span class="resumo-txt">para aprovar
-                    @if ($resumo['atrasados'])<b class="resumo-alerta">{{ $resumo['atrasados'] }} {{ $resumo['atrasados'] === 1 ? 'atrasado' : 'atrasados' }}</b>@endif
-                </span>
-            </div>
-            <a class="resumo-item" href="{{ route('painel', ['ver' => 'agendados']) }}">
-                <span class="resumo-num">{{ $resumo['agendados'] }}</span>
-                <span class="resumo-txt">{{ $resumo['agendados'] === 1 ? 'agendado' : 'agendados' }}{{ $resumo['proximo'] ? ' · o próximo sai '.$resumo['proximo']->whenLabel() : '' }}</span>
-            </a>
-            <a class="resumo-item" href="{{ route('calendario') }}">
-                <span class="resumo-num">{{ $resumo['ideias'] }}</span>
-                <span class="resumo-txt">{{ $resumo['ideias'] === 1 ? 'ideia no calendário' : 'ideias no calendário' }}</span>
-            </a>
-        </div>
+        {{-- O resumo do topo (para aprovar, agendados, ideias) saiu a pedido (15 dez); fica só o aviso de falhas --}}
         {{-- As faixas "Publicação automática por ligar" e "Emails desligados por agora" saíram a pedido (15 dez). --}}
         @if ($resumo['falhas'])
             <a class="aviso erro aviso-link" href="{{ route('painel', ['ver' => 'agendados']) }}">

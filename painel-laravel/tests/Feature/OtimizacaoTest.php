@@ -60,7 +60,7 @@ class OtimizacaoTest extends TestCase
         $this->assertSame(asset('imagens-posts/nao-existe.png'), Miniatura::url('imagens-posts/nao-existe.png'));
     }
 
-    public function test_fila_mostra_resumo_e_aviso_da_meta(): void
+    public function test_fila_sem_resumo_nem_faixas_mas_com_o_atrasado_no_cartao(): void
     {
         config(['services.meta.page_token' => null, 'services.meta.page_id' => null]);
         $user = User::factory()->create();
@@ -69,8 +69,8 @@ class OtimizacaoTest extends TestCase
 
         $this->actingAs($user)->get('/')
             ->assertOk()
-            ->assertSee('para aprovar')
-            ->assertSee('1 atrasado')
+            ->assertDontSee('resumo-item') // o resumo do topo saiu a pedido (15 dez)
+            ->assertDontSee('1 atrasado')
             ->assertDontSee('Publicação automática por ligar') // a faixa saiu a pedido (15 dez)
             ->assertSee('Atrasado');
     }
