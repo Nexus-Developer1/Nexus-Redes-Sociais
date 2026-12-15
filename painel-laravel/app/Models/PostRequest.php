@@ -53,4 +53,17 @@ class PostRequest extends Model
     {
         return $this->belongsTo(Post::class);
     }
+
+    public function noticia(): BelongsTo
+    {
+        return $this->belongsTo(NoticiaIa::class, 'noticia_id');
+    }
+
+    /** Nome curto para a barra lateral ("A IA está a fazer"): o título da notícia ou o início do tema. */
+    public function nomeCurto(): string
+    {
+        $texto = $this->noticia?->tituloLegivel() ?: (string) $this->topic;
+
+        return \Illuminate\Support\Str::limit(trim(preg_replace('/\s+/', ' ', $texto)), 60);
+    }
 }

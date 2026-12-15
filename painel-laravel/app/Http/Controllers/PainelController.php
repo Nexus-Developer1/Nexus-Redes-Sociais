@@ -124,8 +124,9 @@ class PainelController extends Controller
         return response()->json([
             'posts' => Post::whereIn('id', $ids('posts'))->get(['id', 'status', 'change_request'])
                 ->mapWithKeys(fn ($p) => [$p->id => ['estado' => $p->status, 'troca' => filled($p->change_request)]]),
-            'pedidos' => PostRequest::whereIn('id', $ids('pedidos'))->get(['id', 'status', 'post_id'])
-                ->mapWithKeys(fn ($r) => [$r->id => ['estado' => $r->status, 'post' => $r->post_id]]),
+            // "titulo": para o aviso de "post pronto" da barra lateral
+            'pedidos' => PostRequest::with('post:id,title')->whereIn('id', $ids('pedidos'))->get(['id', 'status', 'post_id'])
+                ->mapWithKeys(fn ($r) => [$r->id => ['estado' => $r->status, 'post' => $r->post_id, 'titulo' => $r->post?->title]]),
             'propor' => Cache::has(CalendarioIa::PEDIDO_PROPOR) || Cache::has(CalendarioIa::A_PROPOR),
         ]);
     }

@@ -6,6 +6,9 @@
     // pedidos à IA ainda sem post (a fazer ou que falharam): aparecem no topo de "Ideias e em criação"
     $pedidosAbertos = \App\Models\PostRequest::whereNull('post_id')->whereIn('status', ['new', 'in_progress', 'failed'])->count();
     $pessoa = auth()->user();
+    // os posts que esta pessoa pediu à IA e ainda estão a ser feitos: "A IA está a fazer", por baixo de "Notícias"
+    $aFazer = \App\Models\PostRequest::with('noticia')->where('user_id', $pessoa->id)
+        ->whereIn('status', ['new', 'in_progress'])->latest('id')->limit(5)->get();
     $iniciais = collect(preg_split('/\s+/', trim($pessoa->name)))->map(fn ($p) => mb_strtoupper(mb_substr($p, 0, 1)))->take(2)->implode('');
     $icones = [
         'fila' => '<path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="9"/>',
@@ -53,6 +56,19 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h13a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M19 9h1a1 1 0 0 1 1 1v8a3 3 0 0 1-3 3"/><path d="M8 9h7M8 13h7M8 17h4"/></svg>
             <span>Notícias</span>
         </a>
+
+        {{-- Posts pedidos à IA ainda a ser feitos (rodinha e barra a carregar). O layout pergunta ao servidor como estão e,
+             quando acabam, mostra um aviso no canto (e uma notificação do sistema, se a pessoa deixou). --}}
+        <div class="lateral__tarefas" data-pedidos-a-fazer="{{ $aFazer->pluck('id')->join(',') }}" @if ($aFazer->isEmpty()) hidden @endif>
+            <p class="lateral__grupo">A IA está a fazer</p>
+            @foreach ($aFazer as $r)
+                <div class="tarefa" data-tarefa="{{ $r->id }}" title="{{ $r->nomeCurto() }}">
+                    <span class="tarefa__rodinha" aria-hidden="true"></span>
+                    <span class="tarefa__texto">{{ $r->nomeCurto() }}</span>
+                    <span class="tarefa__barra" aria-hidden="true"></span>
+                </div>
+            @endforeach
+        </div>
 
         @if ($pessoa->is_admin)
             <p class="lateral__grupo">Gestão</p>

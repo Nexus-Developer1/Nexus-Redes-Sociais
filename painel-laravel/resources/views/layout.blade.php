@@ -277,6 +277,80 @@ document.querySelectorAll('[data-carrossel]').forEach(function (c) {
     }
     setTimeout(verifica, 3000);
 })();
+
+// "A IA está a fazer" (barra lateral): os posts que esta pessoa pediu à IA. Em qualquer página, pergunta ao servidor de
+// 5 em 5 segundos como estão; quando um acaba, sai da lista e aparece um aviso no canto ("Post pronto" com "Ver o post",
+// ou "O pedido falhou") e, se a pessoa deixou, uma notificação do sistema. Os pedidos ficam guardados neste browser,
+// por isso o aviso aparece mesmo que acabe enquanto se muda de página. Os textos entram só como texto.
+(function () {
+    var caixa = document.querySelector('[data-pedidos-a-fazer]');
+    if (!caixa) return;
+    var ESTADO = @json(route('ia.estado'));
+    var FILA = @json(route('painel'));
+    var IDEIAS = @json(route('painel', ['ver' => 'ideias']));
+    var ICONE = @json(asset('img/icon-192.png'));
+    var CHAVE = 'nexus-redes-pedidos:' + @json(auth()->id());
+    var ids = [];
+    try { ids = JSON.parse(localStorage.getItem(CHAVE) || '[]'); } catch (e) { ids = []; }
+    (caixa.dataset.pedidosAFazer || '').split(',').forEach(function (id) { if (id && ids.indexOf(id) < 0) ids.push(id); });
+    ids = ids.filter(function (id) { return /^\d+$/.test(id); }).slice(-10);
+    function guarda() { try { localStorage.setItem(CHAVE, JSON.stringify(ids)); } catch (e) { /* sem armazenamento: só nesta página */ } }
+    guarda();
+
+    function tira(id) {
+        ids = ids.filter(function (i) { return i !== id; });
+        guarda();
+        var linha = caixa.querySelector('[data-tarefa="' + id + '"]');
+        if (linha) linha.remove();
+        if (!caixa.querySelector('[data-tarefa]')) caixa.hidden = true;
+    }
+
+    function aviso(pronto, titulo, link) {
+        var zona = document.querySelector('.avisos-canto');
+        if (!zona) { zona = document.createElement('div'); zona.className = 'avisos-canto'; document.body.appendChild(zona); }
+        var a = document.createElement('div');
+        a.className = 'aviso-canto' + (pronto ? '' : ' aviso-canto--erro');
+        a.setAttribute('role', 'status');
+        var t = document.createElement('b'); t.textContent = pronto ? '✓ Post pronto para aprovar' : 'O pedido do post falhou';
+        var p = document.createElement('p'); p.textContent = pronto ? (titulo || 'A IA acabou o post.') : 'Pode tentar outra vez em “Ideias e em criação”.';
+        var ir = document.createElement('a'); ir.className = 'btn btn-principal'; ir.href = link; ir.textContent = pronto ? 'Ver o post' : 'Ver o pedido';
+        var x = document.createElement('button'); x.type = 'button'; x.className = 'aviso-canto-fechar'; x.setAttribute('aria-label', 'Fechar'); x.textContent = '×';
+        x.addEventListener('click', function () { a.remove(); });
+        a.appendChild(x); a.appendChild(t); a.appendChild(p); a.appendChild(ir);
+        zona.appendChild(a);
+        if ('Notification' in window && Notification.permission === 'granted') {
+            try {
+                var n = new Notification(t.textContent, { body: p.textContent, icon: ICONE, tag: 'nexus-redes-' + link });
+                n.onclick = function () { window.focus(); window.location.href = link; n.close(); };
+            } catch (e) { /* alguns telemóveis só deixam notificações pelo service worker: fica o aviso no canto */ }
+        }
+    }
+
+    var inicio = Date.now();
+    function verifica() {
+        if (!ids.length || Date.now() - inicio > 30 * 60 * 1000) return;
+        fetch(ESTADO + '?pedidos=' + ids.join(','), { headers: { 'Accept': 'application/json' } })
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .then(function (j) {
+                if (j) ids.slice().forEach(function (id) {
+                    var s = j.pedidos[id];
+                    if (!s) return tira(id);                                     // já não existe
+                    if (s.estado === 'done') { tira(id); aviso(true, s.titulo, s.post ? FILA + '?pronto=' + s.post + '#post-' + s.post : FILA); }
+                    else if (s.estado === 'failed') { tira(id); aviso(false, null, IDEIAS); }
+                });
+                setTimeout(verifica, j ? 5000 : 10000);
+            })
+            .catch(function () { setTimeout(verifica, 10000); });
+    }
+    if (ids.length) setTimeout(verifica, 2000);
+})();
+
+// Ao pedir um post à IA, o browser pergunta (uma vez) se pode mostrar notificações para avisar quando estiver pronto.
+document.addEventListener('submit', function (e) {
+    if (e.target.action === @json(route('requests.store')) && 'Notification' in window && Notification.permission === 'default') {
+        try { Notification.requestPermission(); } catch (erro) { /* browsers antigos: fica só o aviso no canto */ }
+    }
+});
 @endauth
 
 // Visor: clicar numa imagem de um post abre-a em grande, sem sair do painel. Num carrossel passa-se

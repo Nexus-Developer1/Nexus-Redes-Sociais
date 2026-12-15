@@ -55,10 +55,33 @@ class AtualizacaoSozinhaTest extends TestCase
             ->assertJsonPath("posts.{$post->id}.estado", 'pending')
             ->assertJsonPath("posts.{$troca->id}.troca", true)
             ->assertJsonPath("pedidos.{$pedido->id}.post", $post->id)
+            ->assertJsonPath("pedidos.{$pedido->id}.titulo", 'P') // para o aviso "Post pronto"
             ->assertJsonPath('propor', true);
 
         $this->app['auth']->forgetGuards();
         $this->getJson('/ia/estado')->assertUnauthorized(); // só com sessão iniciada
+    }
+
+    public function test_barra_lateral_mostra_os_posts_que_a_ia_esta_a_fazer(): void
+    {
+        $outro = User::factory()->create();
+        $noticia = \App\Models\NoticiaIa::create(['fonte' => 'Blog', 'titulo' => 'Agentes de IA no WhatsApp', 'link' => 'https://x.teste/a', 'vertente' => 'ia']);
+        PostRequest::create(['topic' => 'Post sobre esta notícia: muito texto', 'status' => 'in_progress', 'user_id' => $this->user->id, 'noticia_id' => $noticia->id]);
+        PostRequest::create(['topic' => 'Dica de backup para PME', 'status' => 'new', 'user_id' => $this->user->id]);
+        PostRequest::create(['topic' => 'De outra pessoa', 'status' => 'new', 'user_id' => $outro->id]);
+        PostRequest::create(['topic' => 'Já acabado', 'status' => 'done', 'user_id' => $this->user->id]);
+
+        $this->actingAs($this->user)->get(route('calendario'))->assertOk()
+            ->assertSee('A IA está a fazer')
+            ->assertSee('Agentes de IA no WhatsApp')      // o título da notícia, não o pedido inteiro
+            ->assertSee('Dica de backup para PME')
+            ->assertDontSee('De outra pessoa')
+            ->assertDontSee('Já acabado')
+            ->assertSee('data-pedidos-a-fazer=', false);
+
+        // sem nada a fazer, a caixa fica escondida (o script continua a acompanhar os que ficaram guardados no browser)
+        PostRequest::query()->update(['status' => 'done']);
+        $this->get(route('calendario'))->assertSee('data-pedidos-a-fazer=""  hidden', false);
     }
 
     public function test_post_pronto_aparece_destacado(): void
