@@ -858,7 +858,6 @@ a.btn-post--feito:hover { background: var(--verde-50); border-color: var(--verde
 .fontes-lista-icone--destaque { background: #fef3c7; color: #a16207; }
 .fontes-lista-icone--vertente { background: var(--verde-50, #f0fdf4); color: var(--verde-600, #16a34a); }
 .fontes-lista-icone--vertente svg { width: 14px; height: 14px; }
-.anterior-titulo .geral-etiqueta { margin-right: 6px; vertical-align: middle; }
 .fontes-lista-marca { flex: none; width: 48px; height: 20px; object-fit: contain; }
 .noticias-dia h3 { margin: 6px 0 10px; display: flex; align-items: center; gap: 8px; font-size: .8125rem; font-weight: 700; letter-spacing: .06em;
   text-transform: uppercase; color: var(--texto-fraco); }
@@ -1007,40 +1006,9 @@ a.btn-post--feito:hover { background: var(--verde-50); border-color: var(--verde
 .aviso-canto-fechar:hover { background: var(--fundo); color: var(--texto-forte); }
 @keyframes aviso-entra { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
 
-/* Resumo geral das Notícias (15 dez): as três vertentes numa página. */
+/* Notícias (15 dez): o botão "Geral" (todas as notícias) e a etiqueta da vertente em cada notícia do Geral. */
 .vertente--geral[aria-current] { box-shadow: 0 4px 14px rgba(22,163,74,.25); }
 .geral-etiqueta { display: inline-flex; align-items: center; gap: 5px; padding: 2px 9px; border-radius: 999px; background: var(--fundo);
   border: 1px solid var(--borda); color: var(--texto-medio); font-size: .75rem; font-weight: 600; text-decoration: none; }
 .geral-etiqueta:hover { border-color: var(--verde-300); color: var(--verde-600); }
 .geral-etiqueta svg { width: 13px; height: 13px; }
-.geral-vertentes { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
-.geral-cartao { display: flex; flex-direction: column; gap: 10px; padding: 18px; border-radius: var(--raio-g); background: var(--superficie);
-  border: 1px solid var(--borda); border-top: 4px solid var(--verde-600); box-shadow: var(--sombra-cartao); min-width: 0; }
-.geral-cartao--parceiros { border-top-color: #2563eb; }
-.geral-cartao--ciber { border-top-color: #dc2626; }
-.geral-cartao-topo { margin: 0; display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; font-size: .8125rem; color: var(--texto-medio); }
-.geral-cartao-topo b { color: var(--texto-forte); }
-.geral-cartao-topo small { width: 100%; font-size: .75rem; color: var(--texto-fraco); }
-.geral-cartao-icone { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; background: var(--verde-50); color: var(--verde-600); }
-.geral-cartao--parceiros .geral-cartao-icone { background: #eff6ff; color: #2563eb; }
-.geral-cartao--ciber .geral-cartao-icone { background: #fef2f2; color: #dc2626; }
-.geral-cartao-icone svg { width: 16px; height: 16px; }
-.geral-cartao h4 { margin: 0; font-size: 1rem; line-height: 1.35; }
-.geral-cartao h4 a { color: var(--texto-forte); text-decoration: none; }
-.geral-cartao h4 a:hover { color: var(--verde-600); text-decoration: underline; }
-.geral-cartao-texto { margin: 0; font-size: .8125rem; line-height: 1.5; color: var(--texto-medio);
-  display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
-.geral-cartao .niveis-contagem { margin: 0; flex-wrap: wrap; }
-.geral-cartao-n { font-size: .75rem; color: var(--texto-medio); margin-right: 2px; }
-.geral-cartao-acoes { margin: auto 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 4px; }
-.geral-cartao-acoes .btn { text-decoration: none; padding: .5rem .85rem; font-size: .8125rem; }
-.geral-cartao-acoes .btn span { margin-left: 4px; font-size: .75rem; opacity: .75; }
-.geral-cartao-mais { width: 100%; font-size: .8125rem; color: var(--verde-600); text-decoration: none; font-weight: 500; }
-.geral-cartao-mais:hover { text-decoration: underline; }
-.geral-nexus { margin: 0 0 10px; }
-.geral-nexus:last-child { margin-bottom: 0; }
-.geral-nexus b { display: block; font-size: .75rem; text-transform: uppercase; letter-spacing: .04em; margin-bottom: 2px; }
-.geral-ideia-vertente { display: block; font-size: .6875rem; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--texto-fraco); margin-bottom: 2px; }
-.geral-marcas { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.geral-vertentes { grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); }
-.geral-cartao-texto { -webkit-line-clamp: 3; }

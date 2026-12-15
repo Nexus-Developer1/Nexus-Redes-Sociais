@@ -101,7 +101,7 @@ class NoticiasIaTest extends TestCase
 
         $user = User::factory()->create();
         // a vertente da IA não mostra os parceiros; a dos parceiros tem o seu resumo e a sua lista
-        $this->actingAs($user)->get(route('noticias'))->assertOk()->assertSee('Inteligência Artificial')->assertSee('Parceiros tecnológicos')
+        $this->actingAs($user)->get(route('noticias', ['ver' => 'resumo']))->assertOk()->assertSee('Inteligência Artificial')->assertSee('Parceiros tecnológicos')
             ->assertSee('Resumos anteriores')->assertDontSee('AMD anuncia EPYC');
         $this->actingAs($user)->get(route('noticias', ['ver' => 'parceiros-resumo']))->assertOk()->assertSee('Modelo novo')
             ->assertSee('notícias dos parceiros tecnológicos', false);
@@ -181,17 +181,13 @@ class NoticiasIaTest extends TestCase
             ->assertSee('Falha no VPN explorada')->assertSee('as do último resumo');
         // a vertente da IA continua sem resumo (não há notícias de IA)
         $this->actingAs($user)->get(route('noticias', ['ver' => 'resumo']))->assertOk()->assertSee('Ainda não há nenhum resumo')->assertDontSee('VPN atacada');
-        // o resumo geral (a página que abre por defeito) junta-o com as outras vertentes, o mais urgente primeiro
+        // o Geral (a página que abre por defeito) só tem as notícias, também com o nível do último resumo
         $this->actingAs($user)->get(route('noticias'))->assertOk()
-            ->assertSee('Resumo geral')->assertSee('O mais importante agora')
-            ->assertSeeInOrder(['Perigo crítico', 'VPN atacada', 'Atualizar a VPN hoje.', 'Perigo médio'])
-            ->assertSee('Ainda sem resumo')                                          // IA e parceiros ainda sem resumo
-            ->assertSee(route('noticias', ['ver' => 'ciber-resumo']), false)          // e as ligações para o resto
-            ->assertSee(route('noticias', ['ver' => 'ciber']), false)
-            ->assertSee(route('noticias', ['ver' => 'ciber-anteriores']), false);
+            ->assertSeeInOrder(['Falha no VPN explorada', 'Perigo crítico'])->assertDontSee('Resumos anteriores')
+            ->assertSee(route('noticias', ['ver' => 'ciber']), false);
     }
 
-    public function test_geral_tem_todas_as_noticias_e_as_vertentes_sao_filtros(): void
+    public function test_geral_so_tem_todas_as_noticias_e_as_vertentes_sao_filtros(): void
     {
         NoticiaIa::create(['fonte' => 'Blog RSS', 'titulo' => 'Modelo novo de IA', 'link' => 'https://ia.teste/1', 'vertente' => NoticiaIa::IA, 'publicada_em' => now()]);
         NoticiaIa::create(['fonte' => 'BleepingComputer', 'titulo' => 'Ransomware ataca hospitais', 'link' => 'https://ciber.teste/1', 'vertente' => NoticiaIa::CIBER, 'publicada_em' => now()]);
@@ -211,14 +207,12 @@ class NoticiasIaTest extends TestCase
             ->assertSee(route('noticias', ['ver' => 'ciber', 'q' => 'Ransomware']));
         // numa vertente, "Geral" volta às notícias todas
         $this->actingAs($user)->get(route('noticias', ['ver' => 'ciber']))->assertOk()
-            ->assertSee(route('noticias', ['ver' => 'todas']), false)->assertDontSee('Modelo novo de IA');
-        // Geral › Resumos anteriores: os das três, cada um abre no resumo da vertente dele
-        $this->actingAs($user)->get(route('noticias', ['ver' => 'todos-anteriores']))->assertOk()
-            ->assertSee('Semana agitada')->assertSee(route('noticias', ['ver' => 'ciber-resumo']), false)
-            ->assertSee(route('noticias', ['ver' => 'ciber-anteriores']), false);
-        // Geral › Resumo continua a abrir por defeito, com os separadores
-        $this->actingAs($user)->get(route('noticias'))->assertOk()->assertSee('Resumo geral')
-            ->assertSee(route('noticias', ['ver' => 'todos-anteriores']), false);
+            ->assertSee('href="'.route('noticias').'"', false)->assertDontSee('Modelo novo de IA');
+        // o Geral é o que abre por defeito: só as notícias, sem separadores nem resumo (links antigos ?ver=geral também)
+        foreach ([route('noticias'), route('noticias', ['ver' => 'geral'])] as $url) {
+            $this->actingAs($user)->get($url)->assertOk()->assertSee('Modelo novo de IA')->assertSee('Ransomware ataca hospitais')
+                ->assertDontSee('Resumos anteriores')->assertDontSee('Semana agitada');
+        }
     }
 
     private function rss(): string
@@ -335,7 +329,7 @@ class NoticiasIaTest extends TestCase
     public function test_pagina_e_botao_recolher_agora(): void
     {
         $user = User::factory()->create();
-        $this->actingAs($user)->get(route('noticias'))->assertOk()->assertSee('Ainda não há nenhum resumo');
+        $this->actingAs($user)->get(route('noticias'))->assertOk()->assertSee('Ainda não há notícias recolhidas');
 
         $this->actingAs($user)->post(route('noticias.recolher'))->assertRedirect(route('noticias'));
         $this->assertTrue(Cache::has(NoticiasIaCommand::PEDIDO));
