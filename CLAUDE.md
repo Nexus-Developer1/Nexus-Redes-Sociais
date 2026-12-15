@@ -113,7 +113,7 @@ Sistema que cria posts para as redes sociais da NEXUS de forma autónoma.
     `PainelController::HISTORICO`), com os separadores "Publicados | Rejeitados" e os números; vai por páginas e não tem número no menu.
     `?ver=publicados` e `?ver=rejeitados` continuam a funcionar.
   - **Interruptor dos emails:** `EMAILS_LIGADOS=false` no .env do servidor = não sai nenhum email (aprovação, lembretes, parceiros,
-    testes); os posts continuam a ser feitos e o painel mostra "Emails desligados por agora". Nada fica marcado como enviado.
+    testes); os posts continuam a ser feitos (a faixa "Emails desligados por agora" e a "Publicação automática por ligar" saíram do painel a pedido a 15 dez). Nada fica marcado como enviado.
     Desligado a 24 nov a pedido (recomeço do zero); para ligar: EMAILS_LIGADOS=true e `php artisan config:cache`.
   - `php artisan post:enviar-parceiros [--simular]` (cron a cada 5 min): **posts também por email aos parceiros** (desde 24 nov).
     Lista na página "Parceiros" (`parceiros`, organizada como os Utilizadores desde 14 dez: "Adicionar parceiro" e "Juntar uma lista" em janelas, separadores Todos | A receber | Deixaram de receber, procura e ações no "⋯"; adicionar, colar do Excel/CSV, "Parar de enviar" = `ativo` false; importar nunca reativa

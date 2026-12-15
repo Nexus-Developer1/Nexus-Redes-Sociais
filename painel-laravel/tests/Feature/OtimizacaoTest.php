@@ -71,7 +71,7 @@ class OtimizacaoTest extends TestCase
             ->assertOk()
             ->assertSee('para aprovar')
             ->assertSee('1 atrasado')
-            ->assertSee('Publicação automática por ligar')
+            ->assertDontSee('Publicação automática por ligar') // a faixa saiu a pedido (15 dez)
             ->assertSee('Atrasado');
     }
 

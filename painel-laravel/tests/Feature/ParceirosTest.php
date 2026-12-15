@@ -197,7 +197,7 @@ class ParceirosTest extends TestCase
         \Illuminate\Support\Facades\Notification::assertNothingSent();
         $this->assertNull($aprovado->fresh()->parceiros_enviado_em); // nada fica marcado: ao ligar, segue normalmente
         $this->assertSame(0, ParceiroEnvio::count());
-        $this->actingAs($user)->get(route('painel'))->assertSee('Emails desligados por agora');
+        $this->actingAs($user)->get(route('painel'))->assertDontSee('Emails desligados por agora'); // a faixa saiu a pedido (15 dez)
     }
 
     public function test_titulo_do_email_leva_o_numero_e_comeca_com_maiuscula(): void

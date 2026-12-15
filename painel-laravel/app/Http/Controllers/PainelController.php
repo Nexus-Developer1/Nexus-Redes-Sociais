@@ -99,7 +99,6 @@ class PainelController extends Controller
                 'proximo' => Post::where('status', Post::APPROVED)->where('scheduled_at', '>=', now())->orderBy('scheduled_at')->first(),
                 'falhas' => Post::where('status', Post::APPROVED)->whereNotNull('publish_error')->count(),
                 'ideias' => ($n[Post::IDEA] ?? 0) + ($n[Post::CREATING] ?? 0),
-                'meta_ligada' => app(\App\Services\MetaPublisher::class)->configured(),
             ];
         }
 
