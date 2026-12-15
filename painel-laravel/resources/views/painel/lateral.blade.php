@@ -16,7 +16,9 @@
 @endphp
 <aside class="lateral" id="menu-lateral" data-lateral>
     <div class="lateral__topo">
-        <a class="lateral__marca" href="{{ route('painel') }}">
+        {{-- Como nas outras aplicações da suite, o logótipo volta ao portal --}}
+        <a class="lateral__marca" href="{{ config('portal.ligado') ? config('portal.url') : route('painel') }}"
+           @if (config('portal.ligado')) title="Voltar ao portal" @endif>
             <img src="{{ asset('modelos/logo-nexus.png') }}" alt="Nexus" width="150" height="28">
             <span>Redes sociais</span>
         </a>
@@ -26,13 +28,6 @@
     </div>
 
     <nav class="lateral__nav" aria-label="Navegação principal">
-        @if (config('portal.ligado'))
-            {{-- De volta ao portal da suite (as outras aplicações) --}}
-            <a class="nav-item" href="{{ config('portal.url') }}">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
-                <span>Portal</span>
-            </a>
-        @endif
         <p class="lateral__grupo">Posts</p>
         @foreach (\App\Http\Controllers\PainelController::SECTIONS as $chave => [$titulo, $estados])
             {{-- o Histórico só cresce: sem número (o número do menu é o que pede atenção) --}}

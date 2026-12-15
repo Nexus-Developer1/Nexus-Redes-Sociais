@@ -91,7 +91,7 @@ class PortalTest extends TestCase
         $this->withSession($this->sessaoDoPortal($p))->get(route('painel'))->assertOk()
             ->assertSee('Davide Fonseca')
             ->assertSee('https://portal.teste/portal/sair', false)              // sair = sair da suite
-            ->assertSee('Portal');
+            ->assertSee('class="lateral__marca" href="https://portal.teste/portal"', false); // o logótipo volta ao portal
         // a mesma conta local (os posts e o histórico continuam dela), com o nome e o "administrador" do portal
         $this->assertSame(1, User::count());
         $this->assertSame('Davide Fonseca', $antiga->fresh()->name);
