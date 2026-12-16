@@ -965,9 +965,18 @@ a.btn-post--feito:hover { background: var(--verde-50); border-color: var(--verde
 
 /* "Tenho interesse" / "Não tenho interesse" em cada notícia (15 dez): por baixo do "Post", pequenos; o escolhido fica pintado.
    As notícias sem interesse ficam esbatidas (continuam na lista, para se poder mudar de ideias). */
-.noticia-acoes { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+/* Ações da notícia (16 dez, "alinha tudo"): numa só linha, todas com a mesma altura e larguras fixas, para ficarem em coluna
+   de cima a baixo: Tenho interesse · Não tenho interesse · Post (o Post à direita, onde estava) */
+.noticia-acoes { flex: none; display: flex; align-items: center; gap: 6px; }
+.noticia-acoes > form:not(.interesse), .noticia-acoes > .btn-post { order: 2; }
+.noticia-acoes .btn-post, .noticia-acoes .btn-interesse { box-sizing: border-box; height: 32px; justify-content: center; }
+.noticia-acoes .btn-post { min-width: 7.5rem; padding: 0 12px; }
+.noticia-acoes .btn-interesse { display: inline-flex; align-items: center; padding: 0 10px; }
+.noticia-acoes .btn-interesse--sim { min-width: 7.25rem; }
+.noticia-acoes .btn-interesse--nao { min-width: 9.25rem; }
+@media (max-width: 900px) { .noticia-parceiro { flex-wrap: wrap; } .noticia-acoes { width: 100%; justify-content: flex-end; flex-wrap: wrap; } }
 .noticia-acoes form { margin: 0; }
-.interesse { display: flex; gap: 4px; }
+.interesse { display: flex; gap: 6px; }
 .btn-interesse { padding: 3px 9px; border-radius: 999px; border: 1px solid var(--borda); background: var(--superficie); color: var(--texto-medio);
   font: inherit; font-size: .75rem; font-weight: 500; cursor: pointer; white-space: nowrap; }
 .btn-interesse:hover { border-color: var(--texto-fraco); color: var(--texto-forte); }
