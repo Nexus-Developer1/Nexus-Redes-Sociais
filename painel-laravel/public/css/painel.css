@@ -1163,3 +1163,23 @@ a.nivel:hover { text-decoration: underline; filter: brightness(.96); }
 .formato-desenho i { display: block; width: 30px; height: 38px; border-radius: 4px; background: var(--verde-600, #16A34A); }
 .formato-desenho--carrossel i:nth-child(3) { opacity: .3; width: 14px; border-radius: 4px 0 0 4px; }
 .formato-desenho--carrossel i:first-child { width: 14px; opacity: .3; border-radius: 0 4px 4px 0; }
+
+/* Criar post sem scroll (16 dez): cartões mais baixos, o nome e o botão na mesma linha */
+.pagina-criar { padding-top: 1.5rem; padding-bottom: 1rem; gap: 10px; }
+.pagina-criar .criar { padding: 16px 20px; gap: 6px; }
+.pagina-criar .tipos-post { margin: 0 0 4px; }
+.pagina-criar .tipos-grupo { margin: 8px 0 6px; }
+.pagina-criar .tipos-grelha { gap: 10px; }
+.pagina-criar .tipo-cartao { padding: 8px; gap: 10px; align-items: center; }
+.pagina-criar .tipo-miniatura { flex-basis: 52px; }
+.pagina-criar .tipo-texto { gap: 1px; padding-top: 0; }
+.pagina-criar .tipo-texto b { font-size: .9rem; }
+.pagina-criar .tipo-texto small { font-size: .76rem; line-height: 1.35; }
+.pagina-criar .tipo-visto { top: 8px; right: 8px; }
+.pagina-criar .formato-desenho { flex-basis: 52px; height: 46px; }
+.pagina-criar .formato-desenho i { width: 20px; height: 26px; }
+.pagina-criar .formato-desenho--carrossel i:first-child, .pagina-criar .formato-desenho--carrossel i:nth-child(3) { width: 9px; }
+.criar-fim { display: flex; align-items: flex-end; gap: 12px; margin-top: 6px; }
+.criar-nome { flex: 1; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.criar-fim .btn { align-self: flex-end; height: 42px; white-space: nowrap; }
+@media (max-width: 540px) { .criar-fim { flex-direction: column; align-items: stretch; } }

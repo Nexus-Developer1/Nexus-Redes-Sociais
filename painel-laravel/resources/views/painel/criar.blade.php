@@ -6,9 +6,10 @@
 
 <div class="pagina-estreita pagina-criar">
     <h1>Criar post</h1>
-    <p class="sub">Escolha o tipo de post. Começa com um exemplo, que depois muda à vontade. Qualquer tipo pode levar uma imagem de fundo à escolha.
-        @if ($data)<br>Data de publicação: <b>{{ \Illuminate\Support\Carbon::parse($data)->locale('pt_PT')->translatedFormat('l, j \d\e F') }}, 10:00</b> (pode mudar a hora a seguir).@endif
-    </p>
+    {{-- A frase de explicação saiu a pedido (16 dez); fica só a data, quando se vem do "+" do calendário --}}
+    @if ($data)
+        <p class="sub">Data de publicação: <b>{{ \Illuminate\Support\Carbon::parse($data)->locale('pt_PT')->translatedFormat('l, j \d\e F') }}, 10:00</b> (pode mudar a hora a seguir).</p>
+    @endif
 
     <form method="POST" action="{{ route('posts.store') }}" class="bloco criar">
         @csrf
@@ -67,25 +68,29 @@
                 <label class="tipo-cartao tipo-cartao--formato">
                     <input type="radio" name="formato" value="imagem" @checked(old('formato', 'imagem') === 'imagem')>
                     <span class="formato-desenho" aria-hidden="true"><i></i></span>
-                    <span class="tipo-texto"><b>Imagem única</b><small>Uma imagem só, no tipo escolhido acima.</small></span>
+                    <span class="tipo-texto"><b>Imagem única</b><small>Uma só imagem, no tipo escolhido.</small></span>
                     <svg class="tipo-visto" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>
                 </label>
                 <label class="tipo-cartao tipo-cartao--formato" data-carrossel>
                     <input type="radio" name="formato" value="carrossel" @checked(old('formato') === 'carrossel')>
                     <span class="formato-desenho formato-desenho--carrossel" aria-hidden="true"><i></i><i></i><i></i></span>
-                    <span class="tipo-texto"><b>Carrossel</b><small>A imagem acima é a capa; depois um slide por ponto e, no fim, os contactos. <span data-sem-carrossel>Não existe para avisos e eventos.</span></small></span>
+                    <span class="tipo-texto"><b>Carrossel</b><small>Capa, um slide por ponto e os contactos. Não há para avisos e eventos.</small></span>
                     <svg class="tipo-visto" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>
                 </label>
             </div>
         </fieldset>
         @error('formato')<div class="erro">{{ $message }}</div>@enderror
 
-        <label for="title">Nome do post <small>(só aparece no painel)</small></label>
-        <input id="title" name="title" required maxlength="150" value="{{ old('title') }}"
-               placeholder="Ex.: UPS Riello para servidores">
+        {{-- o nome e o botão na mesma linha (16 dez: a página cabe no ecrã sem scroll) --}}
+        <div class="criar-fim">
+            <div class="criar-nome">
+                <label for="title">Nome do post <small>(só aparece no painel)</small></label>
+                <input id="title" name="title" required maxlength="150" value="{{ old('title') }}"
+                       placeholder="Ex.: UPS Riello para servidores">
+            </div>
+            <button type="submit" class="btn btn-principal">Criar e editar</button>
+        </div>
         @error('title')<div class="erro">{{ $message }}</div>@enderror
-
-        <button type="submit" class="btn btn-principal">Criar e editar</button>
     </form>
 </div>
 <script>
