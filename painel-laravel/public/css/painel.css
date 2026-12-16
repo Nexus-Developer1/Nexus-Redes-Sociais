@@ -1123,3 +1123,9 @@ a.nivel:hover { text-decoration: underline; filter: brightness(.96); }
 .noticias-onde { line-height: 1.2; }
 .noticias-onde-texto { display: inline-flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; }
 .noticias-onde-texto small { line-height: 1.2; }
+
+/* Janela "Como fica no Instagram" (16 dez): o corpo desce e sobe (sem min-height: 0 crescia para lá da janela e ficava cortado) */
+.ig-dialogo { overflow: hidden; }
+.ig-corpo { min-height: 0; overscroll-behavior: contain; align-items: start; }
+.ig-verificar { position: sticky; top: 0; }
+@media (max-width: 720px) { .ig-verificar { position: static; } }
