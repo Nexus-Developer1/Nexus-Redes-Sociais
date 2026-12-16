@@ -40,10 +40,24 @@ class PainelController extends Controller
 
     public const ORDEM_DEFEITO = 'criado-recente';
 
+    /** Quantos posts há numa secção (menu e seletor da página). Os que a IA está a refazer contam em "Para aprovar". */
+    public static function contagem(string $chave): int
+    {
+        $porEstado = Post::contagens();
+        $total = collect(self::SECTIONS[$chave][1] ?? [])->sum(fn ($e) => $porEstado[$e] ?? 0);
+        $aRefazer = once(fn () => Post::emRefacao()->count());
+
+        return match ($chave) {
+            'fila' => $total + $aRefazer,
+            'ideias' => $total - $aRefazer,
+            default => $total,
+        };
+    }
+
     /** Ligação para o cartão de um post, na secção onde ele está agora (ex.: da página Notícias, "Ver o post"). */
     public static function linkDoPost(Post $post): string
     {
-        $ver = match ($post->status) {
+        $ver = $post->aRefazer() ? 'fila' : match ($post->status) {
             Post::APPROVED => 'agendados',
             Post::IDEA, Post::CREATING => 'ideias',
             Post::PUBLISHED => 'publicados',
@@ -86,7 +100,16 @@ class PainelController extends Controller
             // a IA está a fazer / falhou: perguntado de uma vez, não um pedido por cartão
             ->withExists(['pedidos as ia_a_fazer' => fn ($q) => $q->whereIn('status', ['new', 'in_progress'])])
             ->withExists(['pedidos as ia_falhou' => fn ($q) => $q->where('status', 'failed')])
-            ->whereIn('status', $estados);
+            ->where(function ($q) use ($estados, $ver) {
+                $q->whereIn('status', $estados);
+                // 16 dez: os posts que a IA está a refazer ("Pedir alteração") continuam em "Para aprovar" enquanto ela
+                // faz a imagem nova (estão "Em criação"), em vez de irem por uns minutos para "Ideias e em criação"
+                if ($ver === 'fila') {
+                    $q->orWhere(fn ($r) => $r->emRefacao());
+                }
+            })
+            ->when($ver === 'ideias', fn ($q) => $q->whereNot(fn ($r) => $r->emRefacao()))
+        ;
         $ordem = $ver === 'fila' && isset(self::ORDENS[$request->query('ordem')]) ? $request->query('ordem') : self::ORDEM_DEFEITO;
         if ($ver === 'fila') {
             [, $coluna, $sentido] = self::ORDENS[$ordem];

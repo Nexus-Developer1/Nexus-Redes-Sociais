@@ -344,6 +344,13 @@ class Post extends Model
         return $this->status === self::CREATING && $this->design && $this->change_request;
     }
 
+    /** O mesmo que aRefazer(), na base de dados: estes posts ficam em "Para aprovar" e não em "Ideias e em criação". */
+    public function scopeEmRefacao($query)
+    {
+        return $query->where('status', self::CREATING)->whereNotNull('design')
+            ->whereNotNull('change_request')->where('change_request', '!=', '');
+    }
+
     /** A hora marcada já passou (ou falta menos de uma hora)? Aprovar agora publica logo. */
     public function atrasado(): bool
     {

@@ -25,10 +25,9 @@
     </x-cabecalho>
 
     {{-- 16 dez: as quatro secções eram entradas do menu; agora são um seletor, como o Resumo | Notícias das Notícias --}}
-    @php($porEstado = \App\Models\Post::contagens())
     <nav class="segmento segmento-posts" aria-label="Secções dos posts">
         @foreach ($sections as $chave => $s)
-            @php($num = $chave === 'historico' ? 0 : collect(\App\Http\Controllers\PainelController::SECTIONS[$chave][1])->sum(fn ($e) => $porEstado[$e] ?? 0) + ($chave === 'ideias' ? $pedidosAbertos : 0))
+            @php($num = $chave === 'historico' ? 0 : \App\Http\Controllers\PainelController::contagem($chave) + ($chave === 'ideias' ? $pedidosAbertos : 0))
             <a href="{{ route('painel', $chave === 'fila' ? [] : ['ver' => $chave]) }}"@if ($ver === $chave) aria-current="page"@endif>
                 {{ $s['title'] }} @if ($num > 0)<span>{{ $num }}</span>@endif
             </a>
@@ -64,6 +63,7 @@
 
     {{-- "Histórico": Publicados | Rejeitados (antes eram duas entradas do menu) --}}
     @if ($ver === 'historico')
+        @php($porEstado = \App\Models\Post::contagens())
         <nav class="separadores" aria-label="Histórico">
             @foreach (\App\Http\Controllers\PainelController::HISTORICO as $chave => [$nome, $estadoPost])
                 <a href="{{ route('painel', ['ver' => 'historico', 'estado' => $chave]) }}" @if ($estado === $chave) aria-current="page" @endif>

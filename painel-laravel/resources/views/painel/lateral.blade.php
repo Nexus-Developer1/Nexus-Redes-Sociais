@@ -1,9 +1,7 @@
 {{-- Barra lateral escura do ADN Nexus (igual à do portal e da Nexus Infra): marca, secções do painel e quem está ligado. --}}
 @php
-    $porEstado = \App\Models\Post::contagens(); // contado uma vez por página (o resumo da fila usa o mesmo)
-    $contar = fn (array $estados) => collect($estados)->sum(fn ($s) => $porEstado[$s] ?? 0);
     $verAtual = request()->routeIs('painel') ? request()->query('ver', 'fila') : null;
-    $numFila = $contar(\App\Http\Controllers\PainelController::SECTIONS['fila'][1]); // "Posts" no menu: o número de "Para aprovar"
+    $numFila = \App\Http\Controllers\PainelController::contagem('fila'); // "Posts" no menu: o número de "Para aprovar"
     $pessoa = auth()->user();
     // os posts que esta pessoa pediu à IA e ainda estão a ser feitos: "A IA está a fazer", por baixo de "Notícias"
     $aFazer = \App\Models\PostRequest::with('noticia')->where('user_id', $pessoa->id)

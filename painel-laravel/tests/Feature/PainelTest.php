@@ -44,6 +44,19 @@ class PainelTest extends TestCase
             ->assertSee('href="'.route('painel', ['ver' => 'historico']).'" aria-current="page">', false);
     }
 
+    public function test_post_a_ser_refeito_pela_ia_fica_em_para_aprovar(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $refazer = $this->novoPost(['title' => 'A refazer', 'status' => Post::CREATING, 'change_request' => 'Mais curto', 'design' => ['modelo' => 'dica']]);
+        $this->novoPost(['title' => 'Ideia nova', 'status' => Post::IDEA, 'image_path' => null]);
+
+        // enquanto a IA faz a imagem nova o post fica "Em criação", mas continua em "Para aprovar" (e conta lá)
+        $this->get(route('painel'))->assertOk()->assertSee('A refazer')->assertDontSee('Ideia nova')
+            ->assertSee('<span class="nav-num nav-num--forte" title="Para aprovar">1</span>', false);
+        $this->get(route('painel', ['ver' => 'ideias']))->assertOk()->assertSee('Ideia nova')->assertDontSee('A refazer');
+        $this->assertStringContainsString('ver=fila', \App\Http\Controllers\PainelController::linkDoPost($refazer));
+    }
+
     public function test_para_aprovar_ordena_pela_data_de_publicacao_ou_de_criacao(): void
     {
         $this->actingAs(User::factory()->create());
