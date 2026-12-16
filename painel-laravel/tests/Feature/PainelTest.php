@@ -25,6 +25,25 @@ class PainelTest extends TestCase
         ], $attrs));
     }
 
+    public function test_posts_e_uma_so_entrada_do_menu_com_o_seletor_das_seccoes(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $this->novoPost();
+        $this->novoPost(['title' => 'Aprovado', 'status' => Post::APPROVED]);
+
+        // no menu só "Posts" (com o número de "Para aprovar"); as secções estão no seletor da página
+        $this->get(route('painel'))->assertOk()
+            ->assertSee('<span>Posts</span>', false)
+            ->assertDontSee('<span>Agendados</span>', false)
+            ->assertSee('class="segmento segmento-posts"', false)
+            ->assertSeeInOrder(['Para aprovar', 'Agendados', 'Ideias e em criação', 'Histórico']);
+        // os endereços antigos continuam a abrir a secção certa, marcada no seletor
+        $this->get(route('painel', ['ver' => 'agendados']))->assertOk()->assertSee('Aprovado')
+            ->assertSee('href="'.route('painel', ['ver' => 'agendados']).'" aria-current="page">', false);
+        $this->get(route('painel', ['ver' => 'publicados']))->assertOk()
+            ->assertSee('href="'.route('painel', ['ver' => 'historico']).'" aria-current="page">', false);
+    }
+
     public function test_para_aprovar_ordena_pela_data_de_publicacao_ou_de_criacao(): void
     {
         $this->actingAs(User::factory()->create());

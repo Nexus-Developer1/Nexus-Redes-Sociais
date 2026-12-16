@@ -109,6 +109,8 @@ class PainelController extends Controller
             'sections' => $sections,
             'posts' => $posts,
             'requests' => $requests,
+            // pedidos à IA ainda sem post (a fazer ou que falharam): contam no número de "Ideias e em criação"
+            'pedidosAbertos' => PostRequest::whereNull('post_id')->whereIn('status', ['new', 'in_progress', 'failed'])->count(),
             'pronto' => $request->integer('pronto') ? Post::find($request->integer('pronto')) : null,
         ]);
     }

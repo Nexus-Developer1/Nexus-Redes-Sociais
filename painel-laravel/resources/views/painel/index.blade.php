@@ -1,6 +1,6 @@
 @extends('layout')
 
-@section('title', $sections[$ver]['title'])
+@section('title', 'Posts · '.$sections[$ver]['title'])
 
 @section('body')
 @php
@@ -14,7 +14,7 @@
 @endphp
 
 <div class="pagina">
-    <x-cabecalho :titulo="$sections[$ver]['title']" :sub="$subtitulos[$ver] ?? null">
+    <x-cabecalho titulo="Posts" :sub="$subtitulos[$ver] ?? null">
         {{-- "Para aprovar": seletor "Ordenar" como na Nexus Infra (ao lado do "Pedir um post à IA"; muda ao escolher) --}}
         @if ($ver === 'fila' && $posts->count() > 1)
             <form method="GET" action="{{ route('painel') }}" class="ordenar">
@@ -32,6 +32,17 @@
             Pedir um post à IA
         </button>
     </x-cabecalho>
+
+    {{-- 16 dez: as quatro secções eram entradas do menu; agora são um seletor, como o Resumo | Notícias das Notícias --}}
+    @php($porEstado = \App\Models\Post::contagens())
+    <nav class="segmento segmento-posts" aria-label="Secções dos posts">
+        @foreach ($sections as $chave => $s)
+            @php($num = $chave === 'historico' ? 0 : collect(\App\Http\Controllers\PainelController::SECTIONS[$chave][1])->sum(fn ($e) => $porEstado[$e] ?? 0) + ($chave === 'ideias' ? $pedidosAbertos : 0))
+            <a href="{{ route('painel', $chave === 'fila' ? [] : ['ver' => $chave]) }}"@if ($ver === $chave) aria-current="page"@endif>
+                {{ $s['title'] }} @if ($num > 0)<span>{{ $num }}</span>@endif
+            </a>
+        @endforeach
+    </nav>
 
     @if ($resumo)
         {{-- O resumo do topo (para aprovar, agendados, ideias) saiu a pedido (15 dez); fica só o aviso de falhas --}}
@@ -62,7 +73,6 @@
 
     {{-- "Histórico": Publicados | Rejeitados (antes eram duas entradas do menu) --}}
     @if ($ver === 'historico')
-        @php($porEstado = \App\Models\Post::contagens())
         <nav class="separadores" aria-label="Histórico">
             @foreach (\App\Http\Controllers\PainelController::HISTORICO as $chave => [$nome, $estadoPost])
                 <a href="{{ route('painel', ['ver' => 'historico', 'estado' => $chave]) }}" @if ($estado === $chave) aria-current="page" @endif>

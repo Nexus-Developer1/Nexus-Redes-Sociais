@@ -1129,3 +1129,6 @@ a.nivel:hover { text-decoration: underline; filter: brightness(.96); }
 .ig-corpo { min-height: 0; overscroll-behavior: contain; align-items: start; }
 .ig-verificar { position: sticky; top: 0; }
 @media (max-width: 720px) { .ig-verificar { position: static; } }
+
+/* Posts (16 dez): Para aprovar | Agendados | Ideias e em criação | Histórico num seletor (antes, 4 entradas do menu) */
+.segmento-posts { align-self: flex-start; flex-wrap: wrap; max-width: 100%; }

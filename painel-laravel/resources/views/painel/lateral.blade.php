@@ -3,19 +3,12 @@
     $porEstado = \App\Models\Post::contagens(); // contado uma vez por página (o resumo da fila usa o mesmo)
     $contar = fn (array $estados) => collect($estados)->sum(fn ($s) => $porEstado[$s] ?? 0);
     $verAtual = request()->routeIs('painel') ? request()->query('ver', 'fila') : null;
-    // pedidos à IA ainda sem post (a fazer ou que falharam): aparecem no topo de "Ideias e em criação"
-    $pedidosAbertos = \App\Models\PostRequest::whereNull('post_id')->whereIn('status', ['new', 'in_progress', 'failed'])->count();
+    $numFila = $contar(\App\Http\Controllers\PainelController::SECTIONS['fila'][1]); // "Posts" no menu: o número de "Para aprovar"
     $pessoa = auth()->user();
     // os posts que esta pessoa pediu à IA e ainda estão a ser feitos: "A IA está a fazer", por baixo de "Notícias"
     $aFazer = \App\Models\PostRequest::with('noticia')->where('user_id', $pessoa->id)
         ->whereIn('status', ['new', 'in_progress'])->latest('id')->limit(5)->get();
     $iniciais = collect(preg_split('/\s+/', trim($pessoa->name)))->map(fn ($p) => mb_strtoupper(mb_substr($p, 0, 1)))->take(2)->implode('');
-    $icones = [
-        'fila' => '<path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="9"/>',
-        'agendados' => '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
-        'historico' => '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/>',
-        'ideias' => '<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.4 1 1.1 1 1.8V16h5v-.3c0-.7.4-1.4 1-1.8A6 6 0 0 0 12 3z"/>',
-    ];
 @endphp
 <aside class="lateral" id="menu-lateral" data-lateral>
     <div class="lateral__topo">
@@ -31,17 +24,14 @@
     </div>
 
     <nav class="lateral__nav" aria-label="Navegação principal">
-        <p class="lateral__grupo">Posts</p>
-        @foreach (\App\Http\Controllers\PainelController::SECTIONS as $chave => [$titulo, $estados])
-            {{-- o Histórico só cresce: sem número (o número do menu é o que pede atenção) --}}
-            @php($num = $chave === 'historico' ? 0 : $contar($estados) + ($chave === 'ideias' ? $pedidosAbertos : 0))
-            <a class="nav-item {{ $verAtual === $chave ? 'nav-item--activo' : '' }}" href="{{ route('painel', $chave === 'fila' ? [] : ['ver' => $chave]) }}"
-               @if ($verAtual === $chave) aria-current="page" @endif>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{!! $icones[$chave] !!}</svg>
-                <span>{{ $titulo }}</span>
-                @if ($num > 0)<span class="nav-num {{ $chave === 'fila' ? 'nav-num--forte' : '' }}">{{ $num }}</span>@endif
-            </a>
-        @endforeach
+        <p class="lateral__grupo">Publicar</p>
+        {{-- 16 dez: "Para aprovar", "Agendados", "Ideias e em criação" e "Histórico" juntaram-se numa só entrada, "Posts",
+             com o seletor no topo da página (como as Notícias). O número é o de "Para aprovar": é o que pede atenção. --}}
+        <a class="nav-item {{ $verAtual ? 'nav-item--activo' : '' }}" href="{{ route('painel') }}" @if ($verAtual) aria-current="page" @endif>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="M21 15l-5-5L5 21"/></svg>
+            <span>Posts</span>
+            @if ($numFila > 0)<span class="nav-num nav-num--forte" title="Para aprovar">{{ $numFila }}</span>@endif
+        </a>
 
         <p class="lateral__grupo">Planear</p>
         <a class="nav-item {{ request()->routeIs('calendario') ? 'nav-item--activo' : '' }}" href="{{ route('calendario') }}">
