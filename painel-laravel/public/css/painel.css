@@ -1119,3 +1119,7 @@ a.nivel:hover { text-decoration: underline; filter: brightness(.96); }
 .destaque-acao svg { flex: none; margin-top: 3px; }
 .destaque-acao p { margin: 0; line-height: 1.55; color: var(--texto-forte); font-size: .9375rem; }
 .destaque-acao b { display: block; font-size: .75rem; text-transform: uppercase; letter-spacing: .05em; color: var(--verde-600); margin-bottom: 1px; }
+/* Título das Notícias (16 dez, "endireita"): o ícone ao centro do nome e o texto pequeno na mesma linha de base do nome */
+.noticias-onde { line-height: 1.2; }
+.noticias-onde-texto { display: inline-flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; }
+.noticias-onde-texto small { line-height: 1.2; }

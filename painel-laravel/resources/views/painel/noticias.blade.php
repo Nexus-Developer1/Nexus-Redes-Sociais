@@ -83,10 +83,10 @@
         <h2 class="noticias-onde">
             @if ($geral)
                 <span class="noticias-onde-icone" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></span>
-                Geral <small>{{ $quantas($fontes['todas']->sum()) }} das três vertentes</small>
+                <span class="noticias-onde-texto">Geral <small>{{ $quantas($fontes['todas']->sum()) }} das três vertentes</small></span>
             @else
                 <span class="noticias-onde-icone" aria-hidden="true">{!! $icone($vertente) !!}</span>
-                {{ $nomeVertente }}
+                <span class="noticias-onde-texto">{{ $nomeVertente }}</span>
             @endif
         </h2>
         @unless ($geral)
