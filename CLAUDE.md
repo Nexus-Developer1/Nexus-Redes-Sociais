@@ -175,6 +175,13 @@ Sistema que cria posts para as redes sociais da NEXUS de forma autónoma.
   - **Stories**: rede "Stories" (Instagram). Com ela marcada, o `PostRenderer` gera também a capa em 9:16 (`posts.imagem_story`);
     os posts novos da IA e do painel com Instagram levam-na por defeito. Publica com `media_type=STORIES` (`instagram_story_id`).
     No editor: botões "Feed | Stories" na pré-visualização; no cartão, a etiqueta "Stories ↗" abre a versão 9:16.
+  - **Reels (16 dez):** rede "Reels" (Instagram), só quando se marca no editor (a IA não a põe; `Post::AUTO_NETWORKS` mantém-na nas alterações).
+    Ao gerar a imagem, o `PostRenderer::reel()` faz um vídeo 1080x1920 de 10 s, sem som: tira o post 9:16 em 4 camadas
+    (fundo, cabeça, título, resto; `P.camada` em `modelos.js` + regras `.camada-*` em `modelos.css`, PNG transparentes) e o ffmpeg
+    junta-as (fundo a aproximar devagar; logótipo, título e resto a aparecer e a subir). ~30 s no servidor. Guarda `posts.video_reel`
+    (`reel-*.mp4` na pasta do post). ffmpeg em `/usr/bin/ffmpeg` (instalado pelo `instalar-servidor.sh`; `RENDER_FFMPEG` para outro).
+    Publica com `MetaPublisher::publishReel` (REELS, envio resumable, `share_to_feed=false`; `instagram_reel_id`) — **ainda não testado na Meta** (falta o token).
+    No editor "▶ Ver o Reel"; no cartão, no "⋯".
   - **Biblioteca da NEXUS** (`/biblioteca`, tabela `imagens_biblioteca`, ficheiros em `public/imagens-posts/biblioteca/`): fotos próprias, produtos e logótipos; a IA usa primeiro estas (fotos de fundo e "montra" com produto + parceiro).
   - Fotos de fundo grátis: **Pixabay** (`PIXABAY_CHAVE`; o Pexels suspendeu chaves novas, mas `PEXELS_CHAVE` também funciona e tem prioridade): botão "Procurar imagem" no editor e foto automática nos posts da IA (a IA dá as palavras em inglês).
   **PT-PT obrigatório e sem falhas**: todos os textos da IA passam por um revisor de português europeu (2.ª chamada) e pela lista fixa `App\Support\PortuguesPt`.
@@ -217,7 +224,7 @@ Sistema que cria posts para as redes sociais da NEXUS de forma autónoma.
 - Receber o logótipo em alta resolução e, se possível, fundos sem texto dos posts atuais.
 - Decidir a IA de imagens (OpenAI ou Google) e obter a chave quando sair da fase de testes.
 - Definir quem aprova e por onde (painel web, email, Teams ou WhatsApp).
-- Decidido: **1 post por semana** (os avisos de fecho e feriados são extra). Falta um modelo para Reels.
+- Decidido: **1 post por semana** (os avisos de fecho e feriados são extra). Reels: vídeo animado feito a partir do post (16 dez).
 - Fase seguinte: app na Meta for Developers e API do Instagram/Facebook. Depois o LinkedIn (Community Management API).
 - O Claude Motion (animações em MP4, planos Team/Enterprise) pode servir para Reels.
 - Repositório Git: https://github.com/Nexus-Developer1/Nexus-Redes-Sociais (privado, ramo `main`; transferido da conta Rui-Moreira06). Nunca enviar `.env`, bases de dados nem palavras-passe.
