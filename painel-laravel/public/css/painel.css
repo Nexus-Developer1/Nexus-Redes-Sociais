@@ -1043,8 +1043,15 @@ a.btn-post--feito:hover { background: var(--verde-50); border-color: var(--verde
 .cal-dia.tem-feriado { border-color: #f5c2d4; }
 .cal-post { font-size: .75rem; padding: 4px 7px; }
 .cal-hora { font-weight: 700; font-size: .6875rem; opacity: .8; margin-right: 2px; }
-.cal-resto summary { cursor: pointer; list-style: none; font-size: .75rem; font-weight: 600; color: var(--verde-600); padding: 2px 4px; border-radius: 6px; }
-.cal-resto summary::-webkit-details-marker { display: none; }
-.cal-resto summary:hover { background: var(--verde-50); }
-.cal-resto[open] { display: flex; flex-direction: column; gap: 5px; }
+.cal-mais-posts { align-self: flex-start; border: 0; background: none; font: inherit; cursor: pointer; font-size: .75rem; font-weight: 600; color: var(--verde-600); padding: 2px 6px; border-radius: 6px; }
+.cal-mais-posts:hover { background: var(--verde-50); }
+/* Janela com todos os posts de um dia */
+.dialogo-dia h2 span { margin-left: 6px; font-size: .8125rem; font-weight: 500; color: var(--texto-medio); }
+.dialogo-dia .dialogo-corpo { gap: 4px; max-height: min(70vh, 560px); overflow-y: auto; }
+.dia-post { display: grid; grid-template-columns: 3rem minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 9px 10px; border-radius: var(--raio); text-decoration: none; color: var(--texto-forte); }
+.dia-post:hover { background: var(--fundo); }
+.dia-post-hora { font-size: .8125rem; font-weight: 700; color: var(--texto-medio); }
+.dia-post-titulo { font-size: .875rem; font-weight: 500; line-height: 1.35; }
+.dia-post .estado { font-size: .6875rem; padding: 2px 9px; white-space: nowrap; }
+.dia-criar { margin-top: 10px; align-self: flex-start; }
 @media (max-width: 760px) { .cal-barra-dir { align-items: flex-start; } .pagina .cal-barra .legenda-estados { justify-content: flex-start; } }

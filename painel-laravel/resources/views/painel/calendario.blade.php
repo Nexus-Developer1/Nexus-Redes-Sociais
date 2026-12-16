@@ -75,12 +75,26 @@
                     @include('painel.calendario-post', ['p' => $p])
                 @endforeach
                 @if ($resto->isNotEmpty())
-                    <details class="cal-resto">
-                        <summary>+{{ $resto->count() }} {{ $resto->count() === 1 ? 'outro' : 'outros' }}</summary>
-                        @foreach ($resto as $p)
-                            @include('painel.calendario-post', ['p' => $p])
-                        @endforeach
-                    </details>
+                    {{-- "+N outros" abre uma janela com todos os posts do dia (o dia não cresce) --}}
+                    <button type="button" class="cal-mais-posts" data-abrir-dialogo="dia-{{ $dia['chave'] }}">+{{ $resto->count() }} {{ $resto->count() === 1 ? 'outro' : 'outros' }}</button>
+                    <dialog class="dialogo dialogo-dia" id="dia-{{ $dia['chave'] }}" aria-labelledby="dia-{{ $dia['chave'] }}-titulo">
+                        <div class="dialogo-topo">
+                            <h2 id="dia-{{ $dia['chave'] }}-titulo">{{ ucfirst($d->translatedFormat('l, j \d\e F')) }} <span>{{ $dia['posts']->count() }} posts</span></h2>
+                            <button type="button" class="dialogo-fechar" data-fechar-dialogo aria-label="Fechar">×</button>
+                        </div>
+                        <div class="dialogo-corpo">
+                            @foreach ($dia['posts'] as $p)
+                                <a class="dia-post" href="{{ route('posts.edit', $p) }}">
+                                    <span class="dia-post-hora">{{ $p->scheduled_at->format('H:i') }}</span>
+                                    <span class="dia-post-titulo">{{ $p->title }}</span>
+                                    <span class="estado estado-{{ $p->status }}">{{ $p->statusLabel() }}</span>
+                                </a>
+                            @endforeach
+                            @unless ($dia['passado'])
+                                <a class="btn btn-principal dia-criar" href="{{ route('posts.create', ['data' => $dia['chave']]) }}">+ Criar post neste dia</a>
+                            @endunless
+                        </div>
+                    </dialog>
                 @endif
             </div>
         @endforeach

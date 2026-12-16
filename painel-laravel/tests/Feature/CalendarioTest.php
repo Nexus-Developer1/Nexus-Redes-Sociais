@@ -38,7 +38,8 @@ class CalendarioTest extends TestCase
         }
 
         $this->actingAs($user)->get('/calendario?mes=2026-12')->assertOk()
-            ->assertSeeInOrder(['Post 1 do dia', 'Post 2 do dia', 'Post 3 do dia', '+2 outros', 'Post 4 do dia', 'Post 5 do dia']);
+            ->assertSeeInOrder(['Post 1 do dia', 'Post 2 do dia', 'Post 3 do dia', '+2 outros', 'Post 4 do dia', 'Post 5 do dia'])
+            ->assertSee('data-abrir-dialogo="dia-2026-12-16"', false)->assertSee('Quarta, 16 de dezembro');
     }
 
     public function test_feriados_moveis(): void
