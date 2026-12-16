@@ -40,8 +40,10 @@
     </div>
     @if (session('ok'))<div class="aviso" role="status" @if (session('a_propor')) data-espera="propor" @endif>{{ session('ok') }}</div>@endif
 
-    {{-- Todos os dias com a mesma altura: no máximo 3 posts à vista; os outros em "+N outros" (abre no próprio dia) --}}
-    <div class="calendario">
+    {{-- A grelha ocupa a altura do ecrã (sem scroll da página) e todos os dias têm o mesmo tamanho (16 dez). Em cada dia ficam
+         à vista os posts que cabem (o script por baixo esconde os outros); "+N outros" abre uma janela com todos os do dia.
+         Sem script: 3 à vista. --}}
+    <div class="calendario" style="--semanas: {{ intdiv(count($dias), 7) }}" data-calendario>
         @foreach (['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'] as $nome)
             <div @class(['cal-cabeca', 'cal-cabeca--fim' => in_array($nome, ['Sáb', 'Dom'])])>{{ $nome }}</div>
         @endforeach
@@ -49,8 +51,7 @@
         @foreach ($dias as $dia)
             @php
                 $d = $dia['data']->locale('pt_PT');
-                $visiveis = $dia['posts']->take(3);
-                $resto = $dia['posts']->slice(3);
+                $resto = max(0, $dia['posts']->count() - 3);
             @endphp
             <div @class([
                 'cal-dia',
@@ -71,12 +72,12 @@
                            title="Criar post para {{ $d->translatedFormat('j \d\e F') }}" aria-label="Criar post para {{ $d->translatedFormat('j \d\e F') }}">+</a>
                     @endif
                 </div>
-                @foreach ($visiveis as $p)
-                    @include('painel.calendario-post', ['p' => $p])
+                @foreach ($dia['posts'] as $p)
+                    @include('painel.calendario-post', ['p' => $p, 'escondido' => $loop->index >= 3])
                 @endforeach
-                @if ($resto->isNotEmpty())
+                @if ($dia['posts']->isNotEmpty())
                     {{-- "+N outros" abre uma janela com todos os posts do dia (o dia não cresce) --}}
-                    <button type="button" class="cal-mais-posts" data-abrir-dialogo="dia-{{ $dia['chave'] }}">+{{ $resto->count() }} {{ $resto->count() === 1 ? 'outro' : 'outros' }}</button>
+                    <button type="button" class="cal-mais-posts" data-abrir-dialogo="dia-{{ $dia['chave'] }}" @if (! $resto) hidden @endif>+{{ $resto }} {{ $resto === 1 ? 'outro' : 'outros' }}</button>
                     <dialog class="dialogo dialogo-dia" id="dia-{{ $dia['chave'] }}" aria-labelledby="dia-{{ $dia['chave'] }}-titulo">
                         <div class="dialogo-topo">
                             <h2 id="dia-{{ $dia['chave'] }}-titulo">{{ ucfirst($d->translatedFormat('l, j \d\e F')) }} <span>{{ $dia['posts']->count() }} posts</span></h2>
@@ -100,4 +101,32 @@
         @endforeach
     </div>
 </div>
+
+<script>
+// Cada dia mostra os posts que cabem no quadrado; os outros escondem-se e o "+N outros" diz quantos são (abre a janela do dia).
+(function () {
+    var grelha = document.querySelector('[data-calendario]');
+    if (!grelha) return;
+    function ajustar() {
+        grelha.querySelectorAll('.cal-dia').forEach(function (dia) {
+            var posts = Array.prototype.slice.call(dia.querySelectorAll(':scope > .cal-post'));
+            var mais = dia.querySelector(':scope > .cal-mais-posts');
+            if (!posts.length || !mais) return;
+            posts.forEach(function (p) { p.hidden = false; });
+            mais.hidden = true;
+            if (dia.scrollHeight <= dia.clientHeight) return;
+            mais.hidden = false;
+            var escondidos = 0;
+            for (var i = posts.length - 1; i >= 1 && dia.scrollHeight > dia.clientHeight; i--) { // fica sempre pelo menos um
+                posts[i].hidden = true; escondidos++;
+                mais.textContent = '+' + escondidos + (escondidos === 1 ? ' outro' : ' outros');
+            }
+        });
+    }
+    ajustar();
+    var espera;
+    window.addEventListener('resize', function () { clearTimeout(espera); espera = setTimeout(ajustar, 100); });
+    if (document.fonts) document.fonts.ready.then(ajustar);
+})();
+</script>
 @endsection

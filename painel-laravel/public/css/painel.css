@@ -1055,3 +1055,13 @@ a.btn-post--feito:hover { background: var(--verde-50); border-color: var(--verde
 .dia-post .estado { font-size: .6875rem; padding: 2px 9px; white-space: nowrap; }
 .dia-criar { margin-top: 10px; align-self: flex-start; }
 @media (max-width: 760px) { .cal-barra-dir { align-items: flex-start; } .pagina .cal-barra .legenda-estados { justify-content: flex-start; } }
+/* Calendário sem scroll (16 dez): em ecrãs largos a página ocupa a altura da janela e as semanas dividem o espaço por igual;
+   todos os dias têm o mesmo tamanho e o que não cabe vai para "+N outros". Em ecrãs pequenos continua a descer. */
+.cal-post[hidden], .cal-mais-posts[hidden] { display: none !important; }
+.cal-post { flex: none; }
+@media (min-width: 1024px) {
+  .pagina-calendario { height: 100vh; height: 100dvh; box-sizing: border-box; padding-bottom: 1.5rem; overflow: hidden; }
+  .pagina-calendario .calendario { flex: 1; min-height: 0; grid-template-rows: auto repeat(var(--semanas, 6), minmax(0, 1fr)); }
+  .pagina-calendario .cal-dia { min-height: 0; overflow: hidden; }
+  .pagina-calendario .cal-dia > .cal-post { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 3px 7px; }
+}
