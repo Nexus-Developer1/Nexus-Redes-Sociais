@@ -85,8 +85,9 @@
     </nav>
 
     <div class="lateral__pessoa">
-        <a class="lateral__avatar" href="{{ route('conta') }}" title="A minha conta">{{ $iniciais }}</a>
-        <a class="lateral__quem" href="{{ route('conta') }}" title="A minha conta">
+        {{-- Com o portal ligado, a conta é a do portal (16 dez): o nome leva ao portal --}}
+        <a class="lateral__avatar" href="{{ config('portal.ligado') ? config('portal.url') : route('conta') }}" title="{{ config('portal.ligado') ? 'Ir ao portal' : 'A minha conta' }}">{{ $iniciais }}</a>
+        <a class="lateral__quem" href="{{ config('portal.ligado') ? config('portal.url') : route('conta') }}" title="{{ config('portal.ligado') ? 'Ir ao portal' : 'A minha conta' }}">
             <span class="lateral__nome">{{ $pessoa->name }}</span>
             <span class="lateral__papel">{{ $pessoa->email }}</span>
         </a>

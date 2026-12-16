@@ -10,8 +10,13 @@ use Illuminate\View\View;
 /** "A minha conta": cada pessoa muda o nome, o email e a palavra-passe. */
 class ContaController extends Controller
 {
-    public function show(): View
+    /** Com o portal ligado não há página de conta aqui (16 dez): os dados e a palavra-passe são os do portal, por isso vai para lá. */
+    public function show(): View|RedirectResponse
     {
+        if (config('portal.ligado')) {
+            return redirect()->away(config('portal.url'));
+        }
+
         return view('painel.conta');
     }
 

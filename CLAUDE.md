@@ -187,7 +187,7 @@ Sistema que cria posts para as redes sociais da NEXUS de forma autónoma.
   não vê as palavras-passe); `App\Http\Middleware\EntrarPeloPortal` aceita quem está ativo, não é cliente, tem o acesso
   `redes-sociais` (tabelas `aplicacoes`/`acessos`) e não mudou a palavra-passe depois de entrar, e liga-o à conta local com o
   mesmo email (guard `painel`, tabela `users`; criada na 1.ª vez; nome e admin vêm do portal). Os acessos dão-se na Gestão do
-  portal; o login, a página Utilizadores e a mudança de palavra-passe do painel deixam de se usar. Sem `PORTAL_LIGADO` tudo
+  portal; o login, a página Utilizadores e "A minha conta" do painel deixam de se usar (16 dez: `/conta` e o nome/iniciais na barra lateral levam ao portal). Sem `PORTAL_LIGADO` tudo
   volta ao login próprio. Apache: `/etc/apache2/nexus-suite/nexus-redes-sociais.conf` (gerado pelo instalar-servidor.sh e
   incluído por uma linha `IncludeOptional` no vhost 443 de `nexus-ops.conf`); a porta 8091 só encaminha para o novo endereço.
 - **Servidor (instalado a 27 out 2026):** antes em http://192.168.1.69:8091 (só rede interna; hoje encaminha para o portal).
