@@ -15,6 +15,7 @@
         <a class="btn btn-principal" href="{{ route('posts.create') }}">+ Criar post</a>
     </x-cabecalho>
 
+    {{-- Uma só barra (16 dez, "organiza esta página"): o mês à esquerda; a legenda e o total à direita --}}
     <div class="cal-barra">
         <div class="mes-nav">
             <a class="btn pequeno" href="{{ route('calendario', ['mes' => $anterior]) }}" title="Mês anterior" aria-label="Mês anterior">‹</a>
@@ -24,27 +25,33 @@
                 <a class="btn pequeno" href="{{ route('calendario') }}">Hoje</a>
             @endunless
         </div>
-        <span class="cal-total">
-            {{ $totalMes }} {{ $totalMes === 1 ? 'post' : 'posts' }} este mês
-            @if ($semData) · <a href="{{ route('painel', ['ver' => 'ideias']) }}">{{ $semData }} sem data</a>@endif
-        </span>
+        <div class="cal-barra-dir">
+            <div class="legenda-estados" aria-label="Legenda">
+                @foreach ([\App\Models\Post::IDEA, \App\Models\Post::CREATING, \App\Models\Post::PENDING, \App\Models\Post::APPROVED, \App\Models\Post::PUBLISHED, \App\Models\Post::REJECTED] as $e)
+                    <span class="legenda-item"><i class="legenda-cor estado-{{ $e }}"></i>{{ \App\Models\Post::LABELS[$e] }}</span>
+                @endforeach
+                <span class="legenda-item"><i class="legenda-cor legenda-cor--feriado"></i>Feriado</span>
+            </div>
+            <span class="cal-total">
+                <b>{{ $totalMes }}</b> {{ $totalMes === 1 ? 'post' : 'posts' }} este mês
+                @if ($semData) · <a href="{{ route('painel', ['ver' => 'ideias']) }}">{{ $semData }} sem data</a>@endif
+            </span>
+        </div>
     </div>
     @if (session('ok'))<div class="aviso" role="status" @if (session('a_propor')) data-espera="propor" @endif>{{ session('ok') }}</div>@endif
 
-    <div class="legenda-estados" aria-label="Legenda">
-        @foreach ([\App\Models\Post::IDEA, \App\Models\Post::CREATING, \App\Models\Post::PENDING, \App\Models\Post::APPROVED, \App\Models\Post::PUBLISHED, \App\Models\Post::REJECTED] as $e)
-            <span class="estado estado-{{ $e }}">{{ \App\Models\Post::LABELS[$e] }}</span>
-        @endforeach
-        <span class="legenda-feriado">Feriado</span>
-    </div>
-
+    {{-- Todos os dias com a mesma altura: no máximo 3 posts à vista; os outros em "+N outros" (abre no próprio dia) --}}
     <div class="calendario">
         @foreach (['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'] as $nome)
-            <div class="cal-cabeca">{{ $nome }}</div>
+            <div @class(['cal-cabeca', 'cal-cabeca--fim' => in_array($nome, ['Sáb', 'Dom'])])>{{ $nome }}</div>
         @endforeach
 
         @foreach ($dias as $dia)
-            @php($d = $dia['data']->locale('pt_PT'))
+            @php
+                $d = $dia['data']->locale('pt_PT');
+                $visiveis = $dia['posts']->take(3);
+                $resto = $dia['posts']->slice(3);
+            @endphp
             <div @class([
                 'cal-dia',
                 'fora' => ! $dia['doMes'],
@@ -56,20 +63,25 @@
             ])>
                 <div class="cal-topo">
                     <span class="num">{{ $d->format('j') }}<span class="dia-semana"> {{ rtrim($d->translatedFormat('D'), '.') }}</span></span>
+                    @if ($dia['feriado'])
+                        <span class="feriado" title="Feriado: {{ $dia['feriado'] }}">{{ $dia['feriado'] }}</span>
+                    @endif
                     @if (! $dia['passado'])
                         <a class="mais" href="{{ route('posts.create', ['data' => $dia['chave']]) }}"
                            title="Criar post para {{ $d->translatedFormat('j \d\e F') }}" aria-label="Criar post para {{ $d->translatedFormat('j \d\e F') }}">+</a>
                     @endif
                 </div>
-                @if ($dia['feriado'])
-                    <div class="feriado">{{ $dia['feriado'] }}</div>
-                @endif
-                @foreach ($dia['posts'] as $p)
-                    <a class="cal-post estado-{{ $p->status }}" href="{{ route('posts.edit', $p) }}"
-                       title="{{ $p->title }} · {{ $p->statusLabel() }} · {{ implode(', ', $p->networks ?? []) }}">
-                        <b>{{ $p->scheduled_at->format('H:i') }}</b> {{ $p->title }}
-                    </a>
+                @foreach ($visiveis as $p)
+                    @include('painel.calendario-post', ['p' => $p])
                 @endforeach
+                @if ($resto->isNotEmpty())
+                    <details class="cal-resto">
+                        <summary>+{{ $resto->count() }} {{ $resto->count() === 1 ? 'outro' : 'outros' }}</summary>
+                        @foreach ($resto as $p)
+                            @include('painel.calendario-post', ['p' => $p])
+                        @endforeach
+                    </details>
+                @endif
             </div>
         @endforeach
     </div>

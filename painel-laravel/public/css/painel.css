@@ -1016,3 +1016,35 @@ a.btn-post--feito:hover { background: var(--verde-50); border-color: var(--verde
   border: 1px solid var(--borda); color: var(--texto-medio); font-size: .75rem; font-weight: 600; text-decoration: none; }
 .geral-etiqueta:hover { border-color: var(--verde-300); color: var(--verde-600); }
 .geral-etiqueta svg { width: 13px; height: 13px; }
+
+/* ---------- Calendário (16 dez, "organiza esta página") ----------
+   Uma só barra (mês | legenda e total), dias com a mesma altura (3 posts à vista e "+N outros"), o feriado ao lado do número,
+   os fins de semana só um pouco mais claros e os dias passados esbatidos. */
+.cal-barra { padding-bottom: 12px; border-bottom: 1px solid var(--borda); }
+.cal-barra-dir { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.pagina .cal-barra .legenda-estados { padding: 0; gap: 4px 14px; justify-content: flex-end; }
+.legenda-item { display: inline-flex; align-items: center; gap: 6px; font-size: .75rem; color: var(--texto-medio); }
+.legenda-cor { width: 12px; height: 12px; border-radius: 3px; border-left: 3px solid currentColor; box-sizing: border-box; }
+.legenda-cor--feriado { background: #fde9f0; color: #8a1f4a; }
+.cal-total { font-size: .8125rem; }
+.cal-total b { color: var(--texto-forte); }
+.calendario { gap: 8px; }
+.cal-cabeca { padding: 0 8px 2px; font-size: .75rem; color: var(--texto-medio); }
+.cal-cabeca--fim { color: var(--texto-fraco); }
+.cal-dia { min-height: 132px; padding: 8px; gap: 5px; }
+.cal-dia.fim-semana { background: #fbfbfc; }
+.cal-dia.passado:not(.hoje) { background: var(--fundo); }
+.cal-dia.passado:not(.hoje) .num { color: var(--texto-fraco); }
+.cal-dia.passado:not(.hoje) .cal-post { opacity: .75; }
+.cal-dia.fora { opacity: .4; }
+.cal-topo { gap: 6px; justify-content: flex-start; }
+.cal-topo .mais { margin-left: auto; flex: none; }
+.cal-topo .feriado { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .6875rem; padding: 2px 8px; border-radius: 999px; }
+.cal-dia.tem-feriado { border-color: #f5c2d4; }
+.cal-post { font-size: .75rem; padding: 4px 7px; }
+.cal-hora { font-weight: 700; font-size: .6875rem; opacity: .8; margin-right: 2px; }
+.cal-resto summary { cursor: pointer; list-style: none; font-size: .75rem; font-weight: 600; color: var(--verde-600); padding: 2px 4px; border-radius: 6px; }
+.cal-resto summary::-webkit-details-marker { display: none; }
+.cal-resto summary:hover { background: var(--verde-50); }
+.cal-resto[open] { display: flex; flex-direction: column; gap: 5px; }
+@media (max-width: 760px) { .cal-barra-dir { align-items: flex-start; } .pagina .cal-barra .legenda-estados { justify-content: flex-start; } }

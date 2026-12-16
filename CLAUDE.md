@@ -60,6 +60,7 @@ Sistema que cria posts para as redes sociais da NEXUS de forma autónoma.
   `.bloco`, `.legenda-post`, `.filtros-bib`, `.procura-img`. Páginas sem barra lateral: `@section('sem_lateral', '1')`.
   Organização (23 nov): cada página = `<div class="pagina">` + `<x-cabecalho titulo= sub=>botões</x-cabecalho>` (componente em
   `resources/views/components/cabecalho.blade.php`). Na fila não há coluna à direita: "Pedir um post à IA" é uma janela (`#dlg-pedir`).
+  Calendário (16 dez, reorganizado a pedido): uma só barra (mês à esquerda; legenda e total à direita), todos os dias com a mesma altura (3 posts à vista e o resto em "+N outros", `details.cal-resto`; cada post em `painel/calendario-post.blade.php`), o feriado ao lado do número do dia, dias passados esbatidos.
   "Para aprovar" tem o seletor "Ordenar" como na Nexus Infra (15 dez): Publicado/Criado: Mais recente/Mais antigo (`?ordem=publicado-recente|publicado-antigo|criado-recente|criado-antigo`, `PainelController::ORDENS`); por defeito "Criado: Mais recente" (o último post feito em cima; `ORDEM_DEFEITO`).
   Cartão do post: só imagem, título, data · redes, legenda e botões; o secundário (Instagram, Stories, imagem grande, outra foto,
   origem, histórico) está no menu "⋯" (`details.mais-opcoes`). Clicar na imagem abre a pré-visualização do Instagram

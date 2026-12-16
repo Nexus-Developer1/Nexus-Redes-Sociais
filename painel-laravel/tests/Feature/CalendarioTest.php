@@ -29,6 +29,18 @@ class CalendarioTest extends TestCase
             ->assertDontSee('Post de janeiro');
     }
 
+    public function test_um_dia_mostra_tres_posts_e_os_outros_em_mais(): void
+    {
+        $user = User::factory()->create();
+        foreach (range(1, 5) as $i) {
+            Post::create(['title' => "Post $i do dia", 'networks' => ['Instagram'], 'status' => Post::PENDING,
+                'scheduled_at' => Carbon::parse('2026-12-16 10:0'.$i)]);
+        }
+
+        $this->actingAs($user)->get('/calendario?mes=2026-12')->assertOk()
+            ->assertSeeInOrder(['Post 1 do dia', 'Post 2 do dia', 'Post 3 do dia', '+2 outros', 'Post 4 do dia', 'Post 5 do dia']);
+    }
+
     public function test_feriados_moveis(): void
     {
         $f = CalendarioController::feriados(2027);
