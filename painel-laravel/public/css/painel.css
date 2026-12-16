@@ -1183,3 +1183,21 @@ a.nivel:hover { text-decoration: underline; filter: brightness(.96); }
 .criar-nome { flex: 1; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .criar-fim .btn { align-self: flex-end; height: 42px; white-space: nowrap; }
 @media (max-width: 540px) { .criar-fim { flex-direction: column; align-items: stretch; } }
+/* Criar post (16 dez, "ficou demasiado pequeno"): um pouco maior outra vez, a caber num ecrã de 1080 px sem scroll */
+.pagina-criar .tipo-cartao { padding: 10px; gap: 12px; }
+.pagina-criar .tipo-miniatura { flex-basis: 64px; }
+.pagina-criar .tipo-texto { gap: 2px; }
+.pagina-criar .tipo-texto b { font-size: 1rem; }
+.pagina-criar .tipo-texto small { font-size: .82rem; line-height: 1.4; }
+.pagina-criar .tipo-visto { top: 10px; right: 10px; }
+.pagina-criar .formato-desenho { flex-basis: 64px; height: 56px; }
+.pagina-criar .formato-desenho i { width: 24px; height: 32px; }
+.pagina-criar .formato-desenho--carrossel i:first-child, .pagina-criar .formato-desenho--carrossel i:nth-child(3) { width: 11px; }
+/* o espaço do visto só no nome (assim "Número em destaque" não parte em duas linhas) */
+.pagina-criar .tipo-texto { padding-right: 0; }
+.pagina-criar .tipo-texto b { padding-right: 24px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pagina-criar .tipos-grupo { margin: 6px 0 6px; }
+.pagina-criar { padding-top: 1.25rem; }
+/* o visto vai para o canto da miniatura: o nome fica com a largura toda, sem cortes */
+.pagina-criar .tipo-texto b { padding-right: 0; white-space: normal; overflow: visible; }
+.pagina-criar .tipo-visto { top: 4px; left: 4px; right: auto; box-shadow: 0 0 0 2px #fff; }
