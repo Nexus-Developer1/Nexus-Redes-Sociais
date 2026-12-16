@@ -99,7 +99,7 @@
                         <span class="fontes-lista-icone" aria-hidden="true">
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
                         </span>
-                        Todas <span>{{ $fontes['todas']->sum() }}</span>
+                        Geral <span>{{ $fontes['todas']->sum() }}</span>
                     </a>
                 </li>
                 @foreach ($vertentesGeral as $v => [$nomeV])
