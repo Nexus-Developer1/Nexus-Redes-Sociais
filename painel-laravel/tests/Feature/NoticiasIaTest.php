@@ -208,6 +208,7 @@ class NoticiasIaTest extends TestCase
             ->assertSee(route('noticias', ['ver' => 'ciber', 'q' => 'Ransomware']));
         // numa vertente, "Geral" volta às notícias todas
         $this->actingAs($user)->get(route('noticias', ['ver' => 'ciber']))->assertOk()
+            ->assertSeeInOrder(['<h3>Vertentes</h3>', '<h3>Fontes</h3>'], false)   // "Vertentes" fica e as fontes abrem por baixo
             ->assertSee('href="'.route('noticias').'"', false)->assertDontSee('Modelo novo de IA');
         // o Geral é o que abre por defeito: só as notícias, sem separadores nem resumo (links antigos ?ver=geral também)
         foreach ([route('noticias'), route('noticias', ['ver' => 'geral'])] as $url) {
