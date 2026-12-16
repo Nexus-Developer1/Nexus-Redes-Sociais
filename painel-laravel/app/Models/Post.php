@@ -25,8 +25,12 @@ class Post extends Model
         self::PUBLISHED => 'Publicado',
     ];
 
-    /** "Stories" = Stories do Instagram, com a versão 9:16 do post que o servidor gera sozinho. */
-    public const NETWORKS = ['Instagram', 'Stories', 'Facebook', 'LinkedIn'];
+    /**
+     * "Stories" = Stories do Instagram, com a versão 9:16 do post que o servidor gera sozinho.
+     * "Reels" (16 dez) = Reels do Instagram: um vídeo de 10 s feito a partir do post (PostRenderer::reel). Só se a
+     * pessoa escolher: a IA nunca o acrescenta sozinha.
+     */
+    public const NETWORKS = ['Instagram', 'Stories', 'Reels', 'Facebook', 'LinkedIn'];
 
     /**
      * Cada post tem sempre as duas vertentes: as redes sociais (estas três, sempre) e o email aos parceiros
@@ -37,7 +41,7 @@ class Post extends Model
     protected $attributes = ['enviar_parceiros' => true];
 
     protected $fillable = [
-        'title', 'caption', 'image_path', 'imagens_carrossel', 'imagem_story', 'image_alt', 'design', 'networks',
+        'title', 'caption', 'image_path', 'imagens_carrossel', 'imagem_story', 'video_reel', 'image_alt', 'design', 'networks',
         'scheduled_at', 'status', 'source', 'change_request', 'enviar_parceiros',
     ];
 
@@ -59,7 +63,7 @@ class Post extends Model
     public const MAX_PUBLISH_ATTEMPTS = 3;
 
     /** Redes que a publicação automática já cobre. O LinkedIn fica para depois. */
-    public const AUTO_NETWORKS = ['Facebook', 'Instagram', 'Stories'];
+    public const AUTO_NETWORKS = ['Facebook', 'Instagram', 'Stories', 'Reels'];
 
     /** Imagens a publicar, por ordem: as do carrossel ou só a imagem do post. */
     public function imagens(): array
@@ -75,6 +79,7 @@ class Post extends Model
             'image_path' => $render['path'],
             'imagens_carrossel' => count($slides) > 1 ? array_values($slides) : null,
             'imagem_story' => $render['story'] ?? null,
+            'video_reel' => $render['reel'] ?? null,
         ]);
     }
 
@@ -179,6 +184,12 @@ class Post extends Model
     public function temStories(): bool
     {
         return in_array('Stories', $this->networks ?? [], true);
+    }
+
+    /** Vai também para os Reels do Instagram (vídeo de 10 s feito a partir do post)? */
+    public function temReels(): bool
+    {
+        return in_array('Reels', $this->networks ?? [], true);
     }
 
     /** Imagem para os Stories: a versão 9:16 gerada, ou a do post (que já é 9:16 ou foi feita à parte). */
@@ -309,7 +320,7 @@ class Post extends Model
     /** Já saiu nalguma rede? (então não se pode desfazer: a rede tem a versão publicada) */
     public function publicadoAlgures(): bool
     {
-        return (bool) ($this->facebook_post_id || $this->instagram_media_id || $this->instagram_story_id);
+        return (bool) ($this->facebook_post_id || $this->instagram_media_id || $this->instagram_story_id || $this->instagram_reel_id);
     }
 
     /** Estados em que um post pode ser eliminado (nunca aprovado nem publicado). */

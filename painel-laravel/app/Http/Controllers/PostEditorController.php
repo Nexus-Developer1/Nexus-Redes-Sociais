@@ -265,7 +265,7 @@ class PostEditorController extends Controller
             ->whereIn('status', Post::ELIMINAVEIS)
             ->where('status', $post->status)
             ->where('updated_at', $post->updated_at)
-            ->whereNull('facebook_post_id')->whereNull('instagram_media_id')->whereNull('instagram_story_id')
+            ->whereNull('facebook_post_id')->whereNull('instagram_media_id')->whereNull('instagram_story_id')->whereNull('instagram_reel_id')
             ->delete();
         if (! $apagado) {
             return back()->with('erro', 'Este post mudou entretanto (a IA ou outra pessoa mexeu nele). Atualize a página e tente outra vez.');

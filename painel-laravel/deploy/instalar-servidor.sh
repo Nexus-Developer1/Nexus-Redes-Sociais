@@ -145,6 +145,10 @@ find "$DIR/storage" "$DIR/bootstrap/cache" -type f -exec chmod 640 {} +
 echo "== browser para gerar as imagens dos posts (chrome-headless-shell em /opt, só para esta app)"
 bash "$DIR/deploy/atualizar-chrome.sh"
 
+echo "== ffmpeg (faz o vídeo dos Reels a partir das imagens do post)"
+command -v ffmpeg >/dev/null 2>&1 || DEBIAN_FRONTEND=noninteractive apt-get install -y -q ffmpeg >/dev/null
+ffmpeg -version | head -1
+
 echo "== agendador (publica os posts aprovados à hora marcada; sem chave da Meta não faz nada)"
 cat > /etc/cron.d/$APP <<EOF
 # NEXUS Redes Sociais: tarefas agendadas do Laravel (post:publicar a cada 5 min).

@@ -229,3 +229,16 @@ main { padding-bottom: 86px; }
 .f-1x1.ooo main { justify-content: flex-start; padding: 712px 0 0 100px; }
 .f-9x16 .ooo-fundo { top: 470px; }
 .f-9x16.ooo main { justify-content: flex-start; padding: 1080px 0 0 100px; }
+
+/* ---------- Reels (16 dez): o post em camadas, para o vídeo ----------
+   fundo = foto/verde (o ffmpeg dá-lhe um zoom lento); cabeca = logótipo e rodapé; titulo = as caixas do título;
+   resto = o que fica no corpo. As camadas de cima saem com fundo transparente e entram uma a uma. */
+html:has(body[class*="camada-"]:not(.camada-fundo)), body[class*="camada-"]:not(.camada-fundo),
+body[class*="camada-"]:not(.camada-fundo) .post { background: transparent; }
+body.camada-fundo .post > :not(.fundo, .fundo-gerado, .tom, .ooo-fundo) { visibility: hidden; }
+body[class*="camada-"]:not(.camada-fundo) .post > :is(.fundo, .fundo-gerado, .tom, .ooo-fundo) { visibility: hidden; }
+body.camada-cabeca .post > main { visibility: hidden; }
+body.camada-titulo .post > * { visibility: hidden; }
+body.camada-titulo .post > main :is(.titulo, .frase-titulo, .bloco-numero, .montra-titulo, .evento-topo) { visibility: visible; }
+body.camada-resto .post > :not(main) { visibility: hidden; }
+body.camada-resto .post > main :is(.titulo, .frase-titulo, .bloco-numero, .montra-titulo, .evento-topo) { visibility: hidden; }

@@ -267,7 +267,8 @@
                     @foreach (\App\Models\Post::NETWORKS as $net)
                         <label class="check"><input type="checkbox" name="networks[]" value="{{ $net }}"
                             @checked(in_array($net, old('networks', $post->networks ?? []), true))> {{ $net }}@if ($net === 'Stories')
-                            <small title="Stories do Instagram: o servidor faz sozinho a versão 9:16 do post">(9:16)</small>@endif</label>
+                            <small title="Stories do Instagram: o servidor faz sozinho a versão 9:16 do post">(9:16)</small>@elseif ($net === 'Reels')
+                            <small title="Reels do Instagram: o servidor faz sozinho um vídeo de 10 s a partir do post (demora uns segundos a mais ao gerar)">(vídeo)</small>@endif</label>
                     @endforeach
                 </div>
                 {{-- Email aos parceiros: à hora da publicação, só depois de aprovado --}}
@@ -296,6 +297,10 @@
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="3"/><path d="M11 18h2"/></svg>
                     Ver no Instagram
                 </button>
+                @if ($post->temReels() && $post->video_reel)
+                    {{-- Reels (16 dez): o vídeo de 10 s que o servidor fez ao guardar --}}
+                    <a class="btn pequeno" href="{{ asset($post->video_reel) }}" target="_blank" rel="noopener">▶ Ver o Reel</a>
+                @endif
                 @if ($post->enviar_parceiros)
                     {{-- A outra vertente: o email aos parceiros, tal como sai (com o que está guardado) --}}
                     <a class="btn pequeno" href="{{ route('posts.partnersPreview', $post) }}" target="_blank" rel="noopener">✉ Ver o email</a>

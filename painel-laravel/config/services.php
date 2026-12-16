@@ -28,6 +28,8 @@ return [
         // e grava numa pasta partilhada com ele. Vazio = corre com o utilizador da aplicação (ex.: Windows).
         'utilizador' => env('RENDER_UTILIZADOR'),
         'pasta' => env('RENDER_PASTA'),
+        // Reels (16 dez): o ffmpeg que faz o vídeo; vazio = /usr/bin/ffmpeg ou o que estiver no PATH
+        'ffmpeg' => env('RENDER_FFMPEG'),
     ],
 
 ];

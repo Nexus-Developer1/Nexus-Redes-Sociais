@@ -156,7 +156,7 @@ class TratarPedidos extends Command
             $post->fill([
                 'title' => $r['titulo_interno'],
                 'caption' => $r['legenda'],
-                'networks' => self::pedeRedes($pedido) ? Post::comStories($r['redes'], $post->temStories()) : $post->networks,
+                'networks' => self::pedeRedes($pedido) ? Post::comStories(array_merge($r['redes'], $post->temReels() ? ['Reels'] : []), $post->temStories()) : $post->networks,
                 'scheduled_at' => self::pedeData($pedido) ? $r['publicar_em'] : $post->scheduled_at,
             ]);
             // As imagens que alguém pôs no post (fundo, foto, parceiro) mantêm-se.

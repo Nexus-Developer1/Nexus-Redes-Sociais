@@ -285,6 +285,8 @@
       if (ok) avisos.push('o título só coube partido em mais linhas: considere encurtá-lo');
     }
     if (!ok) avisos.push('o texto não cabe: encurte o título, o texto ou os pontos');
+    // Reels (16 dez): o PostRenderer pede o post em camadas (fundo, cabeça, título, resto) e o ffmpeg junta-as num vídeo
+    if (P.camada) document.body.classList.add('camada-' + P.camada);
     document.body.setAttribute('data-avisos', avisos.join(' | '));
     document.body.setAttribute('data-estado', 'pronto');
     // Lido pelo scripts/gerar-post.ps1 no registo do Edge.

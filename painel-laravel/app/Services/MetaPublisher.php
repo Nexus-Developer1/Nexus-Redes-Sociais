@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Post;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Sleep;
 use RuntimeException;
@@ -139,6 +140,46 @@ class MetaPublisher
         }
     }
 
+    /**
+     * Reels (16 dez): o vídeo do post (PostRenderer::reel) vai por envio direto ("resumable upload"), sem precisar de
+     * um endereço público (o servidor é interno). Só no separador Reels (share_to_feed=false): a imagem do post já
+     * vai para o feed e assim não aparece duas vezes na grelha.
+     */
+    public function publishReel(Post $post): string
+    {
+        if (! $this->instagramConfigured()) {
+            throw new RuntimeException('Falta META_IG_USER_ID no .env.');
+        }
+        $ig = config('services.meta.instagram_user_id');
+        $file = $post->video_reel ? public_path($post->video_reel) : null;
+        if (! $file || ! is_file($file)) {
+            throw new RuntimeException('Falta o vídeo do Reel. Gere a imagem outra vez no editor.');
+        }
+
+        $res = $this->check($this->api()->asForm()->post("{$ig}/media", [
+            'media_type' => 'REELS',
+            'upload_type' => 'resumable',
+            'caption' => (string) $post->caption,
+            'share_to_feed' => 'false',
+        ]));
+        $container = $res['id'] ?? throw new RuntimeException('A Meta não devolveu o contentor do Reel.');
+        $uri = $res['uri'] ?? 'https://rupload.facebook.com/ig-api-upload/'.config('services.meta.graph_version').'/'.$container;
+
+        $envio = Http::withHeaders([
+            'Authorization' => 'OAuth '.config('services.meta.page_token'),
+            'offset' => '0',
+            'file_size' => (string) filesize($file),
+        ])->withBody(File::get($file), 'application/octet-stream')->timeout(300)->post($uri);
+        if ($envio->failed()) {
+            throw new RuntimeException("O Instagram não aceitou o vídeo do Reel ({$envio->status()}): ".mb_substr($envio->body(), 0, 300));
+        }
+        $this->waitUntilReady($container, 60, 'o vídeo'); // o vídeo demora mais a processar do que uma imagem
+
+        return (string) $this->check($this->api()->asForm()->post("{$ig}/media_publish", [
+            'creation_id' => $container,
+        ]))['id'];
+    }
+
     /** As imagens do post (num carrossel, todas, por ordem), que têm de existir no disco. */
     private function files(Post $post): array
     {
@@ -169,20 +210,20 @@ class MetaPublisher
         );
     }
 
-    private function waitUntilReady(string $container): void
+    private function waitUntilReady(string $container, int $tentativas = 20, string $oque = 'a imagem'): void
     {
-        for ($i = 0; $i < 20; $i++) {
+        for ($i = 0; $i < $tentativas; $i++) {
             $status = $this->check($this->api()->get($container, ['fields' => 'status_code']))['status_code'] ?? null;
             if ($status === 'FINISHED') {
                 return;
             }
             if (in_array($status, ['ERROR', 'EXPIRED'], true)) {
-                throw new RuntimeException("O Instagram não aceitou a imagem (estado {$status}).");
+                throw new RuntimeException("O Instagram não aceitou {$oque} (estado {$status}).");
             }
             Sleep::for(3)->seconds();
         }
 
-        throw new RuntimeException('O Instagram demorou demasiado a processar a imagem.');
+        throw new RuntimeException("O Instagram demorou demasiado a processar {$oque}.");
     }
 
     private function api(): PendingRequest

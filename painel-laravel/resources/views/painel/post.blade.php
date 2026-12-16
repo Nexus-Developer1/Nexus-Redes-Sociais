@@ -78,6 +78,9 @@
                         @if (in_array('Stories', $post->networks ?? [], true) && $post->imagemStory())
                             <a class="mais-item" href="{{ asset($post->imagemStory()) }}" target="_blank" rel="noopener">Ver a versão dos Stories (9:16) ↗</a>
                         @endif
+                        @if ($post->temReels() && $post->video_reel)
+                            <a class="mais-item" href="{{ asset($post->video_reel) }}" target="_blank" rel="noopener">▶ Ver o vídeo dos Reels ↗</a>
+                        @endif
                         @if ($post->image_path)
                             <a class="mais-item" href="{{ asset($post->image_path) }}" target="_blank" rel="noopener">Abrir a imagem em tamanho real ↗</a>
                         @endif

@@ -164,7 +164,132 @@ class PostRenderer
         $story = $caminhos['story'] ?? null;
         unset($caminhos['story']);
 
-        return ['path' => $caminhos[0], 'slides' => $total > 1 ? array_values($caminhos) : [], 'story' => $story, 'avisos' => $avisos];
+        // Reels (16 dez): o vídeo de 10 s. Se falhar, as imagens ficam e o aviso diz porquê.
+        $reel = null;
+        if ($post->temReels()) {
+            try {
+                $reel = $this->reel($post);
+            } catch (\Throwable $e) {
+                report($e);
+                $avisos[] = 'Reels: não foi possível fazer o vídeo. '.mb_substr($e->getMessage(), 0, 300);
+            }
+        }
+
+        return ['path' => $caminhos[0], 'slides' => $total > 1 ? array_values($caminhos) : [], 'story' => $story, 'reel' => $reel, 'avisos' => $avisos];
+    }
+
+    /** Duração do Reel, em segundos. */
+    public const REEL_SEGUNDOS = 10;
+
+    /**
+     * Quando entra cada camada do Reel: [início, duração, deslocamento vertical em px] (o fundo está sempre, com um
+     * zoom lento). Logótipo primeiro, depois o título e por fim o resto do texto.
+     */
+    private const REEL_ENTRADAS = ['cabeca' => [0.3, 0.6, -40], 'titulo' => [0.9, 0.7, 70], 'resto' => [1.6, 0.7, 70]];
+
+    /**
+     * Reel (16 dez): o post em 9:16 desenhado em quatro camadas pelo browser (fundo; logótipo; título; resto, as três
+     * últimas com fundo transparente) e juntas pelo ffmpeg num MP4 de 10 s, 1080×1920, 30 fps, H.264 com som mudo
+     * (o Instagram aceita melhor vídeos com faixa de som). Devolve o caminho relativo a public/.
+     *
+     * @throws RuntimeException se faltar o ffmpeg ou o browser, ou se não gerarem o vídeo
+     */
+    public function reel(Post $post): string
+    {
+        $ffmpeg = $this->ffmpeg();
+        $design = array_diff_key($post->design ?? [], array_flip(['carrossel', 'slides', 'fecho']));
+        $design['formato'] = '9:16';
+        [$w, $h] = self::FORMATOS['9:16'];
+
+        $browser = $this->browser();
+        $pasta = self::pasta($post);
+        File::ensureDirectoryExists($pasta);
+        $sessao = $this->pastaDeTrabalho();
+        $modelos = $this->fileUrl(public_path('modelos')).'/';
+        $camadas = ['fundo', 'cabeca', 'titulo', 'resto'];
+
+        try {
+            $resultados = Process::pool(function ($pool) use ($camadas, $design, $pasta, $sessao, $modelos, $browser, $w, $h) {
+                foreach ($camadas as $camada) {
+                    $json = json_encode($design + ['camada' => $camada], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP);
+                    File::put("{$sessao}/reel-{$camada}.html", '<!doctype html><html lang="pt"><head><meta charset="utf-8">'
+                        .'<base href="'.$this->fileUrl($pasta).'/">'
+                        .'<link href="'.$modelos.'modelos.css" rel="stylesheet"></head><body>'
+                        .'<script>window.POST = '.$json.';</script>'
+                        .'<script src="'.$modelos.'modelos.js"></script></body></html>');
+                    $pool->as($camada)->timeout(90)
+                        ->env(['HOME' => $sessao, 'XDG_CONFIG_HOME' => $sessao, 'XDG_CACHE_HOME' => $sessao])
+                        ->command($this->comando($browser, "{$sessao}/reel-{$camada}.html", "{$sessao}/reel-{$camada}.png", $w, $h,
+                            "{$sessao}/perfil-reel-{$camada}", $camada !== 'fundo'));
+                }
+            })->start()->wait();
+            foreach ($camadas as $camada) {
+                if (! is_file("{$sessao}/reel-{$camada}.png")) {
+                    $r = $resultados[$camada];
+                    throw new RuntimeException("O browser não gerou a camada \"{$camada}\" do Reel. ".trim(mb_substr($r->output()."\n".$r->errorOutput(), 0, 400)));
+                }
+            }
+
+            $s = self::REEL_SEGUNDOS;
+            $fps = 30;
+            $quadros = $s * $fps;
+            // Fundo: uma imagem só, ampliada para o dobro (o zoom fica suave) e com zoom de 1 a 1,08 ao longo do vídeo.
+            $filtro = "[0:v]scale=2160:3840,zoompan=z='1+0.08*on/{$quadros}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)'"
+                .":d={$quadros}:s={$w}x{$h}:fps={$fps},setsar=1[v0]";
+            $anterior = 'v0';
+            $i = 1;
+            foreach (self::REEL_ENTRADAS as $camada => [$inicio, $duracao, $desloca]) {
+                $filtro .= ";[{$i}:v]format=rgba,fade=in:st={$inicio}:d={$duracao}:alpha=1[c{$i}]"
+                    .";[{$anterior}][c{$i}]overlay=x=0:y='{$desloca}*min(1,max(0,1-(t-{$inicio})/{$duracao}))':eval=frame[v{$i}]";
+                $anterior = "v{$i}";
+                $i++;
+            }
+            $filtro .= ";[{$anterior}]format=yuv420p[saida]";
+
+            $video = "{$sessao}/reel.mp4";
+            $comando = [$ffmpeg, '-y', '-hide_banner', '-loglevel', 'error', '-i', "{$sessao}/reel-fundo.png"];
+            foreach (array_keys(self::REEL_ENTRADAS) as $camada) {
+                array_push($comando, '-loop', '1', '-framerate', (string) $fps, '-t', (string) $s, '-i', "{$sessao}/reel-{$camada}.png");
+            }
+            array_push($comando,
+                '-f', 'lavfi', '-t', (string) $s, '-i', 'anullsrc=channel_layout=stereo:sample_rate=44100',
+                '-filter_complex', $filtro, '-map', '[saida]', '-map', (count(self::REEL_ENTRADAS) + 1).':a',
+                '-c:v', 'libx264', '-preset', 'medium', '-crf', '20', '-r', (string) $fps, '-pix_fmt', 'yuv420p',
+                '-c:a', 'aac', '-b:a', '128k', '-t', (string) $s, '-movflags', '+faststart', $video);
+            $r = Process::timeout(240)->run($comando);
+            if (! $r->successful() || ! is_file($video) || filesize($video) < 10000) {
+                throw new RuntimeException('O ffmpeg não fez o vídeo. '.trim(mb_substr($r->errorOutput(), 0, 400)));
+            }
+
+            // Nome com parte aleatória, como as imagens; os Reels antigos deste post saem.
+            $nome = 'reel-'.now()->format('YmdHis').'-'.strtolower(Str::random(8)).'.mp4';
+            foreach (File::glob("{$pasta}/reel-*.mp4") as $antigo) {
+                File::delete($antigo);
+            }
+            File::copy($video, "{$pasta}/{$nome}");
+        } finally {
+            File::deleteDirectory($sessao);
+        }
+
+        return "imagens-posts/design/{$post->id}/{$nome}";
+    }
+
+    /** O ffmpeg (no servidor, /usr/bin/ffmpeg; outro em RENDER_FFMPEG). */
+    private function ffmpeg(): string
+    {
+        $configurado = config('services.render.ffmpeg');
+        foreach (array_filter([$configurado, '/usr/bin/ffmpeg', '/usr/local/bin/ffmpeg']) as $c) {
+            if (is_file($c)) {
+                return $c;
+            }
+        }
+        $r = Process::run(PHP_OS_FAMILY === 'Windows' ? ['where', 'ffmpeg'] : ['which', 'ffmpeg']);
+        $achado = trim(strtok($r->output(), "\r\n") ?: '');
+        if ($r->successful() && $achado !== '') {
+            return $achado;
+        }
+
+        throw new RuntimeException('Falta o ffmpeg neste servidor (é o programa que faz o vídeo dos Reels).');
     }
 
     /** Muda quando o desenho da capa do email muda: as capas antigas são refeitas. */
@@ -322,7 +447,7 @@ class PostRenderer
         return $sessao;
     }
 
-    private function comando(string $browser, string $html, string $png, int $largura, int $altura, string $perfil): array
+    private function comando(string $browser, string $html, string $png, int $largura, int $altura, string $perfil, bool $transparente = false): array
     {
         // No servidor o browser corre com um utilizador próprio, sem acesso às chaves da aplicação
         // (se um dia houver uma falha do Chrome numa imagem, quem a explorar não chega ao .env).
@@ -338,6 +463,9 @@ class PostRenderer
             '--enable-logging=stderr', '--v=0',
             '--screenshot='.$png,
         );
+        if ($transparente) {
+            $comando[] = '--default-background-color=00000000'; // camadas do Reel
+        }
         if (! $utilizador) {
             // perfil só deste browser (o Edge do Windows precisa; com outro utilizador o Chrome usa um temporário)
             $comando[] = '--user-data-dir='.$perfil;

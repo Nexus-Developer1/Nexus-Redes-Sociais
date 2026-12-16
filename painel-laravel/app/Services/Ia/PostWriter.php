@@ -243,6 +243,7 @@ class PostWriter
 
         // Vertente das redes sociais: sempre Instagram, Facebook e LinkedIn (a IA não tira nenhuma; os Stories juntam-se depois).
         $redes = array_values(array_intersect(Post::NETWORKS, array_merge(Post::REDES_SEMPRE, (array) ($d['redes'] ?? []))));
+        $redes = array_values(array_diff($redes, ['Reels'])); // os Reels escolhe-os quem pede (16 dez), nunca a IA
 
         $quando = null;
         if (! empty($d['publicar_em'])) {
