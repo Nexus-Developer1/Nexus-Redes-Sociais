@@ -54,7 +54,9 @@ class EditorTest extends TestCase
 
     public function test_cria_post_a_partir_de_um_modelo(): void
     {
-        $this->actingAs($this->user)->get('/posts/novo')->assertOk()->assertSee('Tipo de post');
+        $this->actingAs($this->user)->get('/posts/novo')->assertOk()->assertSee('Tipo de post')
+            ->assertSeeInOrder(['Conteúdo', 'Dica', 'Produtos', 'Produto em destaque', 'Avisos e eventos', 'Evento'])
+            ->assertSee('img/tipos/dica.jpg');
 
         $r = $this->actingAs($this->user)->post('/posts', ['modelo' => 'aviso', 'title' => 'Fecho de Natal']);
 
