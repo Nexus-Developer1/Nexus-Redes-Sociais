@@ -203,7 +203,6 @@
                             </ul>
                         </section>
                     @endif
-                    <p class="resumo-ia-nota">Resumo feito pela IA a partir dos títulos e descrições das notícias: confirme na fonte antes de usar um número ou um dado.</p>
                 </aside>
             </div>
         @endif
