@@ -79,7 +79,7 @@
         @endif
     </div>
 
-    <aside class="resumo-lado">
+    <aside class="resumo-lado lista-lado">
         <form method="GET" action="{{ route('noticias') }}" class="lado-caixa lista-procura" role="search">
             <input type="hidden" name="ver" value="{{ $ver }}">
             @if ($fonte)<input type="hidden" name="fonte" value="{{ $fonte }}">@endif

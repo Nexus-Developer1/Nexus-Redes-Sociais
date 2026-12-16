@@ -753,6 +753,9 @@ body.ecra-editor .area { flex: 1; }
 .resumo-grelha { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 24px; align-items: start; }
 .resumo-principal { min-width: 0; display: flex; flex-direction: column; gap: 20px; }
 .resumo-lado { position: sticky; top: 16px; display: flex; flex-direction: column; gap: 16px; }
+/* Nas listas de notícias (16 dez): a coluna da direita começa à altura da primeira notícia, não do dia por cima dela */
+.lista-lado { margin-top: 36px; }
+@media (max-width: 1100px) { .lista-lado { margin-top: 0; } }
 @media (max-width: 1100px) { .resumo-grelha { grid-template-columns: 1fr; } .resumo-lado { position: static; } }
 .resumo-cabeca { display: flex; flex-direction: column; gap: 8px; padding: 22px 24px; border-radius: var(--raio-g); background: var(--superficie);
   border: 1px solid var(--borda); box-shadow: var(--sombra-cartao); }
