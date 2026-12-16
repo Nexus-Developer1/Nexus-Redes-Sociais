@@ -3,18 +3,9 @@
 @section('title', 'Posts · '.$sections[$ver]['title'])
 
 @section('body')
-@php
-    $diasAntesIa = app(\App\Services\Ia\ClienteIa::class)->configurado() ? (int) config('ia.ideias_dias_antes') : 0;
-    $subtitulos = [
-        'fila' => 'Nada é publicado sem a sua aprovação.',
-        'agendados' => 'Aprovados: saem sozinhos à hora marcada.',
-        'historico' => 'Os posts que já saíram nas redes sociais e os que foram rejeitados.',
-        'ideias' => 'Temas do calendário e posts pedidos à IA'.($diasAntesIa > 0 ? ': a IA faz cada post '.$diasAntesIa.' dias antes da data' : '').'.',
-    ];
-@endphp
-
 <div class="pagina">
-    <x-cabecalho titulo="Posts" :sub="$subtitulos[$ver] ?? null">
+    {{-- As frases por baixo do título (ex.: "Nada é publicado sem a sua aprovação.") saíram a pedido (16 dez) --}}
+    <x-cabecalho titulo="Posts">
         {{-- "Para aprovar": seletor "Ordenar" como na Nexus Infra (ao lado do "Pedir um post à IA"; muda ao escolher) --}}
         @if ($ver === 'fila' && $posts->count() > 1)
             <form method="GET" action="{{ route('painel') }}" class="ordenar">
