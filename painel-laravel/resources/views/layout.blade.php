@@ -240,7 +240,15 @@ document.querySelectorAll('[data-carrossel]').forEach(function (c) {
     var url = ESTADO + '?posts=' + ids(['post', 'tema']) + '&pedidos=' + ids(['pedido']);
     var inicio = Date.now();
 
-    function abrePronto(id) { window.location.href = FILA + '?pronto=' + id + '#post-' + id; }
+    // Se a página já é essa (ex.: veio de um "Post pronto" e pediu uma alteração), mudar só o #post-… não a recarrega.
+    function abrePronto(id) {
+        var alvo = new URL(FILA + '?pronto=' + id, location.href);
+        if (alvo.pathname + alvo.search === location.pathname + location.search) {
+            history.replaceState(null, '', alvo.pathname + alvo.search + '#post-' + id);
+            return location.reload();
+        }
+        window.location.href = alvo.href + '#post-' + id;
+    }
 
     function verifica() {
         if (Date.now() - inicio > 15 * 60 * 1000) { // desiste ao fim de 15 minutos, mas diz porquê
@@ -259,6 +267,9 @@ document.querySelectorAll('[data-carrossel]').forEach(function (c) {
                     if (m.dataset.espera === 'post') {
                         s = j.posts[id];
                         if (s && s.estado === 'pending') return abrePronto(id);       // pronto para aprovar
+                        // "Pedir alteração": enquanto faz a imagem a IA põe o post "Em criação". Não se recarrega aqui:
+                        // em "Para aprovar" o cartão desaparecia e a página deixava de esperar pelo fim.
+                        if (s && m.dataset.estado === 'revising' && s.estado === 'creating') continue;
                         if (!s || s.estado !== m.dataset.estado) return location.reload(); // falhou ou mudou
                     } else if (m.dataset.espera === 'tema') {
                         s = j.posts[id];
