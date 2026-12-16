@@ -172,7 +172,7 @@ class NoticiasIaTest extends TestCase
 
         $user = User::factory()->create();
         $this->actingAs($user)->get(route('noticias', ['ver' => 'ciber-resumo']))->assertOk()
-            ->assertSeeInOrder(['por ordem de perigo', 'Perigo crítico', 'VPN atacada', 'O que fazer:', 'Atualizar a VPN hoje.', 'Perigo médio', 'Perigo baixo', 'Phishing em alta']);
+            ->assertSeeInOrder(['por ordem de perigo', 'Perigo crítico', 'VPN atacada', 'O que fazer', 'Atualizar a VPN hoje.', 'Perigo médio', 'Perigo baixo', 'Phishing em alta']);
         $this->actingAs($user)->get(route('noticias', ['ver' => 'ciber-anteriores']))->assertOk()->assertSee('Semana agitada')->assertSee('Todos os resumos');
         // do resumo vai-se às notícias que lá entraram, e do nível de uma notícia volta-se ao resumo
         $this->actingAs($user)->get(route('noticias', ['ver' => 'ciber-resumo']))->assertSee('Ver as notícias do resumo')

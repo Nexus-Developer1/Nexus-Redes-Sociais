@@ -1106,3 +1106,16 @@ a.nivel:hover { text-decoration: underline; filter: brightness(.96); }
 .resumos-todos-topo { margin: 0; display: flex; align-items: center; gap: 12px; font-size: .9375rem; }
 .resumos-todos-topo a { font-size: .8125rem; font-weight: 600; color: var(--verde-600); text-decoration: none; }
 .resumos-todos-topo a:hover { text-decoration: underline; }
+/* Página do Resumo (16 dez): topo numa linha (data ⌄ · contagem · "Ver as notícias do resumo"), níveis no cartão do topo,
+   nível e título de cada destaque na mesma linha e "O que fazer" numa caixa verde. */
+.resumo-cabeca { gap: 10px; }
+.resumo-cabeca-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; font-size: .8125rem; color: var(--texto-medio); }
+.resumo-cabeca .resumo-intro { margin: 0; max-width: 95ch; line-height: 1.6; color: var(--texto-medio); }
+.resumo-niveis { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; padding-top: 12px; margin-top: 4px; border-top: 1px solid var(--borda); }
+.resumo-niveis > span:first-child { margin-right: 4px; font-size: .8125rem; font-weight: 600; color: var(--texto-forte); }
+.destaque-topo { flex-direction: row; align-items: center; flex-wrap: wrap; gap: 6px 10px; }
+.destaque-corpo > .destaque-acao { display: flex; align-items: flex-start; gap: 10px; padding: 10px 14px; border-radius: var(--raio);
+  background: var(--verde-50); border: 1px solid var(--verde-200); color: var(--verde-600); max-width: 95ch; }
+.destaque-acao svg { flex: none; margin-top: 3px; }
+.destaque-acao p { margin: 0; line-height: 1.55; color: var(--texto-forte); font-size: .9375rem; }
+.destaque-acao b { display: block; font-size: .75rem; text-transform: uppercase; letter-spacing: .05em; color: var(--verde-600); margin-bottom: 1px; }

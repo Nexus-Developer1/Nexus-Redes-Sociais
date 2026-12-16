@@ -127,7 +127,7 @@
             <div class="resumo-grelha">
                 <div class="resumo-principal">
                     <header class="resumo-cabeca">
-                        <p class="resumo-cabeca-meta">
+                        <div class="resumo-cabeca-meta">
                             {{-- A data abre o menu dos resumos desta vertente (os 8 mais recentes e "Ver todos") --}}
                             <details class="resumo-escolher" data-fecha-fora>
                                 <summary class="resumo-periodo" title="Escolher outro resumo">{{ $dia($resumo->inicio) }} a {{ $dia($resumo->fim) }}
@@ -146,14 +146,20 @@
                                     <a class="resumo-escolher-todos" href="{{ route('noticias', ['ver' => $abas['anteriores']]) }}">Ver todos os resumos anteriores ({{ $resumos->count() }}) ›</a>
                                 </div>
                             </details>
-                            {{ $quantas($resumo->n_noticias) }} · {{ $fontesDoResumo }} {{ $fontesDoResumo === 1 ? 'fonte' : 'fontes' }}
+                            <span class="resumo-contagem">{{ $quantas($resumo->n_noticias) }} · {{ $fontesDoResumo }} {{ $fontesDoResumo === 1 ? 'fonte' : 'fontes' }}</span>
                             {{-- do último resumo: as notícias que entraram nos destaques, na lista (com o filtro "Em destaque") --}}
                             @if ($niveis && $resumo->id === $resumos->first()?->id)
                                 <a class="resumo-ver-noticias" href="{{ route('noticias', ['ver' => $abas['lista'], 'destaque' => 1]) }}">Ver as notícias do resumo ›</a>
                             @endif
-                        </p>
+                        </div>
                         <h2>{{ $tituloResumo($resumo) }}</h2>
-                        @if (! empty($c['introducao']))<p>{{ $c['introducao'] }}</p>@endif
+                        @if (! empty($c['introducao']))<p class="resumo-intro">{{ $c['introducao'] }}</p>@endif
+                        @if ($porNivel->isNotEmpty())
+                            <div class="resumo-niveis">
+                                <span>{{ count($destaques) }} {{ count($destaques) === 1 ? 'destaque' : 'destaques' }}</span>
+                                @foreach ($porNivel as $nivel => $n)<span class="nivel nivel--{{ $nivel }}">{{ $n }} {{ $nomeNivel[$nivel] }}</span>@endforeach
+                            </div>
+                        @endif
                     </header>
 
                     <section class="resumo-seccao">
@@ -161,11 +167,6 @@
                             <h3 class="resumo-titulo">Destaques <span>{{ count($destaques) }}</span>
                                 @if ($porNivel->isNotEmpty())<small>por ordem de {{ $ciber ? 'perigo' : 'prioridade' }}</small>@endif
                             </h3>
-                            @if ($porNivel->isNotEmpty())
-                                <p class="niveis-contagem">
-                                    @foreach ($porNivel as $nivel => $n)<span class="nivel nivel--{{ $nivel }}">{{ $n }} {{ $nomeNivel[$nivel] }}</span>@endforeach
-                                </p>
-                            @endif
                         </div>
                         <ol class="destaques">
                             @foreach ($destaques as $i => $d)
@@ -181,7 +182,12 @@
                                             <h4>{{ $d['titulo'] }}</h4>
                                         </div>
                                         <p>{{ $d['resumo'] }}</p>
-                                        @if (! empty($d['acao']))<p class="destaque-acao"><b>O que fazer:</b> {{ $d['acao'] }}</p>@endif
+                                        @if (! empty($d['acao']))
+                                            <div class="destaque-acao">
+                                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>
+                                                <p><b>O que fazer</b> {{ $d['acao'] }}</p>
+                                            </div>
+                                        @endif
                                         @if ($deste->isNotEmpty())
                                             <details class="destaque-fontes">
                                                 <summary>
