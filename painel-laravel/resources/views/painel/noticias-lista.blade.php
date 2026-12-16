@@ -74,15 +74,6 @@
     </div>
 
     <aside class="resumo-lado lista-lado">
-        <form method="GET" action="{{ route('noticias') }}" class="lado-caixa lista-procura" role="search">
-            <input type="hidden" name="ver" value="{{ $ver }}">
-            @if ($fonte)<input type="hidden" name="fonte" value="{{ $fonte }}">@endif
-            @if ($soDestaques)<input type="hidden" name="destaque" value="1">@endif
-            @if ($interesse)<input type="hidden" name="interesse" value="{{ $interesse }}">@endif
-            <input type="search" name="q" aria-label="Procurar nas notícias" value="{{ $procura }}" placeholder="Procurar nas notícias" title="{{ ['parceiros' => 'Ex.: servidor, GPU, UPS', 'ciber' => 'Ex.: ransomware, phishing, Windows'][$ver] ?? 'Ex.: GPU, agentes, segurança' }}">
-            <button type="submit" class="btn">Procurar</button>
-        </form>
-
         {{-- "Vertentes" fica sempre (16 dez): no Geral e em cada vertente, com a escolhida marcada. Numa vertente, as fontes/marcas
              dela aparecem numa caixa igual por baixo. A procura e o interesse ficam ao mudar de vertente. --}}
         <nav class="lado-caixa" aria-label="Filtrar pela vertente">
