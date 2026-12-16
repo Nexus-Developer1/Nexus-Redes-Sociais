@@ -86,12 +86,15 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
             Geral <span class="vertente-n">{{ $fontes['todas']->sum() }}</span>
         </a>
+        {{-- no Geral não aparecem (a pedido, 16 dez): escolhe-se a vertente em "Vertentes", à direita --}}
+        @unless ($geral)
         @foreach ($vertentesGeral as $v => [$nome])
             <a class="vertente" href="{{ $ligacao($v, $aba) }}" title="{{ $fontes[$abasDe[$v]['lista']]->count() }} {{ $v === 'parceiros' ? 'marcas' : 'fontes' }}" @if ($vertente === $v) aria-current="page" @endif>
                 {!! $icone($v) !!}
                 {{ $nome }} <span class="vertente-n">{{ $fontes[$abasDe[$v]['lista']]->sum() }}</span>
             </a>
         @endforeach
+        @endunless
     </nav>
 
     {{-- Separadores da vertente: o resumo fica sozinho; as notícias e os resumos anteriores à parte. O Geral não tem: são só as notícias --}}

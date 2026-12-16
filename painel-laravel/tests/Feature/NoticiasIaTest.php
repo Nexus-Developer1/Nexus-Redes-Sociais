@@ -200,7 +200,8 @@ class NoticiasIaTest extends TestCase
             ->assertSee('Modelo novo de IA')->assertSee('Ransomware ataca hospitais')
             ->assertSee('<span class="geral-etiqueta">Cibersegurança</span>', false)->assertSee('Vertentes')
             ->assertSee('Post de cibersegurança para empresas', false)          // o pedido do post segue a vertente da notícia
-            ->assertSee(route('noticias', ['ver' => 'ciber']), false);           // Cibersegurança mantém o separador Notícias
+            ->assertSee(route('noticias', ['ver' => 'ciber']), false)            // à direita, Cibersegurança abre as notícias dela
+            ->assertDontSee('<a class="vertente" href', false);     // e a barra de cima só tem o Geral
         // a procura e o interesse ficam ao escolher a vertente
         $this->actingAs($user)->get(route('noticias', ['ver' => 'todas', 'q' => 'Ransomware']))->assertOk()
             ->assertSee('Ransomware ataca hospitais')->assertDontSee('Modelo novo de IA')
