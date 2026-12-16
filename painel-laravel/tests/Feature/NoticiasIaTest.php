@@ -101,7 +101,7 @@ class NoticiasIaTest extends TestCase
 
         $user = User::factory()->create();
         // a vertente da IA não mostra os parceiros; a dos parceiros tem o seu resumo e a sua lista
-        $this->actingAs($user)->get(route('noticias', ['ver' => 'resumo']))->assertOk()->assertDontSee('<a class="vertente" href', false)
+        $this->actingAs($user)->get(route('noticias', ['ver' => 'resumo']))->assertOk()->assertDontSee('class="vertentes"', false)
             ->assertSee('Resumos anteriores')->assertDontSee('AMD anuncia EPYC');
         $this->actingAs($user)->get(route('noticias', ['ver' => 'parceiros-resumo']))->assertOk()->assertSee('Modelo novo')
             ->assertSee('notícias dos parceiros tecnológicos', false);
@@ -201,7 +201,7 @@ class NoticiasIaTest extends TestCase
             ->assertSee('<span class="geral-etiqueta">Cibersegurança</span>', false)->assertSee('Vertentes')
             ->assertSee('Post de cibersegurança para empresas', false)          // o pedido do post segue a vertente da notícia
             ->assertSee(route('noticias', ['ver' => 'ciber']), false)            // à direita, Cibersegurança abre as notícias dela
-            ->assertDontSee('<a class="vertente" href', false);     // e a barra de cima só tem o Geral
+            ->assertDontSee('class="vertentes"', false);         // já não há barra de botões em cima
         // a procura e o interesse ficam ao escolher a vertente
         $this->actingAs($user)->get(route('noticias', ['ver' => 'todas', 'q' => 'Ransomware']))->assertOk()
             ->assertSee('Ransomware ataca hospitais')->assertDontSee('Modelo novo de IA')

@@ -54,8 +54,6 @@
     $prefixoPost = $prefixoDe[$vertente] ?? '';
     $nomeNivelDe = fn ($v) => $v === 'ciber' ? ['critico' => 'crítico', 'alto' => 'alto', 'medio' => 'médio', 'baixo' => 'baixo']
         : ['critico' => 'alta', 'alto' => 'alta', 'medio' => 'média', 'baixo' => 'baixa'];
-    // Ligação a um separador de uma vertente (o Geral é a página sem ?ver=)
-    $ligacao = fn ($v, $a) => $v === 'geral' ? route('noticias') : route('noticias', ['ver' => $abasDe[$v][$a]]);
     $icone = fn ($v) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'.$vertentesGeral[$v][1].'</svg>';
     $maisIcone = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
 @endphp
@@ -78,15 +76,6 @@
             O agente está a recolher as notícias e a fazer o resumo. A página atualiza-se sozinha.
         </p>
     @endif
-
-    {{-- Barra: só o Geral (todas as notícias das três, abre por defeito). Os botões das três vertentes saíram a pedido (16 dez):
-         escolhe-se a vertente na caixa "Vertentes", à direita das notícias --}}
-    <nav class="vertentes" aria-label="Vertentes">
-        <a class="vertente vertente--geral" href="{{ $ligacao('geral', $aba) }}" @if ($geral) aria-current="page" @endif>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
-            Geral <span class="vertente-n">{{ $fontes['todas']->sum() }}</span>
-        </a>
-    </nav>
 
     {{-- Separadores da vertente: o resumo fica sozinho; as notícias e os resumos anteriores à parte. O Geral não tem: são só as notícias --}}
     @unless ($geral)

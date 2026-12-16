@@ -940,15 +940,6 @@ a.btn-post--feito:hover { background: var(--verde-50); border-color: var(--verde
 .noticia-parceiro .noticia-texto a:hover b { color: var(--verde-600); text-decoration: underline; }
 .noticia-parceiro:hover .noticia-texto b { color: var(--texto-forte); }
 .noticia-parceiro form { flex: none; margin: 0; }
-/* As três vertentes: uma barra de botões no topo (a escolhida a verde), com o número de notícias */
-.vertentes { display: flex; flex-wrap: wrap; gap: 8px; }
-.vertente { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px 8px 12px; border-radius: 999px; border: 1px solid var(--borda);
-  background: var(--superficie); color: var(--texto-medio); font-weight: 600; text-decoration: none; transition: border-color .15s, color .15s; }
-.vertente svg { flex: none; width: 20px; height: 20px; }
-.vertente:hover { border-color: var(--verde-200); color: var(--texto-forte); }
-.vertente[aria-current] { background: var(--verde-600); border-color: var(--verde-600); color: #fff; }
-.vertente-n { padding: 1px 8px; border-radius: 999px; background: var(--fundo); font-size: .75rem; color: var(--texto-medio); }
-.vertente[aria-current] .vertente-n { background: rgba(255,255,255,.2); color: #fff; }
 
 /* ---------- Utilizadores (14 dez): cabeçalho comum, lista com o papel de cada pessoa e "⋯"; "Adicionar pessoa" numa janela ---------- */
 .user-linha { flex-wrap: nowrap; }
@@ -1015,8 +1006,7 @@ a.btn-post--feito:hover { background: var(--verde-50); border-color: var(--verde
 .aviso-canto-fechar:hover { background: var(--fundo); color: var(--texto-forte); }
 @keyframes aviso-entra { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
 
-/* Notícias (15 dez): o botão "Geral" (todas as notícias) e a etiqueta da vertente em cada notícia do Geral. */
-.vertente--geral[aria-current] { box-shadow: 0 4px 14px rgba(22,163,74,.25); }
+/* Notícias (15 dez): a etiqueta da vertente em cada notícia do Geral. */
 .geral-etiqueta { display: inline-flex; align-items: center; gap: 5px; padding: 2px 9px; border-radius: 999px; background: var(--fundo);
   border: 1px solid var(--borda); color: var(--texto-medio); font-size: .75rem; font-weight: 600; text-decoration: none; }
 .geral-etiqueta:hover { border-color: var(--verde-300); color: var(--verde-600); }
