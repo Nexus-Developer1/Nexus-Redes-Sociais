@@ -85,12 +85,20 @@
     </nav>
 
     <div class="lateral__pessoa">
-        {{-- Com o portal ligado, a conta é a do portal (16 dez): o nome leva ao portal --}}
-        <a class="lateral__avatar" href="{{ config('portal.ligado') ? config('portal.url') : route('conta') }}" title="{{ config('portal.ligado') ? 'Ir ao portal' : 'A minha conta' }}">{{ $iniciais }}</a>
-        <a class="lateral__quem" href="{{ config('portal.ligado') ? config('portal.url') : route('conta') }}" title="{{ config('portal.ligado') ? 'Ir ao portal' : 'A minha conta' }}">
-            <span class="lateral__nome">{{ $pessoa->name }}</span>
-            <span class="lateral__papel">{{ $pessoa->email }}</span>
-        </a>
+        {{-- Com o portal ligado, a conta é a do portal: o nome e as iniciais só mostram quem é, sem ligação (16 dez) --}}
+        @if (config('portal.ligado'))
+            <span class="lateral__avatar">{{ $iniciais }}</span>
+            <span class="lateral__quem">
+                <span class="lateral__nome">{{ $pessoa->name }}</span>
+                <span class="lateral__papel">{{ $pessoa->email }}</span>
+            </span>
+        @else
+            <a class="lateral__avatar" href="{{ route('conta') }}" title="A minha conta">{{ $iniciais }}</a>
+            <a class="lateral__quem" href="{{ route('conta') }}" title="A minha conta">
+                <span class="lateral__nome">{{ $pessoa->name }}</span>
+                <span class="lateral__papel">{{ $pessoa->email }}</span>
+            </a>
+        @endif
         {{-- Com o portal ligado, sair é sair da suite (a sessão é a mesma) --}}
         <form method="POST" action="{{ config('portal.ligado') ? config('portal.url').'/sair' : route('logout') }}">
             @csrf
