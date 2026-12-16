@@ -934,7 +934,9 @@ a.btn-post--feito:hover { background: var(--verde-50); border-color: var(--verde
 /* logótipo oficial da marca (largo) no cartão da notícia, numa caixa branca */
 .noticia-marca { flex: none; width: 92px; height: 46px; padding: 6px 8px; box-sizing: border-box; object-fit: contain; background: #fff;
   border: 1px solid var(--borda); border-radius: 10px; }
-.noticia-parceiro { align-items: center; }
+/* Cada notícia alinhada pelo topo (16 dez, "continua torto"): logótipo, título e botões na mesma linha, em todas as notícias */
+.noticia-parceiro { align-items: flex-start; }
+.noticia-parceiro .noticia-acoes { margin-top: -5px; }
 .noticia-parceiro .noticia-texto { flex: 1; }
 .noticia-parceiro .noticia-texto a { text-decoration: none; }
 .noticia-parceiro .noticia-texto a:hover b { color: var(--verde-600); text-decoration: underline; }
