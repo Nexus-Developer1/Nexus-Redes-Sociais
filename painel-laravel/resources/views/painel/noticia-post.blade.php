@@ -6,7 +6,8 @@
      português quando a IA já o traduziu (o original fica ao passar o rato). Se já houver um post pedido desta notícia
      ($pedidos, do controlador), em vez de "Post" aparece "Post pedido" ou "Ver o post": não se pede duas vezes.
      "Tenho interesse" / "Não tenho interesse" (15 dez): uma marca da equipa (a última escolha vale; carregar outra vez tira-a).
-     As marcadas sem interesse ficam esbatidas. No Geral, $vertenteDe (opcional: o nome da vertente) mostra de onde é. --}}
+     As marcadas sem interesse ficam esbatidas. No Geral, $vertenteDe (opcional: [nome, ligação]) mostra de onde é e leva às notícias dessa vertente; o nível
+     leva ao resumo da vertente ($resumoDe). --}}
 @php
     $jaPedido = $pedidos[$n->id] ?? null;
     $marca = $n->interesse === null ? null : ($n->interesse ? 'sim' : 'nao');
@@ -23,9 +24,13 @@
     <span class="noticia-texto">
         <a href="{{ $n->link }}" target="_blank" rel="noopener noreferrer" @if ($n->titulo_pt) title="Original: {{ $n->titulo }}" @endif><b>{{ $n->tituloLegivel() }}</b></a>
         <span class="noticia-meta">
-            @if (! empty($vertenteDe))<span class="geral-etiqueta">{{ $vertenteDe }}</span>@endif
+            @if (! empty($vertenteDe))<a class="geral-etiqueta" href="{{ $vertenteDe[1] }}" title="Ver as notícias de {{ $vertenteDe[0] }}">{{ $vertenteDe[0] }}</a>@endif
             @isset($nivel)
-                <span class="nivel nivel--{{ $nivel ?: 'resumo' }}">{{ \App\Models\ResumoIa::etiquetaNivel($nivel, $n->vertente) ?? 'No resumo' }}</span>
+                @if (! empty($resumoDe))
+                    <a class="nivel nivel--{{ $nivel ?: 'resumo' }}" href="{{ $resumoDe }}" title="Ver no resumo">{{ \App\Models\ResumoIa::etiquetaNivel($nivel, $n->vertente) ?? 'No resumo' }}</a>
+                @else
+                    <span class="nivel nivel--{{ $nivel ?: 'resumo' }}">{{ \App\Models\ResumoIa::etiquetaNivel($nivel, $n->vertente) ?? 'No resumo' }}</span>
+                @endif
             @endisset
             <small>{{ $n->fonte }}{{ $n->publicada_em ? ' · '.$n->publicada_em->format('H:i') : '' }}</small>
         </span>

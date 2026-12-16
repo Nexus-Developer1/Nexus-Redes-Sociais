@@ -1065,3 +1065,8 @@ a.btn-post--feito:hover { background: var(--verde-50); border-color: var(--verde
   .pagina-calendario .cal-dia { min-height: 0; overflow: hidden; }
   .pagina-calendario .cal-dia > .cal-post { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 3px 7px; }
 }
+/* Ligações entre as páginas das Notícias (16 dez): o nível de uma notícia leva ao resumo; a etiqueta da vertente às notícias dela */
+a.nivel { text-decoration: none; }
+a.nivel:hover { text-decoration: underline; filter: brightness(.96); }
+.resumo-ver-noticias { margin-left: auto; font-weight: 600; color: var(--verde-600); text-decoration: none; white-space: nowrap; }
+.resumo-ver-noticias:hover { text-decoration: underline; }

@@ -88,9 +88,14 @@
 
     @if ($aba === 'resumo')
         @if (! $resumo)
-            <div class="vazio">
-                <h2>Ainda não há nenhum resumo</h2>
-                <p>O primeiro sai na próxima segunda ou quinta-feira às 08:00. Para não esperar, carregue em “Recolher agora”.</p>
+            <div class="resumo-grelha">
+                <div class="resumo-principal">
+                    <div class="vazio">
+                        <h2>Ainda não há nenhum resumo</h2>
+                        <p>O primeiro sai na próxima segunda ou quinta-feira às 08:00. Para não esperar, carregue em “Recolher agora”.</p>
+                    </div>
+                </div>
+                <aside class="resumo-lado">@include('painel.noticias-vertentes')</aside>
             </div>
         @else
             @php
@@ -114,6 +119,10 @@
                         <p class="resumo-cabeca-meta">
                             <span class="resumo-periodo">{{ $dia($resumo->inicio) }} a {{ $dia($resumo->fim) }}</span>
                             {{ $quantas($resumo->n_noticias) }} · {{ $fontesDoResumo }} {{ $fontesDoResumo === 1 ? 'fonte' : 'fontes' }}
+                            {{-- do último resumo: as notícias que entraram nos destaques, na lista (com o filtro "Em destaque") --}}
+                            @if ($niveis && $resumo->id === $resumos->first()?->id)
+                                <a class="resumo-ver-noticias" href="{{ route('noticias', ['ver' => $abas['lista'], 'destaque' => 1]) }}">Ver as notícias do resumo ›</a>
+                            @endif
                         </p>
                         <h2>{{ $tituloResumo($resumo) }}</h2>
                         @if (! empty($c['introducao']))<p>{{ $c['introducao'] }}</p>@endif
@@ -176,6 +185,7 @@
                 </div>
 
                 <aside class="resumo-lado">
+                    @include('painel.noticias-vertentes')
                     @if (! empty($c['para_a_nexus']))
                         <section class="lado-caixa lado-caixa--nexus">
                             <h3>
@@ -213,6 +223,8 @@
     @else
         {{-- Resumos anteriores: agrupados por mês, do mais recente para o mais antigo. Em cada um: as datas num bloco, o título,
              os primeiros destaques e quantos há de cada nível (os resumos antigos não têm nível) --}}
+        <div class="resumo-grelha">
+        <div class="resumo-principal">
         @if ($resumos->isEmpty())
             <div class="vazio">
                 <h2>Ainda não há resumos</h2>
@@ -261,6 +273,9 @@
                 </section>
             @endforeach
         @endif
+        </div>
+        <aside @class(['resumo-lado', 'lista-lado' => $resumos->isNotEmpty()])>@include('painel.noticias-vertentes')</aside>
+        </div>
     @endif
 </div>
 

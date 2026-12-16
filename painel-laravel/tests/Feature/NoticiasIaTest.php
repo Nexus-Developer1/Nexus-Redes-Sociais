@@ -174,6 +174,11 @@ class NoticiasIaTest extends TestCase
         $this->actingAs($user)->get(route('noticias', ['ver' => 'ciber-resumo']))->assertOk()
             ->assertSeeInOrder(['por ordem de perigo', 'Perigo crítico', 'VPN atacada', 'O que fazer:', 'Atualizar a VPN hoje.', 'Perigo médio', 'Perigo baixo', 'Phishing em alta']);
         $this->actingAs($user)->get(route('noticias', ['ver' => 'ciber-anteriores']))->assertOk()->assertSee('Semana agitada');
+        // do resumo vai-se às notícias que lá entraram, e do nível de uma notícia volta-se ao resumo
+        $this->actingAs($user)->get(route('noticias', ['ver' => 'ciber-resumo']))->assertSee('Ver as notícias do resumo')
+            ->assertSee(route('noticias', ['ver' => 'ciber', 'destaque' => 1]));
+        $this->actingAs($user)->get(route('noticias', ['ver' => 'ciber']))
+            ->assertSee('class="nivel nivel--critico" href="'.route('noticias', ['ver' => 'ciber-resumo']).'"', false);
         // na lista, as notícias do último resumo levam o nível; "Em destaque no resumo" mostra só essas
         $this->actingAs($user)->get(route('noticias', ['ver' => 'ciber']))->assertOk()
             ->assertSeeInOrder(['Falha no VPN explorada', 'Perigo crítico', 'Relatório anual de phishing', 'Perigo baixo'])->assertSee('Em destaque no resumo');
@@ -198,7 +203,7 @@ class NoticiasIaTest extends TestCase
         // Geral › Notícias: as das três vertentes, cada uma com a etiqueta da vertente; à direita, as vertentes como filtro
         $this->actingAs($user)->get(route('noticias', ['ver' => 'todas']))->assertOk()
             ->assertSee('Modelo novo de IA')->assertSee('Ransomware ataca hospitais')
-            ->assertSee('<span class="geral-etiqueta">Cibersegurança</span>', false)->assertSee('Vertentes')
+            ->assertSee('class="geral-etiqueta" href="'.route('noticias', ['ver' => 'ciber']).'"', false)->assertSee('Vertentes')
             ->assertSee('Post de cibersegurança para empresas', false)          // o pedido do post segue a vertente da notícia
             ->assertSee(route('noticias', ['ver' => 'ciber']), false)            // à direita, Cibersegurança abre as notícias dela
             ->assertDontSee('class="vertentes"', false);         // já não há barra de botões em cima
@@ -210,6 +215,11 @@ class NoticiasIaTest extends TestCase
         $this->actingAs($user)->get(route('noticias', ['ver' => 'ciber']))->assertOk()
             ->assertSeeInOrder(['<h3>Vertentes</h3>', '<h3>Fontes</h3>'], false)   // "Vertentes" fica e as fontes abrem por baixo
             ->assertSee('href="'.route('noticias').'"', false)->assertDontSee('Modelo novo de IA');
+        // a caixa "Vertentes" está também no Resumo e nos Resumos anteriores, e mudar de vertente mantém o separador
+        $this->actingAs($user)->get(route('noticias', ['ver' => 'ciber-resumo']))->assertOk()->assertSee('<h3>Vertentes</h3>', false)
+            ->assertSee(route('noticias', ['ver' => 'parceiros-resumo']), false)->assertSee(route('noticias', ['ver' => 'resumo']), false);
+        $this->actingAs($user)->get(route('noticias', ['ver' => 'ciber-anteriores']))->assertOk()->assertSee('<h3>Vertentes</h3>', false)
+            ->assertSee(route('noticias', ['ver' => 'anteriores']), false)->assertSee('Semana agitada');
         // o Geral é o que abre por defeito: só as notícias, sem separadores nem resumo (links antigos ?ver=geral também)
         foreach ([route('noticias'), route('noticias', ['ver' => 'geral'])] as $url) {
             $this->actingAs($user)->get($url)->assertOk()->assertSee('Modelo novo de IA')->assertSee('Ransomware ataca hospitais')
