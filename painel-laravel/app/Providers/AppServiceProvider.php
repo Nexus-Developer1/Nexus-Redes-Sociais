@@ -28,6 +28,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Papéis (16 dez): só administradores e aprovadores decidem sobre os posts; o editor cria e edita.
+        \Illuminate\Support\Facades\Gate::define('aprovar', fn (\App\Models\User $user) => $user->podeAprovar());
+
         // Login: 10 tentativas por minuto por computador e, por conta, 5 por minuto e 20 por hora
         // (quem tenta adivinhar a palavra-passe de uma conta a partir de vários computadores também pára).
         RateLimiter::for('login', function (Request $request) {

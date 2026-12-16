@@ -277,7 +277,7 @@
                     <input type="hidden" name="enviar_parceiros" value="0">
                     <label class="check"><input type="checkbox" name="enviar_parceiros" value="1" @checked(old('enviar_parceiros', $post->enviar_parceiros))>
                         Email aos parceiros
-                        <small>({{ \App\Models\Parceiro::quantosAtivos() }} na <a href="{{ route('parceiros') }}">lista</a> · sai à hora da publicação, depois de aprovado · desligue só como exceção)</small></label>
+                        <small>({{ \App\Models\Parceiro::quantosAtivos() }} na @can('aprovar')<a href="{{ route('parceiros') }}">lista</a>@else lista @endcan · sai à hora da publicação, depois de aprovado · desligue só como exceção)</small></label>
                 @endif
             </section>
         </form>

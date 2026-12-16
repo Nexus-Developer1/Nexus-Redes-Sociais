@@ -35,11 +35,12 @@ Route::middleware(['auth', 'auth.session'])->group(function () {
     Route::get('/ia/estado', [PainelController::class, 'estadoIa'])->name('ia.estado');
     Route::post('/sair', [LoginController::class, 'logout'])->name('logout');
 
-    Route::post('/posts/{post}/aprovar', [PostDecisionController::class, 'approve'])->name('posts.approve');
-    Route::post('/posts/{post}/rejeitar', [PostDecisionController::class, 'reject'])->name('posts.reject');
-    Route::post('/posts/{post}/alterar', [PostDecisionController::class, 'requestChange'])->name('posts.change');
-    Route::post('/posts/{post}/desfazer', [PostDecisionController::class, 'undo'])->name('posts.undo');
-    Route::post('/posts/{post}/publicar-de-novo', [PostDecisionController::class, 'retryPublish'])->name('posts.retryPublish');
+    // Papéis (16 dez): decidir sobre os posts, eliminá-los e gerir os parceiros só para administradores e aprovadores.
+    Route::post('/posts/{post}/aprovar', [PostDecisionController::class, 'approve'])->name('posts.approve')->middleware('can:aprovar');
+    Route::post('/posts/{post}/rejeitar', [PostDecisionController::class, 'reject'])->name('posts.reject')->middleware('can:aprovar');
+    Route::post('/posts/{post}/alterar', [PostDecisionController::class, 'requestChange'])->name('posts.change')->middleware('can:aprovar');
+    Route::post('/posts/{post}/desfazer', [PostDecisionController::class, 'undo'])->name('posts.undo')->middleware('can:aprovar');
+    Route::post('/posts/{post}/publicar-de-novo', [PostDecisionController::class, 'retryPublish'])->name('posts.retryPublish')->middleware('can:aprovar');
     Route::post('/posts/{post}/trocar-ideia', [PostDecisionController::class, 'swapIdea'])->name('posts.swap')->middleware('throttle:ia');
     Route::post('/posts/{post}/descartar', [PostDecisionController::class, 'discard'])->name('posts.discard');
     Route::post('/posts/{post}/ia-fazer', [PostDecisionController::class, 'aiMake'])->name('posts.aiMake')->middleware('throttle:ia');
@@ -62,7 +63,7 @@ Route::middleware(['auth', 'auth.session'])->group(function () {
     Route::get('/utilizadores', [UtilizadoresController::class, 'index'])->name('users.index');
     Route::post('/utilizadores', [UtilizadoresController::class, 'store'])->name('users.store');
     Route::post('/utilizadores/{user}/palavra-passe', [UtilizadoresController::class, 'resetPassword'])->name('users.reset');
-    Route::post('/utilizadores/{user}/admin', [UtilizadoresController::class, 'toggleAdmin'])->name('users.admin');
+    Route::post('/utilizadores/{user}/papel', [UtilizadoresController::class, 'papel'])->name('users.papel');
     Route::post('/utilizadores/{user}/remover', [UtilizadoresController::class, 'destroy'])->name('users.destroy');
 
     // Criar e editar posts no painel (modelos + legenda + data).
@@ -73,7 +74,7 @@ Route::middleware(['auth', 'auth.session'])->group(function () {
     Route::post('/posts/{post}/modelo', [PostEditorController::class, 'useTemplate'])->name('posts.template');
     Route::post('/posts/{post}/imagens', [PostImagensController::class, 'upload'])->name('posts.upload');
     Route::post('/posts/{post}/enviar', [PostEditorController::class, 'submit'])->name('posts.submit');
-    Route::post('/posts/{post}/eliminar', [PostEditorController::class, 'destroy'])->name('posts.destroy');
+    Route::post('/posts/{post}/eliminar', [PostEditorController::class, 'destroy'])->name('posts.destroy')->middleware('can:aprovar');
     Route::post('/posts/{post}/parceiros', [PostParceirosController::class, 'partners'])->name('posts.partners');
     Route::get('/posts/{post}/email-parceiros', [PostParceirosController::class, 'partnersPreview'])->name('posts.partnersPreview');
     Route::post('/posts/{post}/parceiros/teste', [PostParceirosController::class, 'partnersTest'])->name('posts.partnersTest')->middleware('throttle:10,1');
@@ -85,11 +86,11 @@ Route::middleware(['auth', 'auth.session'])->group(function () {
     Route::post('/noticias-ia/recolher', [NoticiasIaController::class, 'recolher'])->name('noticias.recolher')->middleware('throttle:6,1');
 
     // Parceiros: quem recebe os posts por email
-    Route::get('/parceiros', [ParceirosController::class, 'index'])->name('parceiros');
-    Route::post('/parceiros', [ParceirosController::class, 'store'])->name('parceiros.store');
-    Route::post('/parceiros/importar', [ParceirosController::class, 'importar'])->name('parceiros.importar');
-    Route::post('/parceiros/{parceiro}/estado', [ParceirosController::class, 'estado'])->name('parceiros.estado');
-    Route::post('/parceiros/{parceiro}/remover', [ParceirosController::class, 'destroy'])->name('parceiros.destroy');
+    Route::get('/parceiros', [ParceirosController::class, 'index'])->name('parceiros')->middleware('can:aprovar');
+    Route::post('/parceiros', [ParceirosController::class, 'store'])->name('parceiros.store')->middleware('can:aprovar');
+    Route::post('/parceiros/importar', [ParceirosController::class, 'importar'])->name('parceiros.importar')->middleware('can:aprovar');
+    Route::post('/parceiros/{parceiro}/estado', [ParceirosController::class, 'estado'])->name('parceiros.estado')->middleware('can:aprovar');
+    Route::post('/parceiros/{parceiro}/remover', [ParceirosController::class, 'destroy'])->name('parceiros.destroy')->middleware('can:aprovar');
     Route::post('/posts/{post}/data', [PostEditorController::class, 'reschedule'])->name('posts.date');
     Route::get('/imagens/procurar', [PostImagensController::class, 'searchImages'])->name('images.search')->middleware('throttle:60,1');
     Route::post('/posts/{post}/imagens/pexels', [PostImagensController::class, 'useStockImage'])->name('posts.stock');

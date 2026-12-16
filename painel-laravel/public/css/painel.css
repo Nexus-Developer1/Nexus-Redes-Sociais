@@ -1231,3 +1231,6 @@ a.nivel:hover { text-decoration: underline; filter: brightness(.96); }
   .tipos-grupos { grid-template-rows: auto 1fr; }
   .tipos-grupo-caixa { grid-row: span 2; grid-template-rows: subgrid; }
 }
+
+/* Papéis (16 dez): o editor vê os posts para aprovar, mas não decide */
+.nota-editor { align-self: center; font-size: .875rem; color: var(--texto-medio); }

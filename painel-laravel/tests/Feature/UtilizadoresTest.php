@@ -62,7 +62,7 @@ class UtilizadoresTest extends TestCase
     public function test_fica_sempre_um_admin_e_ninguem_se_remove_a_si(): void
     {
         $admin = $this->admin();
-        $this->actingAs($admin)->post("/utilizadores/{$admin->id}/admin")->assertSessionHas('erro');
+        $this->actingAs($admin)->post("/utilizadores/{$admin->id}/papel", ['papel' => 'editor'])->assertSessionHas('erro');
         $this->actingAs($admin)->post("/utilizadores/{$admin->id}/remover")->assertSessionHas('erro');
         $this->assertTrue($admin->fresh()->is_admin);
 

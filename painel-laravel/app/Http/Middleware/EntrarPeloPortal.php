@@ -61,15 +61,17 @@ class EntrarPeloPortal
     {
         $email = mb_strtolower(trim((string) $pessoa->email));
         $nome = trim((string) $pessoa->nome) ?: $email;
+        $papel = $pessoa->papelNoPainel(); // Administrador / Aprovador / Editor, escolhido na Gestão do portal
+        $admin = $papel === 'admin';
         $local = User::where('email', $email)->first();
         if (! $local) {
             $local = new User;
-            $local->forceFill(['name' => $nome, 'email' => $email, 'password' => Str::password(40), 'is_admin' => $pessoa->ehAdmin()])->save();
+            $local->forceFill(['name' => $nome, 'email' => $email, 'password' => Str::password(40), 'is_admin' => $admin, 'papel' => $papel])->save();
 
             return $local;
         }
-        if ($local->name !== $nome || (bool) $local->is_admin !== $pessoa->ehAdmin()) {
-            $local->forceFill(['name' => $nome, 'is_admin' => $pessoa->ehAdmin()])->save();
+        if ($local->name !== $nome || (bool) $local->is_admin !== $admin || $local->papel !== $papel) {
+            $local->forceFill(['name' => $nome, 'is_admin' => $admin, 'papel' => $papel])->save();
         }
 
         return $local;

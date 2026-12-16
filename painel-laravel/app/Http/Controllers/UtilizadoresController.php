@@ -31,12 +31,13 @@ class UtilizadoresController extends Controller
         $data = $request->validate([
             'name' => ['required', 'string', 'max:100'],
             'email' => ['required', 'email', 'max:150', 'unique:users,email'],
-            'is_admin' => ['nullable', 'boolean'],
+            'papel' => ['nullable', 'in:'.implode(',', array_keys(User::PAPEIS))],
         ], ['email.unique' => 'Já existe uma conta com esse email.']);
 
         $password = $this->novaPassword();
         $user = User::create(['name' => $data['name'], 'email' => $data['email'], 'password' => $password]);
-        $user->forceFill(['is_admin' => (bool) ($data['is_admin'] ?? false)])->save();
+        $papel = $data['papel'] ?? 'aprovador';
+        $user->forceFill(['papel' => $papel, 'is_admin' => $papel === 'admin'])->save();
 
         return back()->with('password', [$user->email, $password])
             ->with('ok', "Conta criada para {$user->name}.");
@@ -55,15 +56,17 @@ class UtilizadoresController extends Controller
             ->with('ok', "Palavra-passe nova para {$user->name}.");
     }
 
-    public function toggleAdmin(Request $request, User $user): RedirectResponse
+    /** Muda o papel (Administrador / Aprovador / Editor). Só sem o portal: com ele, o papel escolhe-se na Gestão do portal. */
+    public function papel(Request $request, User $user): RedirectResponse
     {
         $this->soAdmin($request);
-        if ($user->is_admin && $this->ultimoAdmin($user)) {
+        $papel = $request->validate(['papel' => ['required', 'in:'.implode(',', array_keys(User::PAPEIS))]])['papel'];
+        if ($user->is_admin && $papel !== 'admin' && $this->ultimoAdmin($user)) {
             return back()->with('erro', 'Tem de ficar pelo menos um administrador.');
         }
-        $user->forceFill(['is_admin' => ! $user->is_admin])->save();
+        $user->forceFill(['papel' => $papel, 'is_admin' => $papel === 'admin'])->save();
 
-        return back()->with('ok', $user->is_admin ? "{$user->name} passou a administrador." : "{$user->name} deixou de ser administrador.");
+        return back()->with('ok', "{$user->name} passou a ".mb_strtolower(User::PAPEIS[$papel]).'.');
     }
 
     public function destroy(Request $request, User $user): RedirectResponse

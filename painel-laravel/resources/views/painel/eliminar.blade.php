@@ -1,4 +1,5 @@
 {{-- "Eliminar post" num menu "⋯" (cartão e editor). Publicados não aparecem; aprovados dizem porque não dá. --}}
+@can('aprovar')
 @php($motivoNaoEliminar = $post->motivoParaNaoEliminar())
 @if (! $motivoNaoEliminar)
     <form method="POST" action="{{ route('posts.destroy', $post) }}" class="mais-separado" data-sair-sem-aviso
@@ -12,3 +13,4 @@
 @elseif ($post->status !== \App\Models\Post::PUBLISHED && ! $post->publicadoAlgures())
     <p class="mais-separado mais-nota">{{ $motivoNaoEliminar }}</p>
 @endif
+@endcan

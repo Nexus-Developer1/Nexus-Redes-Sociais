@@ -84,6 +84,9 @@ class EmailDecisionController extends Controller
     private function verificar(Request $request, Post $post): array
     {
         $user = User::find($request->query('u'));
+        if ($user && ! $user->podeAprovar()) {
+            return [$user, 'A sua conta já não pode aprovar posts (o papel mudou). Fale com um administrador.'];
+        }
         if (! $user) {
             return [null, 'Este link já não é válido. Abra o painel para decidir.'];
         }

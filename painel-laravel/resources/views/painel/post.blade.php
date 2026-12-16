@@ -154,7 +154,7 @@
                     ({{ $post->publish_attempts }} de {{ \App\Models\Post::MAX_PUBLISH_ATTEMPTS }} tentativas{{ $post->publish_attempts >= \App\Models\Post::MAX_PUBLISH_ATTEMPTS ? '; parou de tentar' : '; vai tentar de novo' }})
                 @endif
                 {{ $post->publish_error }}
-                @if ($post->publish_attempts >= \App\Models\Post::MAX_PUBLISH_ATTEMPTS)
+                @if ($post->publish_attempts >= \App\Models\Post::MAX_PUBLISH_ATTEMPTS && auth()->user()->can('aprovar'))
                     <form method="POST" action="{{ route('posts.retryPublish', $post) }}" class="inline-form">
                         @csrf
                         <button type="submit" class="btn pequeno">Tentar publicar de novo</button>
@@ -187,6 +187,11 @@
                 </p>
             @endif
             <div class="acoes">
+                @cannot('aprovar')
+                    {{-- Editor (16 dez): vê o post e pode editá-lo, mas não decide --}}
+                    <span class="nota-editor">À espera de um aprovador.</span>
+                    <a class="btn" href="{{ route('posts.edit', $post) }}">Editar</a>
+                @else
                 <form method="POST" action="{{ route('posts.approve', $post) }}"
                       @if ($atrasado) data-confirm="A data marcada ({{ $post->whenLabel() }}) já passou ou está quase. O post sai logo. Aprovar na mesma?" @endif>
                     @csrf
@@ -213,6 +218,7 @@
                     @csrf
                     <button type="submit" class="btn btn-perigo">Rejeitar</button>
                 </form>
+                @endcannot
             </div>
         @elseif ($eIdeia)
             @if ($post->change_request)
@@ -275,7 +281,7 @@
                 @if ($post->isEditable() && ! $post->aRefazer())
                     <a class="btn btn-link" href="{{ route('posts.edit', $post) }}">Editar</a>
                 @endif
-                @if (! $post->aRefazer() && ! $post->publicadoAlgures())
+                @if (! $post->aRefazer() && ! $post->publicadoAlgures() && auth()->user()->can('aprovar'))
                     <form method="POST" action="{{ route('posts.undo', $post) }}"
                           data-confirm="{{ $post->status === \App\Models\Post::REVISING ? 'Cancelar o pedido de alteração e voltar a pôr o post à espera de aprovação?' : 'Pôr “'.$post->title.'” outra vez à espera de aprovação?' }}">
                         @csrf

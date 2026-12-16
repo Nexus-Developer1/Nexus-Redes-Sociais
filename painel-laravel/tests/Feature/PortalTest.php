@@ -98,6 +98,30 @@ class PortalTest extends TestCase
         $this->assertFalse($antiga->fresh()->is_admin);
     }
 
+    public function test_o_papel_vem_do_acesso_na_gestao_do_portal(): void
+    {
+        $p = $this->pessoa();
+        $acesso = fn ($papel) => DB::connection('suite')->table('acessos')->where('utilizador_id', $p->id)->update(['papel' => $papel]);
+
+        // sem papel (acessos de antes de 16 dez): aprovador, como até aqui
+        $this->withSession($this->sessaoDoPortal($p))->get(route('painel'))->assertOk();
+        $this->assertSame('aprovador', User::firstWhere('email', 'dfonseca@nxs.pt')->papel);
+
+        // "Editor" na Gestão do portal: entra, mas não decide
+        $acesso('editor');
+        $post = \App\Models\Post::create(['title' => 'Para decidir', 'caption' => 'x', 'networks' => ['Instagram'], 'status' => 'pending',
+            'scheduled_at' => now()->addDay(), 'image_path' => 'imagens-posts/teste.png']);
+        $this->withSession($this->sessaoDoPortal($p))->get(route('painel'))->assertOk()
+            ->assertSee('À espera de um aprovador')->assertDontSee(route('posts.approve', $post));
+        $this->assertSame('editor', User::firstWhere('email', 'dfonseca@nxs.pt')->papel);
+        $this->withSession($this->sessaoDoPortal($p))->post(route('posts.approve', $post))->assertForbidden();
+        $this->assertSame('pending', $post->fresh()->status);
+
+        // "Aprovador": volta a poder
+        $acesso('aprovador');
+        $this->withSession($this->sessaoDoPortal($p))->get(route('painel'))->assertSee(route('posts.approve', $post), false);
+    }
+
     public function test_primeira_vez_cria_a_conta_local(): void
     {
         $p = $this->pessoa(['nome' => 'Ana Admin', 'email' => 'ana@nxs.pt', 'papel' => 'admin']);

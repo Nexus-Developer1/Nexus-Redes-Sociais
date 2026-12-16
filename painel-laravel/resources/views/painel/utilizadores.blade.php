@@ -41,7 +41,7 @@
                     <b>{{ $u->name }}</b> @if ($u->is(auth()->user()))<small>(você)</small>@endif
                     <div class="origem">{{ $u->email }}</div>
                 </div>
-                <span @class(['estado', 'estado-approved' => $u->is_admin, 'user-papel'])>{{ $u->is_admin ? 'Administrador' : 'Membro' }}</span>
+                <span @class(['estado', 'estado-approved' => $u->is_admin, 'user-papel'])>{{ $u->nomePapel() }}</span>
                 <div class="user-acoes">
                     <form method="POST" action="{{ route('users.reset', $u) }}"
                           data-confirm="Criar uma palavra-passe nova para {{ $u->name }}? A atual deixa de funcionar.">
@@ -52,9 +52,14 @@
                             <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>
                         </summary>
                         <div class="mais-painel">
-                            <form method="POST" action="{{ route('users.admin', $u) }}">
-                                @csrf<button type="submit" class="mais-item">{{ $u->is_admin ? 'Deixar de ser administrador' : 'Tornar administrador' }}</button>
-                            </form>
+                            {{-- Papéis (16 dez): Administrador / Aprovador (decide sobre os posts) / Editor (cria e edita, não decide) --}}
+                            @foreach (\App\Models\User::PAPEIS as $chavePapel => $nomePapel)
+                                @continue($u->nomePapel() === $nomePapel)
+                                <form method="POST" action="{{ route('users.papel', $u) }}">
+                                    @csrf<input type="hidden" name="papel" value="{{ $chavePapel }}">
+                                    <button type="submit" class="mais-item">Passar a {{ mb_strtolower($nomePapel) }}</button>
+                                </form>
+                            @endforeach
                             @unless ($u->is(auth()->user()))
                                 <form method="POST" action="{{ route('users.destroy', $u) }}" class="mais-separado"
                                       data-confirm="Remover a conta de {{ $u->name }}? O histórico dos posts mantém-se.">
@@ -88,7 +93,12 @@
             <input id="u-email" type="email" name="email" required maxlength="150" value="{{ old('email') }}" placeholder="ana@nexus-solutions.pt">
             @error('email')<div class="erro">{{ $message }}</div>@enderror
 
-            <label class="check"><input type="checkbox" name="is_admin" value="1" @checked(old('is_admin'))> Administrador <small>(pode gerir esta página)</small></label>
+            <label for="papel">Papel <small>Aprovador: decide sobre os posts · Editor: cria e edita, não aprova · Administrador: tudo e esta página</small></label>
+            <select id="papel" name="papel">
+                @foreach (\App\Models\User::PAPEIS as $chavePapel => $nomePapel)
+                    <option value="{{ $chavePapel }}" @selected(old('papel', 'aprovador') === $chavePapel)>{{ $nomePapel }}</option>
+                @endforeach
+            </select>
             <p class="dialogo-nota">É criada uma palavra-passe temporária, que aparece nesta página para enviar à pessoa.</p>
         </div>
         <div class="dialogo-acoes">

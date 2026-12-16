@@ -33,7 +33,7 @@ class PostParaAprovar extends Notification
         }
         $emails = config('painel.emails_aprovacao');
         if (! $emails) {
-            Notificacoes::send(User::when($exceto, fn ($q) => $q->whereKeyNot($exceto->id))->get(), new self($post, null, null, $lembrete));
+            Notificacoes::send(User::aprovadores()->when($exceto, fn ($q) => $q->whereKeyNot($exceto->id))->get(), new self($post, null, null, $lembrete));
 
             return;
         }
