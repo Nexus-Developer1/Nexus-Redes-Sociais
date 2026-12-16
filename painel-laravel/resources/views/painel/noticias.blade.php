@@ -77,14 +77,25 @@
         </p>
     @endif
 
-    {{-- Separadores da vertente: o resumo fica sozinho; as notícias e os resumos anteriores à parte. O Geral não tem: são só as notícias --}}
-    @unless ($geral)
-    <nav class="separadores" aria-label="{{ $nomeVertente }}">
-        <a href="{{ route('noticias', array_filter(['ver' => $abas['resumo'], 'resumo' => request('resumo')])) }}" @if ($aba === 'resumo') aria-current="page" @endif>Resumo</a>
-        <a href="{{ route('noticias', ['ver' => $abas['lista']]) }}" @if ($aba === 'lista') aria-current="page" @endif>Notícias <span>{{ $fontes[$abas['lista']]->sum() }}</span></a>
-        <a href="{{ route('noticias', ['ver' => $abas['anteriores']]) }}" @if ($aba === 'anteriores') aria-current="page" @endif>Resumos anteriores <span>{{ $resumos->count() }}</span></a>
-    </nav>
-    @endunless
+    {{-- Em cima (16 dez): onde se está (o nome da vertente, ou "Geral") e, nas vertentes, o seletor Resumo | Notícias.
+         Os resumos anteriores escolhem-se na data do resumo (menu), e "Ver todos" abre a lista completa. --}}
+    <div class="noticias-topo">
+        <h2 class="noticias-onde">
+            @if ($geral)
+                <span class="noticias-onde-icone" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></span>
+                Geral <small>{{ $quantas($fontes['todas']->sum()) }} das três vertentes</small>
+            @else
+                <span class="noticias-onde-icone" aria-hidden="true">{!! $icone($vertente) !!}</span>
+                {{ $nomeVertente }}
+            @endif
+        </h2>
+        @unless ($geral)
+            <nav class="segmento" aria-label="{{ $nomeVertente }}">
+                <a href="{{ route('noticias', ['ver' => $abas['resumo']]) }}" @if ($aba !== 'lista') aria-current="page" @endif>Resumo</a>
+                <a href="{{ route('noticias', ['ver' => $abas['lista']]) }}" @if ($aba === 'lista') aria-current="page" @endif>Notícias <span>{{ $fontes[$abas['lista']]->sum() }}</span></a>
+            </nav>
+        @endunless
+    </div>
 
     @if ($aba === 'resumo')
         @if (! $resumo)
@@ -117,7 +128,24 @@
                 <div class="resumo-principal">
                     <header class="resumo-cabeca">
                         <p class="resumo-cabeca-meta">
-                            <span class="resumo-periodo">{{ $dia($resumo->inicio) }} a {{ $dia($resumo->fim) }}</span>
+                            {{-- A data abre o menu dos resumos desta vertente (os 8 mais recentes e "Ver todos") --}}
+                            <details class="resumo-escolher" data-fecha-fora>
+                                <summary class="resumo-periodo" title="Escolher outro resumo">{{ $dia($resumo->inicio) }} a {{ $dia($resumo->fim) }}
+                                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+                                </summary>
+                                <div class="resumo-escolher-lista">
+                                    <p>Resumos de {{ $nomeVertente }}</p>
+                                    @foreach ($resumos->take(8) as $r)
+                                        <a href="{{ route('noticias', array_filter(['ver' => $abas['resumo'], 'resumo' => $loop->first ? null : $r->id])) }}"
+                                           @if ($r->id === $resumo->id) aria-current="true" @endif>
+                                            <b>{{ $dia($r->inicio) }} a {{ $dia($r->fim) }}</b>
+                                            <span>{{ $tituloResumo($r) }}</span>
+                                            @if ($loop->first)<small>Mais recente</small>@endif
+                                        </a>
+                                    @endforeach
+                                    <a class="resumo-escolher-todos" href="{{ route('noticias', ['ver' => $abas['anteriores']]) }}">Ver todos os resumos anteriores ({{ $resumos->count() }}) ›</a>
+                                </div>
+                            </details>
                             {{ $quantas($resumo->n_noticias) }} · {{ $fontesDoResumo }} {{ $fontesDoResumo === 1 ? 'fonte' : 'fontes' }}
                             {{-- do último resumo: as notícias que entraram nos destaques, na lista (com o filtro "Em destaque") --}}
                             @if ($niveis && $resumo->id === $resumos->first()?->id)
@@ -225,6 +253,7 @@
              os primeiros destaques e quantos há de cada nível (os resumos antigos não têm nível) --}}
         <div class="resumo-grelha">
         <div class="resumo-principal">
+        <p class="resumos-todos-topo"><b>Todos os resumos</b> <a href="{{ route('noticias', ['ver' => $abas['resumo']]) }}">‹ Voltar ao último resumo</a></p>
         @if ($resumos->isEmpty())
             <div class="vazio">
                 <h2>Ainda não há resumos</h2>
@@ -285,4 +314,13 @@
 setTimeout(function () { location.reload(); }, 20000);
 </script>
 @endif
+<script>
+// O menu dos resumos (na data do resumo) fecha ao carregar fora dele ou com Esc.
+document.addEventListener('click', function (e) {
+    document.querySelectorAll('details[data-fecha-fora][open]').forEach(function (d) { if (!d.contains(e.target)) d.open = false; });
+});
+document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') document.querySelectorAll('details[data-fecha-fora][open]').forEach(function (d) { d.open = false; });
+});
+</script>
 @endsection

@@ -102,7 +102,7 @@ class NoticiasIaTest extends TestCase
         $user = User::factory()->create();
         // a vertente da IA não mostra os parceiros; a dos parceiros tem o seu resumo e a sua lista
         $this->actingAs($user)->get(route('noticias', ['ver' => 'resumo']))->assertOk()->assertDontSee('class="vertentes"', false)
-            ->assertSee('Resumos anteriores')->assertDontSee('AMD anuncia EPYC');
+            ->assertSee('Ver todos os resumos anteriores')->assertSee('class="segmento"', false)->assertDontSee('AMD anuncia EPYC');
         $this->actingAs($user)->get(route('noticias', ['ver' => 'parceiros-resumo']))->assertOk()->assertSee('Modelo novo')
             ->assertSee('notícias dos parceiros tecnológicos', false);
         $this->actingAs($user)->get(route('noticias', ['ver' => 'parceiros']))->assertOk()
@@ -173,7 +173,7 @@ class NoticiasIaTest extends TestCase
         $user = User::factory()->create();
         $this->actingAs($user)->get(route('noticias', ['ver' => 'ciber-resumo']))->assertOk()
             ->assertSeeInOrder(['por ordem de perigo', 'Perigo crítico', 'VPN atacada', 'O que fazer:', 'Atualizar a VPN hoje.', 'Perigo médio', 'Perigo baixo', 'Phishing em alta']);
-        $this->actingAs($user)->get(route('noticias', ['ver' => 'ciber-anteriores']))->assertOk()->assertSee('Semana agitada');
+        $this->actingAs($user)->get(route('noticias', ['ver' => 'ciber-anteriores']))->assertOk()->assertSee('Semana agitada')->assertSee('Todos os resumos');
         // do resumo vai-se às notícias que lá entraram, e do nível de uma notícia volta-se ao resumo
         $this->actingAs($user)->get(route('noticias', ['ver' => 'ciber-resumo']))->assertSee('Ver as notícias do resumo')
             ->assertSee(route('noticias', ['ver' => 'ciber', 'destaque' => 1]));
