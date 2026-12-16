@@ -101,7 +101,7 @@ class NoticiasIaTest extends TestCase
 
         $user = User::factory()->create();
         // a vertente da IA não mostra os parceiros; a dos parceiros tem o seu resumo e a sua lista
-        $this->actingAs($user)->get(route('noticias', ['ver' => 'resumo']))->assertOk()->assertSee('Inteligência Artificial')->assertSee('Parceiros tecnológicos')
+        $this->actingAs($user)->get(route('noticias', ['ver' => 'resumo']))->assertOk()->assertDontSee('<a class="vertente" href', false)
             ->assertSee('Resumos anteriores')->assertDontSee('AMD anuncia EPYC');
         $this->actingAs($user)->get(route('noticias', ['ver' => 'parceiros-resumo']))->assertOk()->assertSee('Modelo novo')
             ->assertSee('notícias dos parceiros tecnológicos', false);
