@@ -24,12 +24,6 @@
     })($n);
     // ao mudar de vertente no Geral ficam a procura e o interesse (as fontes são de cada vertente)
     $naVertente = fn ($v) => route('noticias', array_filter(['ver' => $abasDe[$v]['lista'], 'q' => $procura, 'interesse' => $interesse]));
-    $nota = match ($ver) {
-        'todas' => 'As notícias das três vertentes: inteligência artificial, parceiros tecnológicos e cibersegurança.',
-        'parceiros' => 'Notícias dos sites oficiais das marcas (Intel, Netgear, Ubiquiti e Micron chegam pelo Google Notícias). Entram as do último mês.',
-        'ciber' => 'Notícias de sites de cibersegurança e, em Portugal, do CNCS e da imprensa (pelo Google Notícias). Entram as dos últimos 10 dias.',
-        default => 'Notícias dos blogues oficiais (OpenAI, Anthropic, Google, NVIDIA, Microsoft…) e de sites de tecnologia. Entram as dos últimos 10 dias.',
-    };
 @endphp
 
 <div class="resumo-grelha">
@@ -175,7 +169,5 @@
                 @endforeach
             </ul>
         </nav>
-
-        <p class="resumo-ia-nota">{{ $nota }} Recolhidas à segunda e à quinta-feira. Os títulos são traduzidos pela IA (o original aparece ao passar o rato).</p>
     </aside>
 </div>
