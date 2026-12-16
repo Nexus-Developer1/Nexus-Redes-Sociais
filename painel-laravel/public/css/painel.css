@@ -1201,3 +1201,33 @@ a.nivel:hover { text-decoration: underline; filter: brightness(.96); }
 /* o visto vai para o canto da miniatura: o nome fica com a largura toda, sem cortes */
 .pagina-criar .tipo-texto b { padding-right: 0; white-space: normal; overflow: visible; }
 .pagina-criar .tipo-visto { top: 4px; left: 4px; right: auto; box-shadow: 0 0 0 2px #fff; }
+
+/* Criar post na largura toda (16 dez) */
+.pagina-estreita.pagina-criar { max-width: 1600px; margin: 0; padding: 1.25rem 2.5rem 1rem; }
+@media (max-width: 640px) { .pagina-estreita.pagina-criar { padding: 1rem; } }
+.tipos-grupos { display: grid; gap: 4px 20px; }
+.criar-baixo { display: grid; gap: 16px 24px; align-items: end; }
+.criar-baixo .tipos-post { margin: 0; }
+.criar-baixo .criar-fim { margin: 0; }
+/* ecrãs largos: os três grupos lado a lado (3 + 2 + 2 colunas) e a miniatura grande em cima do texto */
+@media (min-width: 1500px) {
+  .tipos-grupos { grid-template-columns: 3fr 2fr 2fr; }
+  .tipos-grupo-caixa .tipos-grelha { grid-template-columns: repeat(var(--colunas, 2), minmax(0, 1fr)); }
+  .pagina-criar .tipos-grupos .tipo-cartao { flex-direction: column; align-items: stretch; gap: 10px; padding: 10px; }
+  .pagina-criar .tipos-grupos .tipo-miniatura { flex: none; width: 100%; border-radius: 8px; }
+  .pagina-criar .tipos-grupos .tipo-visto { top: 16px; left: 16px; width: 24px; height: 24px; padding: 4px; }
+  .pagina-criar .tipos-grupos .tipo-texto { padding: 0 2px 2px; }
+  .criar-baixo { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+}
+/* as 7 colunas todas iguais (os grupos partilham a mesma grelha) */
+@media (min-width: 1500px) {
+  .tipos-grupos { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px 14px; }
+  .tipos-grupo-caixa { grid-column: span var(--colunas, 2); display: grid; grid-template-columns: subgrid; align-content: start; }
+  .tipos-grupo-caixa > .tipos-grupo { grid-column: 1 / -1; }
+  .tipos-grupo-caixa > .tipos-grelha { display: contents; }
+}
+/* e as mesmas linhas: todos os cartões com a mesma altura */
+@media (min-width: 1500px) {
+  .tipos-grupos { grid-template-rows: auto 1fr; }
+  .tipos-grupo-caixa { grid-row: span 2; grid-template-rows: subgrid; }
+}

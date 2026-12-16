@@ -40,7 +40,10 @@
         @endphp
         <fieldset class="tipos-post">
             <legend>Tipo de post</legend>
+            {{-- largura toda (16 dez): em ecrãs largos os grupos ficam lado a lado e cada tipo é um cartão com a miniatura em cima --}}
+            <div class="tipos-grupos">
             @foreach ($grupos as $grupo => $doGrupo)
+                <div class="tipos-grupo-caixa" style="--colunas: {{ count(array_intersect($doGrupo, $modelos)) }}">
                 <p class="tipos-grupo">{{ $grupo }}</p>
                 <div class="tipos-grelha">
                     @foreach (array_intersect($doGrupo, $modelos) as $m)
@@ -59,8 +62,13 @@
                         </label>
                     @endforeach
                 </div>
+                </div>
             @endforeach
+            </div>
         </fieldset>
+
+        {{-- o formato à esquerda; o nome e o botão à direita --}}
+        <div class="criar-baixo">
 
         <fieldset class="tipos-post">
             <legend>Formato</legend>
@@ -79,7 +87,6 @@
                 </label>
             </div>
         </fieldset>
-        @error('formato')<div class="erro">{{ $message }}</div>@enderror
 
         {{-- o nome e o botão na mesma linha (16 dez: a página cabe no ecrã sem scroll) --}}
         <div class="criar-fim">
@@ -90,6 +97,8 @@
             </div>
             <button type="submit" class="btn btn-principal">Criar e editar</button>
         </div>
+        </div>
+        @error('formato')<div class="erro">{{ $message }}</div>@enderror
         @error('title')<div class="erro">{{ $message }}</div>@enderror
     </form>
 </div>
