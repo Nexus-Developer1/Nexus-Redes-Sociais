@@ -3,9 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Console\Commands\NoticiasIaCommand;
+use App\Models\FonteNoticia;
 use App\Models\NoticiaIa;
 use App\Models\PostRequest;
 use App\Models\ResumoIa;
+use App\Services\NoticiasIa;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -27,7 +29,7 @@ class NoticiasIaController extends Controller
         NoticiaIa::CIBER => ['resumo' => 'ciber-resumo', 'lista' => 'ciber', 'anteriores' => 'ciber-anteriores'],
     ];
 
-    /** As três vertentes: o separador onde se veem as notícias de cada uma e a lista de fontes da configuração. */
+    /** As três vertentes: o separador onde se veem as notícias de cada uma e a lista de fontes da configuração (mais as acrescentadas no painel). */
     public const VERTENTES = [
         'noticias' => [NoticiaIa::IA, 'ia.fontes_noticias'],
         'parceiros' => [NoticiaIa::PARCEIROS, 'ia.fontes_parceiros'],
@@ -58,10 +60,11 @@ class NoticiasIaController extends Controller
             ->mapWithKeys(fn ($v) => [$v => $geral || $v === $vertente ? ResumoIa::daVertente($v)->latest('fim')->first() : null]);
         $noticiasDoResumo = $resumo?->noticias() ?? collect();
 
-        // Número de notícias de cada fonte, por vertente, pela ordem da configuração (mesmo as que ainda não têm nenhuma)
+        // Número de notícias de cada fonte, por vertente, pela ordem da configuração e depois as acrescentadas no painel
+        // (mesmo as que ainda não têm nenhuma)
         $contagem = NoticiaIa::selectRaw('vertente, fonte, count(*) as n')->groupBy('vertente', 'fonte')->get()
             ->groupBy('vertente')->map(fn ($l) => $l->pluck('n', 'fonte'));
-        $fontes = collect(self::VERTENTES)->map(fn ($v) => collect(array_keys((array) config($v[1])))
+        $fontes = collect(self::VERTENTES)->map(fn ($v) => collect(array_keys(NoticiasIa::fontes($v[0])))
             ->mapWithKeys(fn ($f) => [$f => (int) ($contagem[$v[0]][$f] ?? 0)]));
         // "Todas" (Geral): só para o total (a lista do Geral não filtra por fonte: primeiro escolhe-se a vertente)
         $fontes['todas'] = collect(['todas' => $fontes->sum(fn ($l) => $l->sum())]);
@@ -122,6 +125,8 @@ class NoticiasIaController extends Controller
             'soDestaques' => $soDestaques,
             'interesse' => $interesse,
             'interesses' => $interesses,
+            // as fontes acrescentadas no painel desta vertente (podem tirar-se)
+            'fontesManuais' => $geral ? collect() : FonteNoticia::where('vertente', $vertente)->get()->keyBy('nome'),
             'aTrabalhar' => Cache::has(NoticiasIaCommand::A_TRABALHAR) || Cache::has(NoticiasIaCommand::PEDIDO),
         ]);
     }

@@ -842,6 +842,15 @@ a.btn-post--feito:hover { background: var(--verde-50); border-color: var(--verde
 .fontes-lista-icone--vertente { background: var(--verde-50, #f0fdf4); color: var(--verde-600, #16a34a); }
 .fontes-lista-icone--vertente svg { width: 14px; height: 14px; }
 .fontes-lista-marca { flex: none; width: 48px; height: 20px; object-fit: contain; }
+/* "+ Adicionar" e as fontes acrescentadas no painel (com × para as tirar) */
+.fontes-adicionar { margin-left: auto; padding: 2px 8px; border: 0; border-radius: var(--raio); background: none; cursor: pointer;
+  font: inherit; font-size: .75rem; letter-spacing: 0; text-transform: none; color: var(--verde-600); font-weight: 600; }
+.fontes-adicionar:hover { background: var(--verde-50); }
+.fontes-lista li.fonte-manual { display: flex; align-items: center; }
+.fontes-lista li.fonte-manual > a { flex: 1; min-width: 0; }
+.fonte-tirar { width: 24px; height: 24px; margin-left: 2px; border: 0; border-radius: var(--raio); background: none; cursor: pointer;
+  color: var(--texto-fraco); font-size: 1rem; line-height: 1; }
+.fonte-tirar:hover { background: #fee2e2; color: #b91c1c; }
 .noticias-dia h3 { margin: 6px 0 10px; display: flex; align-items: center; gap: 8px; font-size: .8125rem; font-weight: 700; letter-spacing: .06em;
   text-transform: uppercase; color: var(--texto-fraco); }
 .noticias-dia h3 span { padding: 1px 8px; border-radius: 999px; background: var(--superficie); border: 1px solid var(--borda); color: var(--texto-medio); letter-spacing: 0; }

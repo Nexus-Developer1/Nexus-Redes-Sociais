@@ -2,7 +2,8 @@
      colunas como o resumo: à esquerda as notícias agrupadas por dia, uma por linha, com "Post" à direita; à direita a procura,
      "Em destaque no último resumo" e as fontes numa lista (com o ícone ou o logótipo e o número de notícias).
      As notícias que entraram no último resumo mostram o nível do destaque (prioridade ou, na cibersegurança, perigo).
-     Usa $ver, $vertente, $fontes[$ver], $fonte, $procura, $lista, $niveis, $soDestaques, $interesse e $interesses do controlador e $logo, $logoMarca,
+     Na caixa das fontes, "Adicionar" abre a janela para acrescentar um site (#dlg-fonte); as acrescentadas ($fontesManuais) têm × para as tirar.
+     Usa $ver, $vertente, $fontes[$ver], $fontesManuais, $fonte, $procura, $lista, $niveis, $soDestaques, $interesse e $interesses do controlador e $logo, $logoMarca,
      $tema, $vertentesGeral, $abasDe e $icone da página. No Geral, à direita escolhe-se a vertente em vez da fonte
      (os outros filtros ficam) e cada notícia diz de que vertente é. --}}
 @php
@@ -78,7 +79,10 @@
 
         @unless ($todas)
         <nav class="lado-caixa" aria-label="Filtrar as notícias">
-            <h3>{{ $deMarcas ? 'Marcas' : 'Fontes' }}</h3>
+            <h3>
+                {{ $deMarcas ? 'Marcas' : 'Fontes' }}
+                <button type="button" class="fontes-adicionar" data-abrir-dialogo="dlg-fonte">+ Adicionar</button>
+            </h3>
             <ul class="fontes-lista">
                 @if ($niveis)
                     <li>
@@ -97,7 +101,8 @@
                     </a>
                 </li>
                 @foreach ($daVertente as $nome => $num)
-                    <li>
+                    @php($manual = $fontesManuais[$nome] ?? null)
+                    <li @class(['fonte-manual' => $manual])>
                         <a href="{{ $com(['fonte' => $fonte === $nome ? null : $nome, 'destaque' => null]) }}" title="{{ $nome }}"
                            @class(['vazia' => $num === 0]) @if ($fonte === $nome) aria-current="true" @endif>
                             @if ($deMarcas && ($u = $logoMarca($nome)))
@@ -109,10 +114,46 @@
                             @endif
                             {{ $nome }} <span>{{ $num }}</span>
                         </a>
+                        @if ($manual)
+                            <form method="POST" action="{{ route('noticias.fontes.destroy', $manual) }}"
+                                  data-confirm="Tirar a fonte “{{ $nome }}”? As notícias que vieram dela saem também.">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit" class="fonte-tirar" title="Tirar esta fonte" aria-label="Tirar a fonte {{ $nome }}">×</button>
+                            </form>
+                        @endif
                     </li>
                 @endforeach
             </ul>
         </nav>
+
+        {{-- "Adicionar fonte": o site (ou o feed) passa a ser lido pelo agente nesta vertente --}}
+        @php($errosFonte = $errors->getBag('fonte'))
+        <dialog class="dialogo" id="dlg-fonte" aria-labelledby="dlg-fonte-titulo" @if ($errosFonte->any()) data-abrir-ao-carregar @endif>
+            <form method="POST" action="{{ route('noticias.fontes.store') }}" class="dialogo-form" data-a-enviar="A procurar as notícias do site…">
+                @csrf
+                <input type="hidden" name="ver" value="{{ $ver }}">
+                <div class="dialogo-topo">
+                    <h2 id="dlg-fonte-titulo">Adicionar {{ $deMarcas ? 'marca' : 'fonte' }}</h2>
+                    <button type="button" class="dialogo-fechar" data-fechar-dialogo aria-label="Fechar">×</button>
+                </div>
+                <div class="dialogo-corpo">
+                    <label for="f-nome">Nome</label>
+                    <input id="f-nome" name="nome" required maxlength="60" value="{{ old('nome') }}" placeholder="{{ $deMarcas ? 'Ex.: Synology' : 'Ex.: Wired' }}" autofocus>
+                    @if ($e = $errosFonte->first('nome'))<div class="erro">{{ $e }}</div>@endif
+
+                    <label for="f-url">Endereço do site</label>
+                    <input id="f-url" name="url" required maxlength="700" value="{{ old('url') }}" placeholder="Ex.: https://www.wired.com" inputmode="url">
+                    @if ($e = $errosFonte->first('url'))<div class="erro">{{ $e }}</div>@endif
+                    <p class="dialogo-nota">O painel procura as notícias do site (o feed RSS). Também pode colar o endereço do feed.
+                        Só entram notícias em português ou inglês.</p>
+                </div>
+                <div class="dialogo-acoes">
+                    <button type="button" class="btn" data-fechar-dialogo>Cancelar</button>
+                    <button type="submit" class="btn btn-principal">Adicionar</button>
+                </div>
+            </form>
+        </dialog>
         @endunless
 
         {{-- "Tenho interesse" / "Não tenho interesse": ver só as marcadas --}}

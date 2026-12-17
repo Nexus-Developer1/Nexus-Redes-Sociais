@@ -6,6 +6,7 @@ use App\Http\Controllers\ContaController;
 use App\Http\Controllers\MusicasController;
 use App\Http\Controllers\EmailDecisionController;
 use App\Http\Controllers\LoginController;
+use App\Http\Controllers\FontesNoticiasController;
 use App\Http\Controllers\NoticiasIaController;
 use App\Http\Controllers\PainelController;
 use App\Http\Controllers\ParceirosController;
@@ -81,6 +82,8 @@ Route::middleware(['auth', 'auth.session'])->group(function () {
     Route::post('/noticias-ia/{noticia}/interesse', [NoticiasIaController::class, 'interesse'])->name('noticias.interesse')
         ->whereNumber('noticia');
     Route::post('/noticias-ia/recolher', [NoticiasIaController::class, 'recolher'])->name('noticias.recolher')->middleware('throttle:6,1');
+    Route::post('/noticias-ia/fontes', [FontesNoticiasController::class, 'store'])->name('noticias.fontes.store')->middleware('throttle:10,1');
+    Route::delete('/noticias-ia/fontes/{fonte}', [FontesNoticiasController::class, 'destroy'])->name('noticias.fontes.destroy');
 
     // Parceiros: quem recebe os posts por email
     Route::get('/parceiros', [ParceirosController::class, 'index'])->name('parceiros');

@@ -213,7 +213,7 @@ class NoticiasIaTest extends TestCase
             ->assertSee(route('noticias', ['ver' => 'ciber', 'q' => 'Ransomware']));
         // numa vertente, "Geral" volta às notícias todas
         $this->actingAs($user)->get(route('noticias', ['ver' => 'ciber']))->assertOk()
-            ->assertSeeInOrder(['<h3>Vertentes</h3>', '<h3>Fontes</h3>'], false)   // "Vertentes" fica e as fontes abrem por baixo
+            ->assertSeeInOrder(['<h3>Vertentes</h3>', 'Fontes', '+ Adicionar'], false)   // "Vertentes" fica e as fontes abrem por baixo
             ->assertSee('href="'.route('noticias').'"', false)->assertDontSee('Modelo novo de IA');
         // a caixa "Vertentes" está também no Resumo e nos Resumos anteriores, e mudar de vertente mantém o separador
         $this->actingAs($user)->get(route('noticias', ['ver' => 'ciber-resumo']))->assertOk()->assertSee('<h3>Vertentes</h3>', false)

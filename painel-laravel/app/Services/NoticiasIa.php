@@ -2,10 +2,13 @@
 
 namespace App\Services;
 
+use App\Models\FonteNoticia;
 use App\Models\NoticiaIa;
 use App\Models\ResumoIa;
 use App\Services\Ia\ResumoNoticias;
 use App\Services\Ia\TraducaoNoticias;
+use App\Support\EnderecoPublico;
+use App\Support\Idioma;
 use App\Support\TemaParecido;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
@@ -14,8 +17,8 @@ use RuntimeException;
 use Throwable;
 
 /**
- * O "agente" das notícias: recolhe as notícias dos feeds (config ia.fontes_noticias, fontes_parceiros e fontes_ciber)
- * e pede à IA o resumo de cada vertente.
+ * O "agente" das notícias: recolhe as notícias dos feeds (config ia.fontes_noticias, fontes_parceiros e fontes_ciber, mais as
+ * fontes acrescentadas no painel, App\Models\FonteNoticia) e pede à IA o resumo de cada vertente.
  * O texto dos feeds vem de fora: guarda-se só como texto (sem HTML) e nunca entra como instrução para a IA.
  */
 class NoticiasIa
@@ -40,6 +43,28 @@ class NoticiasIa
     /** As marcadas "Não tenho interesse" nestes dias afastam as notícias novas do mesmo tema. */
     public const SEM_INTERESSE_DIAS = 90;
 
+    /** As fontes de cada vertente na configuração. */
+    public const CONFIG = [
+        NoticiaIa::IA => 'ia.fontes_noticias',
+        NoticiaIa::PARCEIROS => 'ia.fontes_parceiros',
+        NoticiaIa::CIBER => 'ia.fontes_ciber',
+    ];
+
+    /**
+     * As fontes de uma vertente: as da configuração e, a seguir, as acrescentadas no painel.
+     *
+     * @return array<string, array{0: string, 1: bool}> nome => [feed, acrescentada no painel]
+     */
+    public static function fontes(string $vertente): array
+    {
+        $fontes = array_map(fn ($url) => [$url, false], (array) config(self::CONFIG[$vertente] ?? ''));
+        foreach (FonteNoticia::where('vertente', $vertente)->orderBy('nome')->get(['nome', 'url']) as $f) {
+            $fontes[$f->nome] ??= [$f->url, true];
+        }
+
+        return $fontes;
+    }
+
     /**
      * Lê todos os feeds e guarda as notícias novas. Uma fonte que falhe não impede as outras.
      * Não traz as do mesmo tema de uma marcada "Não tenho interesse" nos últimos SEM_INTERESSE_DIAS (App\Support\TemaParecido).
@@ -57,19 +82,21 @@ class NoticiasIa
             ->map(fn ($l) => $l->map(fn ($n) => TemaParecido::palavras($n->titulo))->all());
         // [lista, vertente, dias, no máximo por fonte]: os parceiros publicam menos, por isso vai-se mais para trás
         $listas = [
-            [(array) config('ia.fontes_noticias'), NoticiaIa::IA, self::DIAS, self::POR_FONTE],
-            [(array) config('ia.fontes_parceiros'), NoticiaIa::PARCEIROS, self::DIAS_PARCEIROS, self::POR_PARCEIRO],
-            [(array) config('ia.fontes_ciber'), NoticiaIa::CIBER, self::DIAS, self::POR_CIBER],
+            [self::fontes(NoticiaIa::IA), NoticiaIa::IA, self::DIAS, self::POR_FONTE],
+            [self::fontes(NoticiaIa::PARCEIROS), NoticiaIa::PARCEIROS, self::DIAS_PARCEIROS, self::POR_PARCEIRO],
+            [self::fontes(NoticiaIa::CIBER), NoticiaIa::CIBER, self::DIAS, self::POR_CIBER],
         ];
         $google = 0;
         foreach ($listas as [$fontes, $vertente, $dias, $maximo]) {
-            foreach ($fontes as $fonte => $url) {
+            foreach ($fontes as $fonte => [$url, $manual]) {
                 // O Google Notícias recusa pedidos seguidos (429): uma pausa curta entre os pedidos que vão para lá.
                 if (str_starts_with($url, 'https://news.google.com/') && $google++ > 0) {
                     Sleep::for(3)->seconds();
                 }
                 try {
-                    $resposta = Http::timeout(25)->withHeaders(['User-Agent' => 'Mozilla/5.0 (compatible; NEXUS-noticias)'])->get($url);
+                    // as acrescentadas no painel só vão a sites da internet (nunca à rede interna)
+                    $resposta = $manual ? EnderecoPublico::buscar($url, 25)
+                        : Http::timeout(25)->withHeaders(['User-Agent' => EnderecoPublico::AGENTE])->get($url);
                     if ($resposta->failed()) {
                         throw new RuntimeException('erro '.$resposta->status());
                     }
@@ -94,11 +121,11 @@ class NoticiasIa
 
     /**
      * Lê um feed RSS 2.0 ou Atom. Devolve as notícias dos últimos DIAS, das mais recentes para as mais antigas,
-     * só com texto (as tags HTML saem).
+     * só com texto (as tags HTML saem). Só em português ou inglês (App\Support\Idioma): $outraLingua conta as que ficaram de fora.
      *
      * @return list<array{titulo: string, link: string, descricao: ?string, publicada_em: ?Carbon}>
      */
-    public static function lerFeed(string $xml, int $dias = self::DIAS): array
+    public static function lerFeed(string $xml, int $dias = self::DIAS, ?int &$outraLingua = 0): array
     {
         $anterior = libxml_use_internal_errors(true);
         // LIBXML_NONET: o feed não pode mandar o servidor buscar entidades externas
@@ -129,6 +156,7 @@ class NoticiasIa
         $limpa = fn (string $t) => trim(preg_replace('/\s+/u', ' ', html_entity_decode(strip_tags($t), ENT_QUOTES | ENT_HTML5, 'UTF-8')));
         $desde = now()->subDays($dias);
         $lista = [];
+        $outraLingua = 0;
         foreach ($itens as $item) {
             [$titulo, $link, $descricao, $data] = $item;
             $link = trim($link);
@@ -156,6 +184,11 @@ class NoticiasIa
             if ($quando && $quando->lt($desde)) {
                 continue;
             }
+            if (! Idioma::portuguesOuIngles($limpa($titulo).' '.$limpa($descricao))) {
+                $outraLingua++;
+
+                continue;
+            }
             $lista[] = [
                 'titulo' => mb_substr($limpa($titulo), 0, 300),
                 'link' => mb_substr($link, 0, 700),
@@ -166,6 +199,68 @@ class NoticiasIa
         usort($lista, fn ($a, $b) => ($b['publicada_em']?->timestamp ?? 0) <=> ($a['publicada_em']?->timestamp ?? 0));
 
         return $lista;
+    }
+
+    /**
+     * Encontra o feed de um site escrito pela equipa: o próprio endereço, se já for um feed; senão o <link rel="alternate">
+     * RSS/Atom da página; senão os endereços habituais (/feed, /rss…). Só sites da internet (App\Support\EnderecoPublico).
+     *
+     * @return array{url: string, noticias: int}
+     *
+     * @throws RuntimeException com a explicação para a pessoa
+     */
+    public static function descobrirFeed(string $url): array
+    {
+        $ler = function (string $url) {
+            $resposta = EnderecoPublico::buscar($url, 15);
+            if ($resposta->failed()) {
+                throw new RuntimeException('O site respondeu com o erro '.$resposta->status().'.');
+            }
+            $corpo = $resposta->body();
+            if (! preg_match('/<(rss|feed)[\s>]/i', substr($corpo, 0, 3000))) {
+                return [false, $corpo];
+            }
+            $outra = 0;
+            $itens = self::lerFeed($corpo, 3650, $outra);
+            if (! $itens && $outra > 0) {
+                throw new RuntimeException('As notícias deste site não estão em português nem em inglês.');
+            }
+
+            return [true, count($itens)];
+        };
+
+        [$feed, $resultado] = $ler($url);
+        if ($feed) {
+            return ['url' => $url, 'noticias' => $resultado];
+        }
+        // uma página: os feeds que ela anuncia e, a seguir, os endereços habituais
+        $candidatos = [];
+        preg_match_all('/<link\b[^>]*>/i', $resultado, $tags);
+        foreach ($tags[0] as $tag) {
+            if (preg_match('/\brel=["\']?[^"\'>]*alternate/i', $tag) && preg_match('#\btype=["\']?application/(rss|atom)\+xml#i', $tag)
+                && preg_match('/\bhref=("([^"]*)"|\'([^\']*)\'|([^\s>]+))/i', $tag, $h)) {
+                $candidatos[] = EnderecoPublico::absoluto($h[2] ?: ($h[3] ?? '') ?: ($h[4] ?? ''), $url);
+            }
+        }
+        foreach (['/feed/', '/rss', '/feed.xml', '/rss.xml', '/atom.xml'] as $caminho) {
+            $candidatos[] = EnderecoPublico::absoluto($caminho, $url);
+        }
+        foreach (array_slice(array_values(array_unique($candidatos)), 0, 6) as $candidato) {
+            try {
+                [$feed, $n] = $ler($candidato);
+            } catch (RuntimeException $e) {
+                if (str_contains($e->getMessage(), 'português')) {
+                    throw $e;
+                }
+
+                continue;
+            }
+            if ($feed) {
+                return ['url' => mb_substr($candidato, 0, 700), 'noticias' => $n];
+            }
+        }
+
+        throw new RuntimeException('Não encontrei as notícias (feed RSS) deste site. Experimente colar o endereço do feed: muitas vezes acaba em /feed ou /rss.');
     }
 
     /**
