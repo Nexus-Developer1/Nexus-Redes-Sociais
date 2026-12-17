@@ -72,17 +72,21 @@ class PostWriter
 
         // Outra foto (17 dez): as palavras para a procurar vêm do pedido (ex.: "imagem alusiva ao Natal" → christmas…).
         // Num aviso, a foto passa a aparecer no lugar da imagem "OUT OF OFFICE" (TratarPedidos).
-        $foto = self::pedeFoto($alteracao)
+        $foto = self::pedeFoto($alteracao) && ! self::pedeFotoAnterior($alteracao)
             ? "\nFOTO: a alteração pede outra foto de fundo. Em \"pesquisa_imagem\" escreve 2 a 4 palavras EM INGLÊS para a foto nova, "
               .'de acordo com o que foi pedido (ex.: "christmas office computer").' : '';
 
         // Imagens anexadas ao pedido (17 dez): prints com o que mudar ou fotos para usar.
-        $anexos = $imagens ? "\nIMAGENS: a pessoa anexou ".count($imagens).' imagem(ns), numeradas pela ordem (1, 2…). Usa-as para perceber o pedido '
-            .'(um print pode mostrar o que mudar). Se o pedido for para usar uma delas como foto de fundo do post, põe "foto_anexo" com o número dela; '
-            .'senão "foto_anexo": 0. Não copies texto das imagens para o post sem o pedido o dizer.' : '';
+        // Um print é só para mostrar o problema: só passa a foto se o texto do pedido o disser (TratarPedidos confirma).
+        $anexos = $imagens ? "\nIMAGENS: a pessoa anexou ".count($imagens).' imagem(ns), numeradas pela ordem (1, 2…). São para perceber o pedido: '
+            .'um print mostra o que está mal ou como deve ficar. "foto_anexo" é 0, a não ser que o texto do pedido diga para usar a imagem anexada '
+            .'como foto do post (ex.: "usa esta foto como fundo"). Não copies texto das imagens para o post sem o pedido o dizer.' : '';
+        // As letras: não há tamanho em números, só "tamanho_letra" (o texto ajusta-se sozinho ao espaço).
+        $letra = "\nLETRA: se a alteração pedir letras mais pequenas ou maiores, põe \"tamanho_letra\": \"pequena\" ou \"grande\" "
+            .'(ou "normal" para voltar ao habitual); encurtar o texto também ajuda. Senão mantém o "tamanho_letra" que o post tem.';
 
         $r = $this->pedir(
-            "Post atual:\n{$atual}\n\nO aprovador pediu esta alteração: \"{$alteracao}\"\n{$formato}{$reais}{$foto}{$anexos}\n\n"
+            "Post atual:\n{$atual}\n\nO aprovador pediu esta alteração: \"{$alteracao}\"\n{$formato}{$reais}{$foto}{$anexos}{$letra}\n\n"
             .'Devolve o post completo com a alteração feita. Mantém tudo o resto igual, a não ser que a alteração o obrigue a mudar.',
             $imagens
         );
@@ -108,8 +112,24 @@ class PostWriter
     public static function pedeFoto(string $pedido): bool
     {
         return (bool) preg_match('/\b(fotos?|fotografias?|outro fundo|novo fundo|imagens? de fundo)\b/iu', $pedido)
-            || (bool) preg_match('/\b(outra|nova|diferente|mete|meter|p[õo]e|p[ôo]r|coloca|colocar|usa|usar|troca|trocar|muda|mudar|altera|alterar)\s+(a\s+|uma\s+|de\s+)?imagem\b/iu', $pedido)
+            || (bool) preg_match('/\b(outra|nova|diferente|mete|meter|p[õo]e|p[ôo]r|coloca|colocar|usa|usar|troca|trocar|muda|mudar|altera|alterar)\s+(para\s+)?(a\s+|uma\s+|de\s+|outra\s+)?imagem\b/iu', $pedido)
             || (bool) preg_match('/\bimagem\s+(alusiva|diferente|nova|sobre|mais)\b/iu', $pedido);
+    }
+
+    /** "Volta à imagem anterior", "muda para a foto de antes": a foto que estava antes da última troca. */
+    public static function pedeFotoAnterior(string $pedido): bool
+    {
+        return (bool) preg_match('/\b(imagem|foto|fotografia|fundo)\s+(anterior|antiga|de antes|que (estava|tinha))\b/iu', $pedido);
+    }
+
+    /**
+     * O texto do pedido diz para usar a imagem anexada como foto ("usa esta foto como fundo", "põe a foto em anexo")?
+     * Sem isto, um print anexado é só para mostrar o problema (17 dez: "as letras estão muito grandes" + print punha o print no post).
+     */
+    public static function pedeUsarAnexo(string $pedido): bool
+    {
+        return (bool) preg_match('/\b(usa|usar|utiliza|utilizar|p[õo]e|p[ôo]r|mete|meter|coloca|colocar)\b[^.!?]{0,30}\b(esta|essa|estas|essas|a|as)\s+(fotos?|fotografias?|imagens?)\b'
+            .'|\b(fotos?|fotografias?|imagens?)\s+(em anexo|anexad[ao]s?|que (envio|enviei|mando|mandei|colei|anexei))\b|\bcomo\s+(foto|imagem|fotografia)?\s*de\s+fundo\b|\bcomo\s+fundo\b/iu', $pedido);
     }
 
     /** O que cada botão da IA faz à legenda (editor). */
@@ -244,7 +264,7 @@ class PostWriter
     {
         $d = PortuguesPt::limpar($d);
         $design = array_intersect_key($d, array_flip([
-            'modelo', 'formato', 'numero', 'titulo', 'texto', 'rodape', 'icone', 'cta', 'pontos', 'data', 'hora', 'evento',
+            'modelo', 'formato', 'numero', 'titulo', 'texto', 'rodape', 'icone', 'cta', 'pontos', 'data', 'hora', 'evento', 'tamanho_letra',
             'carrossel', 'slides', 'fecho',
         ]));
         // Carrossel: decide quem pediu, nunca a IA (ver $this->carrossel). Só no feed; o limparDesign confirma o resto.

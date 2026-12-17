@@ -168,12 +168,21 @@ class TratarPedidos extends Command
             // Com a foto do produto não há fundo.
             $antigo = $post->design ?? [];
             // uma imagem anexada que a IA diz ser a foto pedida ("põe esta foto") passa a ser a foto de fundo
-            $fotoAnexo = ($n = (int) ($r['foto_anexo'] ?? 0)) > 0 && empty($antigo['produto'])
+            // (só se o texto do pedido o disser: um print é para mostrar o problema, não para ir para o post)
+            $fotoAnexo = ($n = (int) ($r['foto_anexo'] ?? 0)) > 0 && empty($antigo['produto']) && PostWriter::pedeUsarAnexo($pedido)
                 ? AnexosPedido::caminho($post, (string) ($anexos[$n - 1] ?? '')) : null;
-            $trocarFoto = ! $fotoAnexo && PostWriter::pedeFoto($pedido) && empty($antigo['produto']);
-            $manter = $trocarFoto || $fotoAnexo ? ['produto', 'parceiro', 'reel', 'imagem_aviso']
-                : ['foto', 'fundo', 'produto', 'parceiro', 'enquadramento', 'tom', 'reel', 'imagem_aviso'];
+            // "volta à imagem anterior": a foto de antes da última troca, se ainda estiver na pasta
+            $anterior = (string) ($antigo['foto_anterior'] ?? '');
+            $voltarFoto = ! $fotoAnexo && PostWriter::pedeFotoAnterior($pedido) && $anterior !== '' && is_file(PostRenderer::pasta($post).'/'.basename($anterior));
+            $trocarFoto = ! $fotoAnexo && ! $voltarFoto && PostWriter::pedeFoto($pedido) && empty($antigo['produto']);
+            $manter = $trocarFoto || $fotoAnexo || $voltarFoto ? ['produto', 'parceiro', 'reel', 'imagem_aviso', 'tamanho_letra']
+                : ['foto', 'fundo', 'produto', 'parceiro', 'enquadramento', 'tom', 'reel', 'imagem_aviso', 'tamanho_letra', 'foto_anterior'];
             $design = $r['design'] + array_intersect_key($antigo, array_flip($manter));
+            if ($voltarFoto) {
+                $design['foto'] = basename($anterior);
+                $design['tom'] = $antigo['tom'] ?? 'suave';
+                unset($design['icone']);
+            }
             if ($fotoAnexo) {
                 $nome = 'foto-'.Str::lower(Str::random(16)).'.jpg';
                 File::copy($fotoAnexo, PostRenderer::pasta($post).'/'.$nome);
@@ -196,6 +205,18 @@ class TratarPedidos extends Command
                 } elseif ($post->isAviso()) {
                     $design['imagem_aviso'] = 'foto';
                 }
+            }
+            // a foto que tinha fica guardada para "volta à imagem anterior" (só se mudou)
+            $fotoAntiga = $antigo['foto'] ?? $antigo['fundo'] ?? null;
+            if ($fotoAntiga && ($design['foto'] ?? null) && $design['foto'] !== $fotoAntiga) {
+                $design['foto_anterior'] = $fotoAntiga;
+                if ($post->isAviso()) {
+                    $design['imagem_aviso'] = 'foto';
+                }
+            }
+            // "tamanho_letra": "normal" volta ao habitual
+            if (($design['tamanho_letra'] ?? '') === 'normal') {
+                unset($design['tamanho_letra']);
             }
             $this->montar($post, $design, $renderer);
             $this->paraAprovacao($post, 'auto_revised');
@@ -290,6 +311,7 @@ class TratarPedidos extends Command
             $fotosIa = app(FotosIa::class);
             $tema = trim($post->title.' — '.str_replace(['*', "\n"], ['', ' '], (string) ($design['titulo'] ?? '')));
             $escolhida = null;
+            $primeira = null; // a mais relevante da 1.ª pesquisa com resultados
             foreach ([$pesquisa, null] as $tentativa) {
                 if ($tentativa === null) {
                     $tentativa = rescue(fn () => $fotosIa->pesquisaNova($tema, [$pesquisa], $pedidoFoto), '', false);
@@ -301,6 +323,7 @@ class TratarPedidos extends Command
                 if (! $fotos) {
                     continue;
                 }
+                $primeira ??= [$fotos[0]['id'], $tentativa];
                 try {
                     $escolhida = $fotosIa->escolher($tema, $fotos, $pedidoFoto);
                 } catch (RuntimeException $e) {
@@ -311,6 +334,9 @@ class TratarPedidos extends Command
                     $pesquisa = $tentativa;
                     break;
                 }
+            }
+            if (! $escolhida && $pedidoFoto !== '' && $primeira) {
+                [$escolhida, $pesquisa] = $primeira; // a pessoa pediu outra foto: muda sempre
             }
             if (! $escolhida) {
                 $this->line("Post #{$post->id}: nenhuma foto servia para \"{$pesquisa}\"; fica o fundo verde.");

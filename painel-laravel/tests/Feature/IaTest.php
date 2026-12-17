@@ -585,9 +585,49 @@ precisa de *renovar*', 'pontos' => []]))
             && str_contains($r['messages'][1]['content'][0]['text'], 'IMAGENS: a pessoa anexou 2'));
     }
 
+    public function test_um_print_anexado_nao_vai_para_o_post_e_as_letras_ficam_mais_pequenas(): void
+    {
+        // a IA diz para usar a imagem 1 como foto, mas o pedido não o diz: o print é só para mostrar o problema
+        Http::fake(['ia.teste/*' => Http::response($this->respostaIa(['modelo' => 'dica', 'foto_anexo' => 1, 'tamanho_letra' => 'pequena']))]);
+        $user = User::factory()->create();
+        $post = Post::create([
+            'title' => 'Dica', 'caption' => 'antiga', 'networks' => ['Instagram'], 'status' => Post::PENDING,
+            'design' => ['foto' => 'pexels-55.jpg'] + PostRenderer::exemplo('dica'), 'scheduled_at' => now()->addDays(3), 'image_path' => 'imagens-posts/teste.png',
+        ]);
+        File::ensureDirectoryExists(PostRenderer::pasta($post));
+        File::put(PostRenderer::pasta($post).'/pexels-55.jpg', $this->jpeg());
+        $anexos = \App\Support\AnexosPedido::guardar($post, [\Illuminate\Http\UploadedFile::fake()->createWithContent('print.jpg', $this->jpeg(300, 200))]);
+        $post->decide('change_requested', Post::REVISING, $user, 'as letras estão muito grandes estragaram a imagem', [Post::PENDING], $anexos);
+
+        $this->artisan('post:tratar-pedidos')->assertSuccessful();
+
+        $post->refresh();
+        $this->assertSame('pexels-55.jpg', $post->design['foto']);
+        $this->assertSame('pequena', $post->design['tamanho_letra']);
+        $this->assertArrayNotHasKey('foto_anterior', $post->design);
+    }
+
+    public function test_volta_a_imagem_anterior(): void
+    {
+        Http::fake(['ia.teste/*' => Http::response($this->respostaIa(['modelo' => 'aviso']))]);
+        $post = Post::create([
+            'title' => 'Aviso Natal', 'caption' => 'antiga', 'networks' => ['Instagram'], 'status' => Post::REVISING,
+            'design' => ['foto' => 'foto-print.jpg', 'foto_anterior' => 'pixabay-8445643.jpg', 'imagem_aviso' => 'foto'] + PostRenderer::exemplo('aviso'),
+            'change_request' => 'muda para a imagem anterior', 'scheduled_at' => now()->addDays(3),
+        ]);
+        File::ensureDirectoryExists(PostRenderer::pasta($post));
+        File::put(PostRenderer::pasta($post).'/pixabay-8445643.jpg', $this->jpeg());
+
+        $this->artisan('post:tratar-pedidos')->assertSuccessful();
+
+        $post->refresh();
+        $this->assertSame(['pixabay-8445643.jpg', 'foto-print.jpg', 'foto'],
+            [$post->design['foto'], $post->design['foto_anterior'], $post->design['imagem_aviso']]);
+    }
+
     public function test_so_os_pedidos_de_outra_foto_mudam_a_foto(): void
     {
-        foreach (['mete uma imagem alusiva ao natal', 'outra foto', 'muda a imagem', 'quero uma fotografia de servidores', 'imagem mais natalícia'] as $p) {
+        foreach (['mete uma imagem alusiva ao natal', 'outra foto', 'muda a imagem', 'quero uma fotografia de servidores', 'imagem mais natalícia', 'muda para uma imagem de Natal'] as $p) {
             $this->assertTrue(PostWriter::pedeFoto($p), $p);
         }
         foreach (['título mais curto', 'o texto da imagem está grande', 'acrescenta o LinkedIn', 'muda a data para sexta'] as $p) {

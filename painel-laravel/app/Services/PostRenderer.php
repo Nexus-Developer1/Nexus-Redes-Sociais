@@ -568,6 +568,13 @@ class PostRenderer
         if (($d['imagem_aviso'] ?? '') === 'foto') {
             $limpo['imagem_aviso'] = 'foto';
         }
+        // Tamanho da letra (17 dez) e a foto que estava antes da última troca ("muda para a imagem anterior")
+        if (in_array($d['tamanho_letra'] ?? '', ['pequena', 'grande'], true)) {
+            $limpo['tamanho_letra'] = $d['tamanho_letra'];
+        }
+        if (is_string($d['foto_anterior'] ?? null) && basename($d['foto_anterior']) === $d['foto_anterior']) {
+            $limpo['foto_anterior'] = $d['foto_anterior'];
+        }
         if (in_array($d['icone'] ?? '', self::ICONES, true)) {
             $limpo['icone'] = $d['icone'];
         }

@@ -155,8 +155,15 @@
 
                         {{-- Pormenores: raramente se mudam --}}
                         <details class="mais-campos" data-modelos="dica produto aviso evento montra caso testemunho equipa">
-                            <summary>Mais opções da imagem <small>ícone, botão e tema</small></summary>
+                            <summary>Mais opções da imagem <small>ícone, botão, tema e letra</small></summary>
                             <div class="mais-campos-corpo">
+                                <label>Tamanho da letra
+                                    <select data-campo="tamanho_letra">
+                                        <option value="">Normal</option>
+                                        <option value="pequena">Mais pequena</option>
+                                        <option value="grande">Maior</option>
+                                    </select>
+                                </label>
                                 <div class="dupla">
                                     <label data-modelos="dica produto evento montra">Ícone
                                         <select data-campo="icone">

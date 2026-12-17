@@ -256,11 +256,14 @@
   if (N === 0 && SLIDES.length) post.appendChild(h('div', 'deslize', ['›››']));
 
   // ---------- ajustar o texto ao espaço ----------
-  var t0 = TITULO[modelo] * ESCALA[formato];
+  // "tamanho_letra" (17 dez): pequena / grande, pedido no editor ou à IA ("as letras estão muito grandes").
+  // O aviso com foto tem um título de 3 caixas por cima da foto: mais pequeno do que o tamanho do aviso habitual.
+  var LETRA = { pequena: 0.8, grande: 1.15 }[P.tamanho_letra] || 1;
+  var t0 = TITULO[modelo] * ESCALA[formato] * LETRA * (modelo === 'aviso' && !ooo ? 0.72 : 1);
   var t = t0;
   function aplica() {
     post.style.setProperty('--t', t + 'px');
-    post.style.setProperty('--x', Math.max(28, 36 * Math.max(0.8, t / t0)) + 'px');
+    post.style.setProperty('--x', Math.max(28 * Math.min(1, LETRA), 36 * LETRA * Math.max(0.8, t / t0)) + 'px');
   }
   // inteiro = cada linha do título fica numa só linha (sem partir a meio).
   function cabe(inteiro) {
