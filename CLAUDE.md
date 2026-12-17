@@ -64,6 +64,7 @@ Sistema que cria posts para as redes sociais da NEXUS de forma autónoma.
   Cartão do post: só imagem, título, data · redes, legenda e botões; o secundário (Instagram, Stories, imagem grande, outra foto,
   origem, histórico) está no menu "⋯" (`details.mais-opcoes`). Clicar na imagem abre a pré-visualização do Instagram
   (`painel/instagram.blade.php`). O estado só aparece quando diz algo (Atrasado, Em criação, Alteração pedida).
+  **17 dez ("organiza melhor a informação"):** imagem de 190 px; uma linha "quando" (data, que fica laranja se atrasado, e o estado: "Atrasado: a data já passou", com a explicação ao passar o rato) e outra "onde" (redes e Parceiros em etiquetas, `.rede-chip`); a legenda corta em 3 linhas inteiras (`line-clamp`); a caixa amarela do atraso saiu (fica a confirmação do "Aprovar"); os botões ficam sempre no fundo do cartão.
   Editor: uma coluna de campos por passos (1 Texto da imagem · 2 Fundo · 3 Legenda · 4 Publicação) dentro de `#design`
   (o editor.js só lê `[data-campo]` dentro de `#design`); ícone, botão e tema (`rodape`, para a capa do email) em "Mais opções da imagem"; o campo "etiqueta" saiu a 25 nov (já não aparecia na imagem); na legenda,
   "Escrever com IA" à vista e o resto em "Melhorar com IA". Aviso: sai na véspera, por isso a "Data" da imagem = dia seguinte

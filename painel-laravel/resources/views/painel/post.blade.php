@@ -116,7 +116,8 @@
             @endif
         </div>
 
-        <div class="meta">
+        {{-- 17 dez ("organiza melhor a informação"): quando (data e estado) numa linha, onde (redes e parceiros) noutra --}}
+        <div class="meta meta-quando{{ $atrasado ? ' meta--atrasado' : '' }}">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="meta-icone"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M16 3v4M8 3v4M3 10h18"></path></svg>
             @if ($post->isEditable() && ! $post->aRefazer())
                 {{-- Clicar na data abre um campo para a mudar logo aqui --}}
@@ -133,20 +134,26 @@
             @else
                 <span>{{ $post->whenLabel() }}</span>
             @endif
-            <span class="sep">·</span>
-            <span class="redes-txt">{{ implode(' · ', $post->networks ?? []) }}</span>
-            @if ($post->enviar_parceiros)
-                <span class="sep">·</span>
-                <span class="redes-txt parceiros-txt" title="Vai também por email aos parceiros, à hora da publicação">✉ {{ $post->parceiros_enviado_em ? 'Enviado aos parceiros' : 'Parceiros' }}</span>
-            @endif
             {{-- Estado só quando diz alguma coisa: em cada secção quase todos os posts têm o mesmo --}}
             @if ($atrasado)
-                <span class="estado estado-atrasado" title="A hora marcada já passou ou falta menos de uma hora">Atrasado</span>
+                <span class="estado estado-atrasado"
+                      title="{{ $post->scheduled_at->isPast() ? 'A data marcada já passou.' : 'Falta menos de uma hora para a data marcada.' }} Se aprovar agora, sai {{ $metaLigada ? 'na próxima publicação automática (até 5 minutos)' : 'logo que a Meta estiver ligada' }}. Para mudar a data, carregue nela.">{{ $post->scheduled_at->isPast() ? 'Atrasado: a data já passou' : 'Atrasado: falta menos de 1 hora' }}</span>
             @endif
             @if ($post->aRefazer() || in_array($post->status, [\App\Models\Post::CREATING, \App\Models\Post::REVISING], true) || ! empty($mostrarEstado))
                 <span class="estado estado-{{ $post->aRefazer() ? 'revising' : $post->status }}">{{ $post->aRefazer() ? 'A IA está a refazer' : $post->statusLabel() }}</span>
             @endif
         </div>
+        @if ($post->networks || $post->enviar_parceiros)
+            <div class="meta meta-onde">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="meta-icone"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7"/><path d="M16 6l-4-4-4 4"/><path d="M12 2v13"/></svg>
+                @foreach ($post->networks ?? [] as $rede)
+                    <span class="rede-chip">{{ $rede }}</span>
+                @endforeach
+                @if ($post->enviar_parceiros)
+                    <span class="rede-chip parceiros-txt" title="Vai também por email aos parceiros, à hora da publicação">✉ {{ $post->parceiros_enviado_em ? 'Enviado aos parceiros' : 'Parceiros' }}</span>
+                @endif
+            </div>
+        @endif
 
         @if ($post->caption)
             <div class="legenda-post" data-legenda>{{ $post->caption }}</div>
@@ -194,15 +201,9 @@
 
         {{-- Botões: o principal à esquerda, o perigoso à direita --}}
         @if ($post->status === \App\Models\Post::PENDING)
-            @if ($atrasado)
-                <p class="nota-atraso">
-                    {{ $post->scheduled_at->isPast() ? 'A data marcada já passou.' : 'Falta menos de uma hora para a data marcada.' }}
-                    Se aprovar agora, sai {{ $metaLigada ? 'na próxima publicação automática (até 5 minutos)' : 'logo que a Meta estiver ligada' }}. Pode mudar a data em “Mudar data”.
-                </p>
-            @endif
             <div class="acoes">
                 <form method="POST" action="{{ route('posts.approve', $post) }}"
-                      @if ($atrasado) data-confirm="A data marcada ({{ $post->whenLabel() }}) já passou ou está quase. O post sai logo. Aprovar na mesma?" @endif>
+                      @if ($atrasado) data-confirm="A data marcada ({{ $post->whenLabel() }}) já passou ou está quase. O post sai {{ $metaLigada ? 'logo' : 'logo que a Meta estiver ligada' }}. Aprovar na mesma?" @endif>
                     @csrf
                     {{-- a versão que a pessoa está a ver: se o post mudar entretanto, a aprovação é recusada --}}
                     <input type="hidden" name="versao" value="{{ $post->updated_at?->timestamp }}">

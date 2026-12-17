@@ -1273,3 +1273,25 @@ a.nivel:hover { text-decoration: underline; filter: brightness(.96); }
 .musica-texto small { color: var(--texto-medio); font-size: .8125rem; }
 .nota-musicas { margin: 0; font-size: .8125rem; color: var(--texto-medio); }
 @media (max-width: 900px) { .lista-musicas li { grid-template-columns: 1fr; } }
+
+/* ---------- Cartão do post (17 dez, "organiza melhor a informação desta página") ----------
+   imagem maior; "quando" (data e estado) e "onde" (redes em etiquetas) em linhas separadas; a legenda corta em 3 linhas
+   inteiras (sem meia frase a desaparecer); sem a caixa amarela do atraso (vai no "Atrasado"); botões sempre no fundo. */
+.post { grid-template-columns: 190px minmax(0, 1fr); align-items: stretch; }
+.post--ideia { grid-template-columns: 88px minmax(0, 1fr); }
+.post-imagem { align-self: start; }
+.post .corpo { gap: 8px; }
+.post .cabeca h2 { font-size: 17px; }
+.post .meta-quando { color: var(--texto-forte); font-weight: 500; }
+.post .meta--atrasado .quando { color: var(--aviso-500); }
+.post .meta-onde { gap: 5px; }
+.rede-chip { display: inline-flex; align-items: center; padding: 1px 8px; border-radius: 999px; background: var(--fundo, #F3F4F6); border: 1px solid var(--borda);
+  font-size: 12px; line-height: 1.6; color: var(--texto-medio); white-space: nowrap; }
+.rede-chip.parceiros-txt { background: var(--verde-50, #F0FDF4); border-color: var(--verde-100, #DCFCE7); color: var(--verde-600, #16A34A); }
+.post .legenda-post { margin-top: 2px; }
+.legenda-post[data-legenda]:not(.aberta) { max-height: none; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
+.legenda-post.cortada:not(.aberta) { -webkit-mask-image: none; mask-image: none; }
+.ver-mais { margin-top: -2px; font-size: 12.5px; text-decoration: none; }
+.ver-mais:hover { text-decoration: underline; }
+.post .corpo > .acoes:last-child { margin-top: auto; padding-top: 4px; }
+@media (max-width: 520px) { .post { grid-template-columns: minmax(0, 1fr); } }
