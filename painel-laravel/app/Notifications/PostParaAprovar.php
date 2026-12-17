@@ -33,8 +33,8 @@ class PostParaAprovar extends Notification
         }
         $emails = config('painel.emails_aprovacao');
         if (! $emails) {
-            Notificacoes::send(User::aprovadores()->when($exceto, fn ($q) => $q->whereKeyNot($exceto->id))->get()
-                ->filter(fn (User $u) => $u->podeAprovarAgora()), new self($post, null, null, $lembrete));
+            Notificacoes::send(User::when($exceto, fn ($q) => $q->whereKeyNot($exceto->id))->get()
+                ->filter(fn (User $u) => $u->temAcessoAgora()), new self($post, null, null, $lembrete));
 
             return;
         }
@@ -46,8 +46,8 @@ class PostParaAprovar extends Notification
             }
             $conta = User::where('email', $email)->first();
             if ($conta) {
-                if (! $conta->podeAprovarAgora()) {
-                    continue; // passou a editor ou perdeu o acesso: já não recebe os pedidos
+                if (! $conta->temAcessoAgora()) {
+                    continue; // perdeu o acesso no portal: já não recebe os pedidos
                 }
                 $conta->notify(new self($post, null, null, $lembrete));
             } elseif ($admin) {

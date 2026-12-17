@@ -18,54 +18,25 @@ class User extends Authenticatable
     use HasFactory, Notifiable;
 
     /**
-     * Papéis no painel (16 dez). Com o portal ligado vêm da Gestão do portal; sem ele, da página Utilizadores.
-     * Sem papel (contas antigas) conta como aprovador: até aqui todos aprovavam.
+     * Pode decidir sobre os posts neste momento (17 dez: só há administradores; quem tem acesso pode tudo). Com o portal
+     * ligado, confirma-se lá: a conta local só se atualiza quando a pessoa abre o painel, e quem perdeu o acesso ou foi
+     * desativado no portal não pode continuar a decidir pelos links dos emails nem a recebê-los. Se o portal não
+     * responder, não pode (nunca decide sem confirmar).
      */
-    public const PAPEIS = [
-        'admin' => 'Administrador',
-        'aprovador' => 'Aprovador',
-        'editor' => 'Editor',
-    ];
-
-    /** Aprova, rejeita, pede alterações, desfaz, elimina e gere os parceiros. O editor não. */
-    public function podeAprovar(): bool
-    {
-        return $this->is_admin || $this->papel !== 'editor';
-    }
-
-    /**
-     * Pode aprovar neste momento. Com o portal ligado, confirma-se lá: o papel da conta local só se atualiza quando a
-     * pessoa abre o painel, e quem passou a editor, perdeu o acesso ou foi desativado no portal não pode continuar a
-     * decidir pelos links dos emails nem a recebê-los. Se o portal não responder, não pode (nunca decide sem confirmar).
-     */
-    public function podeAprovarAgora(): bool
+    public function temAcessoAgora(): bool
     {
         if (! config('portal.ligado')) {
-            return $this->podeAprovar();
+            return true;
         }
         try {
             $pessoa = UtilizadorSuite::whereRaw('lower(email) = ?', [mb_strtolower(trim((string) $this->email))])->first();
-            if (! $pessoa || ! $pessoa->ativo || $pessoa->papel === 'cliente' || ! $pessoa->temAcesso()) {
-                return false;
-            }
 
-            return $pessoa->papelNoPainel() !== 'editor';
+            return $pessoa && $pessoa->ativo && $pessoa->papel !== 'cliente' && $pessoa->temAcesso();
         } catch (\Throwable $e) {
-            \Illuminate\Support\Facades\Log::warning('Portal: não foi possível confirmar o papel da conta #'.$this->id.': '.$e->getMessage());
+            \Illuminate\Support\Facades\Log::warning('Portal: não foi possível confirmar o acesso da conta #'.$this->id.': '.$e->getMessage());
 
             return false;
         }
-    }
-
-    /** Quem recebe os pedidos de aprovação (emails e lembretes). */
-    public function scopeAprovadores($query)
-    {
-        return $query->where(fn ($q) => $q->where('is_admin', true)->orWhereNull('papel')->orWhere('papel', '!=', 'editor'));
-    }
-
-    public function nomePapel(): string
-    {
-        return self::PAPEIS[$this->is_admin ? 'admin' : ($this->papel ?? 'aprovador')] ?? 'Aprovador';
     }
 
     /**

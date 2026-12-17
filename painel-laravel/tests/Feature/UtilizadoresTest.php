@@ -41,7 +41,7 @@ class UtilizadoresTest extends TestCase
             ->assertSessionHas('password');
 
         $ana = User::firstWhere('email', 'ana@nexus-solutions.pt');
-        $this->assertFalse($ana->is_admin);
+        $this->assertTrue($ana->is_admin); // só há administradores (17 dez)
         [$email, $pass] = session('password');
         $this->assertTrue(Hash::check($pass, $ana->password));
 
@@ -62,7 +62,6 @@ class UtilizadoresTest extends TestCase
     public function test_fica_sempre_um_admin_e_ninguem_se_remove_a_si(): void
     {
         $admin = $this->admin();
-        $this->actingAs($admin)->post("/utilizadores/{$admin->id}/papel", ['papel' => 'editor'])->assertSessionHas('erro');
         $this->actingAs($admin)->post("/utilizadores/{$admin->id}/remover")->assertSessionHas('erro');
         $this->assertTrue($admin->fresh()->is_admin);
 

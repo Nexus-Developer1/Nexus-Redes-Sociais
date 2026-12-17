@@ -3,13 +3,10 @@
 @section('title', 'Utilizadores')
 
 @section('body')
-@php
-    $admins = $users->where('is_admin', true)->count();
-@endphp
 
 <div class="pagina">
     <x-cabecalho titulo="Utilizadores"
-                 sub="{{ $users->count() }} {{ $users->count() === 1 ? 'pessoa pode' : 'pessoas podem' }} entrar no painel · {{ $admins }} {{ $admins === 1 ? 'administrador' : 'administradores' }}">
+                 sub="{{ $users->count() }} {{ $users->count() === 1 ? 'pessoa pode' : 'pessoas podem' }} entrar no painel">
         <button type="button" class="btn btn-principal" data-abrir-dialogo="dlg-utilizador">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
             Adicionar pessoa
@@ -41,7 +38,6 @@
                     <b>{{ $u->name }}</b> @if ($u->is(auth()->user()))<small>(você)</small>@endif
                     <div class="origem">{{ $u->email }}</div>
                 </div>
-                <span @class(['estado', 'estado-approved' => $u->is_admin, 'user-papel'])>{{ $u->nomePapel() }}</span>
                 <div class="user-acoes">
                     <form method="POST" action="{{ route('users.reset', $u) }}"
                           data-confirm="Criar uma palavra-passe nova para {{ $u->name }}? A atual deixa de funcionar.">
@@ -52,16 +48,8 @@
                             <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>
                         </summary>
                         <div class="mais-painel">
-                            {{-- Papéis (16 dez): Administrador / Aprovador (decide sobre os posts) / Editor (cria e edita, não decide) --}}
-                            @foreach (\App\Models\User::PAPEIS as $chavePapel => $nomePapel)
-                                @continue($u->nomePapel() === $nomePapel)
-                                <form method="POST" action="{{ route('users.papel', $u) }}">
-                                    @csrf<input type="hidden" name="papel" value="{{ $chavePapel }}">
-                                    <button type="submit" class="mais-item">Passar a {{ mb_strtolower($nomePapel) }}</button>
-                                </form>
-                            @endforeach
                             @unless ($u->is(auth()->user()))
-                                <form method="POST" action="{{ route('users.destroy', $u) }}" class="mais-separado"
+                                <form method="POST" action="{{ route('users.destroy', $u) }}"
                                       data-confirm="Remover a conta de {{ $u->name }}? O histórico dos posts mantém-se.">
                                     @csrf<button type="submit" class="mais-item mais-perigo">Remover a conta</button>
                                 </form>
@@ -73,7 +61,7 @@
         @endforeach
     </div>
 
-    <p class="resumo-ia-nota">Todos podem pedir, criar, editar e aprovar posts. Os administradores também gerem esta página.</p>
+    <p class="resumo-ia-nota">Todos são administradores: pedem, criam, editam e aprovam posts e gerem esta página.</p>
 </div>
 
 {{-- "Adicionar pessoa": abre por cima da página (volta a abrir sozinho se faltar algum dado) --}}
@@ -93,12 +81,6 @@
             <input id="u-email" type="email" name="email" required maxlength="150" value="{{ old('email') }}" placeholder="ana@nexus-solutions.pt">
             @error('email')<div class="erro">{{ $message }}</div>@enderror
 
-            <label for="papel">Papel <small>Aprovador: decide sobre os posts · Editor: cria e edita, não aprova · Administrador: tudo e esta página</small></label>
-            <select id="papel" name="papel">
-                @foreach (\App\Models\User::PAPEIS as $chavePapel => $nomePapel)
-                    <option value="{{ $chavePapel }}" @selected(old('papel', 'aprovador') === $chavePapel)>{{ $nomePapel }}</option>
-                @endforeach
-            </select>
             <p class="dialogo-nota">É criada uma palavra-passe temporária, que aparece nesta página para enviar à pessoa.</p>
         </div>
         <div class="dialogo-acoes">

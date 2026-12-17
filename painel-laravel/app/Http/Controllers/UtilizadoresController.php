@@ -31,13 +31,11 @@ class UtilizadoresController extends Controller
         $data = $request->validate([
             'name' => ['required', 'string', 'max:100'],
             'email' => ['required', 'email', 'max:150', 'unique:users,email'],
-            'papel' => ['nullable', 'in:'.implode(',', array_keys(User::PAPEIS))],
         ], ['email.unique' => 'Já existe uma conta com esse email.']);
 
         $password = $this->novaPassword();
         $user = User::create(['name' => $data['name'], 'email' => $data['email'], 'password' => $password]);
-        $papel = $data['papel'] ?? 'aprovador';
-        $user->forceFill(['papel' => $papel, 'is_admin' => $papel === 'admin'])->save();
+        $user->forceFill(['is_admin' => true])->save(); // só há administradores (17 dez)
 
         return back()->with('password', [$user->email, $password])
             ->with('ok', "Conta criada para {$user->name}.");
@@ -54,19 +52,6 @@ class UtilizadoresController extends Controller
 
         return back()->with('password', [$user->email, $password])
             ->with('ok', "Palavra-passe nova para {$user->name}.");
-    }
-
-    /** Muda o papel (Administrador / Aprovador / Editor). Só sem o portal: com ele, o papel escolhe-se na Gestão do portal. */
-    public function papel(Request $request, User $user): RedirectResponse
-    {
-        $this->soAdmin($request);
-        $papel = $request->validate(['papel' => ['required', 'in:'.implode(',', array_keys(User::PAPEIS))]])['papel'];
-        if ($user->is_admin && $papel !== 'admin' && $this->ultimoAdmin($user)) {
-            return back()->with('erro', 'Tem de ficar pelo menos um administrador.');
-        }
-        $user->forceFill(['papel' => $papel, 'is_admin' => $papel === 'admin'])->save();
-
-        return back()->with('ok', "{$user->name} passou a ".mb_strtolower(User::PAPEIS[$papel]).'.');
     }
 
     public function destroy(Request $request, User $user): RedirectResponse

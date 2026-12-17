@@ -56,22 +56,20 @@ class EntrarPeloPortal
         }
     }
 
-    /** A conta local com o mesmo email (o nome e o "administrador" vêm do portal). */
+    /** A conta local com o mesmo email (o nome vem do portal; quem tem acesso é administrador, 17 dez). */
     private function contaLocal(UtilizadorSuite $pessoa): User
     {
         $email = mb_strtolower(trim((string) $pessoa->email));
         $nome = trim((string) $pessoa->nome) ?: $email;
-        $papel = $pessoa->papelNoPainel(); // Administrador / Aprovador / Editor, escolhido na Gestão do portal
-        $admin = $papel === 'admin';
         $local = User::where('email', $email)->first();
         if (! $local) {
             $local = new User;
-            $local->forceFill(['name' => $nome, 'email' => $email, 'password' => Str::password(40), 'is_admin' => $admin, 'papel' => $papel])->save();
+            $local->forceFill(['name' => $nome, 'email' => $email, 'password' => Str::password(40), 'is_admin' => true])->save();
 
             return $local;
         }
-        if ($local->name !== $nome || (bool) $local->is_admin !== $admin || $local->papel !== $papel) {
-            $local->forceFill(['name' => $nome, 'is_admin' => $admin, 'papel' => $papel])->save();
+        if ($local->name !== $nome || ! $local->is_admin) {
+            $local->forceFill(['name' => $nome, 'is_admin' => true])->save();
         }
 
         return $local;

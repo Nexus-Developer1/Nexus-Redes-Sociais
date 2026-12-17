@@ -1222,9 +1222,6 @@ a.nivel:hover { text-decoration: underline; filter: brightness(.96); }
   .tipos-grupo-caixa { grid-row: span 2; grid-template-rows: subgrid; }
 }
 
-/* Papéis (16 dez): o editor vê os posts para aprovar, mas não decide */
-.nota-editor { align-self: center; font-size: .875rem; color: var(--texto-medio); }
-
 /* ---------- Reels (17 dez): opções no editor e página das músicas ---------- */
 .reel-opcoes { border: 1px solid var(--borda); border-radius: 12px; padding: 12px 14px 10px; margin: 12px 0 0; display: flex; flex-direction: column; gap: 10px; }
 .reel-opcoes legend { font-weight: 600; font-size: .875rem; padding: 0 6px; }

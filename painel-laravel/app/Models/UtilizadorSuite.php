@@ -41,40 +41,14 @@ class UtilizadorSuite extends Model implements Authenticatable
         return ['ativo' => 'boolean', 'password_alterada_em' => 'datetime'];
     }
 
-    /** Tem o painel atribuído no portal (e a aplicação está ativa lá). */
+    /** Tem o painel atribuído no portal (e a aplicação está ativa lá). Quem tem acesso é administrador do painel. */
     public function temAcesso(): bool
-    {
-        return $this->acesso() !== null;
-    }
-
-    /** O acesso a este painel no portal (com o papel escolhido na Gestão), ou null. */
-    public function acesso(): ?object
     {
         return DB::connection(config('portal.ligacao'))->table('acessos')
             ->join('aplicacoes', 'aplicacoes.id', '=', 'acessos.aplicacao_id')
             ->where('aplicacoes.chave', config('portal.chave'))
             ->where('aplicacoes.activa', true)
             ->where('acessos.utilizador_id', $this->id)
-            ->first(['acessos.papel']);
-    }
-
-    /**
-     * Papel neste painel: o administrador da suite é admin; os outros, o papel do acesso (Administrador, Aprovador ou
-     * Editor, na Gestão do portal). Acessos sem papel (os de antes de 16 dez) contam como aprovador.
-     */
-    public function papelNoPainel(): string
-    {
-        if ($this->ehAdmin()) {
-            return 'admin';
-        }
-        $papel = $this->acesso()?->papel;
-
-        return isset(\App\Models\User::PAPEIS[$papel]) ? $papel : 'aprovador';
-    }
-
-    /** Administrador da suite: pode gerir os acessos na Gestão do portal. */
-    public function ehAdmin(): bool
-    {
-        return $this->papel === 'admin';
+            ->exists();
     }
 }

@@ -92,68 +92,55 @@ class PortalTest extends TestCase
             ->assertSee('Davide Fonseca')
             ->assertSee('https://portal.teste/portal/sair', false)              // sair = sair da suite
             ->assertSee('class="lateral__marca" href="https://portal.teste/portal"', false); // o logótipo volta ao portal
-        // a mesma conta local (os posts e o histórico continuam dela), com o nome e o "administrador" do portal
+        // a mesma conta local (os posts e o histórico continuam dela), com o nome do portal; quem tem acesso é administrador
         $this->assertSame(1, User::count());
         $this->assertSame('Davide Fonseca', $antiga->fresh()->name);
-        $this->assertFalse($antiga->fresh()->is_admin);
+        $this->assertTrue($antiga->fresh()->is_admin);
     }
 
-    public function test_o_papel_vem_do_acesso_na_gestao_do_portal(): void
+    public function test_quem_tem_acesso_e_administrador_e_decide(): void
     {
+        // Mesmo um acesso antigo com papel "editor" (17 dez: os papéis saíram) é administrador
         $p = $this->pessoa();
-        $acesso = fn ($papel) => DB::connection('suite')->table('acessos')->where('utilizador_id', $p->id)->update(['papel' => $papel]);
-
-        // sem papel (acessos de antes de 16 dez): aprovador, como até aqui
-        $this->withSession($this->sessaoDoPortal($p))->get(route('painel'))->assertOk();
-        $this->assertSame('aprovador', User::firstWhere('email', 'dfonseca@nxs.pt')->papel);
-
-        // "Editor" na Gestão do portal: entra, mas não decide
-        $acesso('editor');
+        DB::connection('suite')->table('acessos')->where('utilizador_id', $p->id)->update(['papel' => 'editor']);
         $post = \App\Models\Post::create(['title' => 'Para decidir', 'caption' => 'x', 'networks' => ['Instagram'], 'status' => 'pending',
             'scheduled_at' => now()->addDay(), 'image_path' => 'imagens-posts/teste.png']);
-        $this->withSession($this->sessaoDoPortal($p))->get(route('painel'))->assertOk()
-            ->assertSee('À espera de um aprovador')->assertDontSee(route('posts.approve', $post));
-        $this->assertSame('editor', User::firstWhere('email', 'dfonseca@nxs.pt')->papel);
-        $this->withSession($this->sessaoDoPortal($p))->post(route('posts.approve', $post))->assertForbidden();
-        $this->assertSame('pending', $post->fresh()->status);
 
-        // "Aprovador": volta a poder
-        $acesso('aprovador');
-        $this->withSession($this->sessaoDoPortal($p))->get(route('painel'))->assertSee(route('posts.approve', $post), false);
+        $this->withSession($this->sessaoDoPortal($p))->get(route('painel'))->assertOk()->assertSee(route('posts.approve', $post), false);
+        $this->assertTrue(User::firstWhere('email', 'dfonseca@nxs.pt')->is_admin);
+        $this->withSession($this->sessaoDoPortal($p))->post(route('posts.approve', $post))->assertRedirect();
+        $this->assertSame('approved', $post->fresh()->status);
     }
 
-    public function test_quem_passou_a_editor_no_portal_ja_nao_decide_pelo_email_nem_o_recebe(): void
+    public function test_quem_perdeu_o_acesso_no_portal_ja_nao_decide_pelo_email_nem_o_recebe(): void
     {
         config(['painel.emails_ligados' => true, 'painel.emails_aprovacao' => []]);
         \Illuminate\Support\Facades\Notification::fake();
         $p = $this->pessoa();
-        $this->withSession($this->sessaoDoPortal($p))->get(route('painel'))->assertOk(); // conta local: aprovador
+        $this->withSession($this->sessaoDoPortal($p))->get(route('painel'))->assertOk(); // cria a conta local
         $local = User::firstWhere('email', 'dfonseca@nxs.pt');
         $post = \App\Models\Post::create(['title' => 'Para decidir', 'caption' => 'x', 'networks' => ['Instagram'], 'status' => 'pending',
             'scheduled_at' => now()->addDay(), 'image_path' => 'imagens-posts/teste.png']);
         $link = \App\Http\Controllers\EmailDecisionController::link($post, $local, 'aprovar');
 
-        // Passa a Editor na Gestão do portal e não volta a abrir o painel: a conta local ainda diz "aprovador"
-        DB::connection('suite')->table('acessos')->where('utilizador_id', $p->id)->update(['papel' => 'editor']);
-        $this->assertSame('aprovador', $local->fresh()->papel);
-
-        $this->get($link)->assertOk()->assertSee('já não pode aprovar posts');
-        $this->post($link)->assertOk()->assertSee('já não pode aprovar posts');
+        // Tiram-lhe o acesso na Gestão do portal e não volta a abrir o painel
+        DB::connection('suite')->table('acessos')->where('utilizador_id', $p->id)->delete();
+        $this->get($link)->assertOk()->assertSee('já não tem acesso ao painel');
+        $this->post($link)->assertOk()->assertSee('já não tem acesso ao painel');
         $this->assertSame('pending', $post->fresh()->status);
-
         \App\Notifications\PostParaAprovar::enviar($post);
         \Illuminate\Support\Facades\Notification::assertNotSentTo($local, \App\Notifications\PostParaAprovar::class);
 
-        // Sem acesso nenhum ao painel no portal: também não
-        DB::connection('suite')->table('acessos')->where('utilizador_id', $p->id)->delete();
-        $this->get($link)->assertSee('já não pode aprovar posts');
+        // Desativado no portal: também não
+        DB::connection('suite')->table('acessos')->insert(['utilizador_id' => $p->id, 'aplicacao_id' => 1]);
+        DB::connection('suite')->table('utilizadores')->where('id', $p->id)->update(['ativo' => false]);
+        $this->get($link)->assertSee('já não tem acesso ao painel');
 
-        // De volta a Aprovador: o link serve outra vez
-        DB::connection('suite')->table('acessos')->insert(['utilizador_id' => $p->id, 'aplicacao_id' => 1, 'papel' => 'aprovador']);
+        // Ativo e com acesso: o link serve outra vez
+        DB::connection('suite')->table('utilizadores')->where('id', $p->id)->update(['ativo' => true]);
         $this->post($link)->assertOk();
         $this->assertSame('approved', $post->fresh()->status);
     }
-
     public function test_primeira_vez_cria_a_conta_local(): void
     {
         $p = $this->pessoa(['nome' => 'Ana Admin', 'email' => 'ana@nxs.pt', 'papel' => 'admin']);
