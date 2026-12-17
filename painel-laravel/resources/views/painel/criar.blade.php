@@ -45,7 +45,7 @@
         <fieldset class="tipos-post">
             <legend>Tipo de post</legend>
             {{-- largura toda (16 dez): em ecrãs largos os grupos ficam lado a lado e cada tipo é um cartão com a miniatura em cima --}}
-            <div class="tipos-grupos" style="--total: {{ count($modelos) }}">
+            <div class="tipos-grupos" style="--total: {{ count($modelos) }}; --meio: {{ (int) ceil(count($modelos) / 2) }}">
             @foreach ($grupos as $grupo => $doGrupo)
                 <div class="tipos-grupo-caixa" style="--colunas: {{ count(array_intersect($doGrupo, $modelos)) }}">
                 <p class="tipos-grupo">{{ $grupo }}</p>
@@ -57,12 +57,12 @@
                                 @if (is_file(public_path("img/tipos/{$m}.jpg")))
                                     <img src="{{ asset("img/tipos/{$m}.jpg") }}" alt="" width="320" height="400" loading="lazy">
                                 @endif
+                                <svg class="tipo-visto" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>
                             </span>
                             <span class="tipo-texto">
                                 <b>{{ \App\Services\PostRenderer::NOMES[$m] ?? ucfirst($m) }}</b>
                                 <small>{{ $descricoes[$m] ?? '' }}</small>
                             </span>
-                            <svg class="tipo-visto" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>
                         </label>
                     @endforeach
                 </div>
