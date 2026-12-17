@@ -245,13 +245,13 @@ body.camada-resto .post > main :is(.titulo, .frase-titulo, .bloco-numero, .montr
 /* ---------- Tipos novos (17 dez): caso de cliente, testemunho, equipa e bastidores ---------- */
 /* etiqueta verde por cima do título ("CASO DE SUCESSO", "EQUIPA NEXUS") */
 .etiqueta-tipo { align-self: flex-start; margin-bottom: 18px; padding: 9px 22px 5px; border-radius: 999px; background: var(--verde);
-  color: var(--verde-escuro); font-size: 26px; font-weight: 700; letter-spacing: 3px; text-transform: uppercase; }
+  color: var(--verde-escuro); font-size: 30px; font-weight: 700; letter-spacing: 3px; text-transform: uppercase; }
 /* caso: o cliente por baixo da etiqueta */
 .cliente { margin-bottom: 18px; font-size: calc(var(--x) * 1.05); font-weight: 700; letter-spacing: 2px; text-transform: uppercase;
   text-shadow: 0 2px 10px rgba(0,0,0,.6); }
 .m-caso .pontos { margin-top: 22px; }
 /* testemunho: aspas verdes, a citação numa caixa e quem a disse com um traço verde */
-.aspas { height: 96px; margin: 0 0 -6px -4px; font-family: Georgia, "Times New Roman", serif; font-size: 230px; line-height: 1; color: var(--verde); }
+.aspas { height: 120px; margin: 0 0 -4px -6px; font-family: Georgia, "Times New Roman", serif; font-size: 300px; line-height: 1; color: var(--verde); }
 .citacao { background: rgba(0, 77, 49, .93); border-radius: 18px; padding: 34px 40px 28px; font-size: var(--t); line-height: 1.24;
   font-weight: 600; letter-spacing: .3px; }
 .citacao em { text-shadow: none; }

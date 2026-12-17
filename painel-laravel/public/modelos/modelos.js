@@ -15,7 +15,7 @@
   var FORMATOS = { '4:5': 'f-4x5', '1:1': 'f-1x1', '9:16': 'f-9x16' };
   var ESCALA = { '4:5': 1, '1:1': 0.86, '9:16': 1.1 };
   var TITULO = { dica: 88, produto: 80, aviso: 124, evento: 80, numero: 60, frase: 100, montra: 46, slide: 72, fecho: 110,
-    caso: 76, testemunho: 50, equipa: 84 };
+    caso: 76, testemunho: 62, equipa: 84 };
 
   var I = 'stroke-width="7"';
   var ICONES = {
