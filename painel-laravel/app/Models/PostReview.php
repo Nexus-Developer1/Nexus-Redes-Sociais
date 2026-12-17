@@ -38,7 +38,10 @@ class PostReview extends Model
         'partners_sent' => 'enviou por email aos parceiros',
     ];
 
-    protected $fillable = ['user_id', 'action', 'comment'];
+    protected $fillable = ['user_id', 'action', 'comment', 'imagens'];
+
+    /** imagens: os anexos do "Pedir alteração" (App\Support\AnexosPedido) */
+    protected $casts = ['imagens' => 'array'];
 
     public function post(): BelongsTo
     {

@@ -84,6 +84,18 @@ details.alterar[open] > summary { display: none; }
 .form-alterar { display: flex; flex-direction: column; gap: 8px; }
 .form-alterar label { font-weight: 600; font-size: 14px; }
 .form-alterar textarea { border: 1px solid #D1D5DB; border-radius: 8px; padding: 10px 12px; resize: vertical; }
+/* Imagens anexadas ao "Pedir alteração" (17 dez): miniaturas com × e a caixa a realçar ao arrastar */
+.form-alterar textarea.a-largar { border-color: var(--verde-600); background: var(--verde-50); }
+.form-alterar .acoes .anexar { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; }
+.anexos-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.anexos-lista li { position: relative; width: 72px; height: 72px; border-radius: 8px; overflow: hidden; border: 1px solid var(--borda); background: var(--fundo); }
+.anexos-lista img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.anexos-lista button { position: absolute; top: 3px; right: 3px; width: 22px; height: 22px; border: 0; border-radius: 50%; cursor: pointer;
+  background: rgba(17,24,39,.75); color: #fff; font-size: 14px; line-height: 1; }
+.anexos-ajuda { color: var(--texto-medio); font-size: 12px; }
+.anexos-mini { display: flex; gap: 6px; margin-top: 8px; }
+.anexos-mini img { width: 56px; height: 56px; object-fit: cover; border-radius: 6px; border: 1px solid rgba(30,64,175,.25); display: block; }
+.anexo-ligacao { margin-left: 4px; font-size: .8125rem; }
 
 .bloco { background: #fff; border: 1px solid var(--borda); border-radius: var(--raio-g); padding: 18px; }
 .bloco h2 { margin: 0 0 12px; font-family: var(--fonte); font-weight: 600; font-size: 1.125rem; }

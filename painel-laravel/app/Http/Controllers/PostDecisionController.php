@@ -4,8 +4,12 @@ namespace App\Http\Controllers;
 
 use App\Models\Post;
 use App\Models\PostRequest;
+use App\Services\PostRenderer;
+use App\Support\AnexosPedido;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\File;
+use RuntimeException;
 
 /**
  * Decisões de uma pessoa sobre um post: aprovar, rejeitar, pedir alteração, desfazer.
@@ -49,11 +53,27 @@ class PostDecisionController extends Controller
         $this->mustBe($post, [Post::PENDING]);
         $data = $request->validate([
             'comment' => ['required', 'string', 'max:2000'],
+            // prints colados ou fotos (17 dez): a IA vê-os ao refazer o post
+            'imagens' => ['nullable', 'array', 'max:'.AnexosPedido::MAXIMO],
+            'imagens.*' => ['file', 'mimetypes:image/png,image/jpeg,image/webp,image/gif', 'max:10240'],
         ], [
             'comment.required' => 'Escreva o que quer mudar.',
+            'imagens.max' => 'No máximo '.AnexosPedido::MAXIMO.' imagens.',
+            'imagens.*.mimetypes' => 'Só imagens (PNG, JPG ou WebP).',
+            'imagens.*.max' => 'Cada imagem pode ter até 10 MB.',
         ]);
 
-        $this->decidir($post, [Post::PENDING], 'change_requested', Post::REVISING, $request, $data['comment']);
+        try {
+            $imagens = AnexosPedido::guardar($post, $request->file('imagens', []));
+        } catch (RuntimeException $e) {
+            return back()->withInput()->with('erro', $e->getMessage());
+        }
+        if (! $post->decide('change_requested', Post::REVISING, $request->user(), $data['comment'], [Post::PENDING], $imagens)) {
+            foreach ($imagens as $nome) {
+                File::delete(PostRenderer::pasta($post).'/'.$nome);
+            }
+            abort(409, 'Este post mudou entretanto (a IA ou outra pessoa mexeu nele). Atualize a página.');
+        }
 
         return back()->with('ok', app(\App\Services\Ia\ClienteIa::class)->configurado() && $post->design
             ? 'Pedido de alteração enviado: a IA refaz o post dentro de 1 a 2 minutos.'

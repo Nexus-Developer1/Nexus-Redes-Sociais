@@ -307,7 +307,7 @@ class Post extends Model
      * Regista uma decisão. Com $de, só muda se o post ainda estiver num desses estados (numa só operação na base
      * de dados): se a IA ou outra pessoa o mudou entretanto, nada é gravado e devolve false.
      */
-    public function decide(string $action, string $newStatus, ?User $user, ?string $comment = null, ?array $de = null): bool
+    public function decide(string $action, string $newStatus, ?User $user, ?string $comment = null, ?array $de = null, array $imagens = []): bool
     {
         $campos = ['status' => $newStatus, 'decided_by' => $user?->id, 'decided_at' => now()];
         if (in_array($action, ['change_requested', 'idea_swap'], true)) {
@@ -328,9 +328,18 @@ class Post extends Model
             'user_id' => $user?->id,
             'action' => $action,
             'comment' => $comment,
+            'imagens' => $imagens ?: null,
         ]);
 
         return true;
+    }
+
+    /** As imagens anexadas ao pedido de alteração em curso (as do último "Pedir alteração", se for este o pedido). */
+    public function anexosDoPedido(): array
+    {
+        $r = $this->reviews()->where('action', 'change_requested')->first();
+
+        return $r && $this->change_request !== null && $r->comment === $this->change_request ? array_values((array) $r->imagens) : [];
     }
 
     /** Já saiu nalguma rede? (então não se pode desfazer: a rede tem a versão publicada) */

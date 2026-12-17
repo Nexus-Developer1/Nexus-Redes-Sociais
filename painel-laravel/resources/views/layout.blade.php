@@ -189,6 +189,62 @@ document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape') document.querySelectorAll('details.mais-opcoes[open]').forEach(function (d) { d.open = false; d.querySelector('summary').focus(); });
 });
 
+// "Pedir alteração" com imagens (form[data-anexos]): colar um print (Ctrl+V) na caixa, arrastar imagens para ela ou
+// "Anexar imagem". As imagens vão no <input type=file> do formulário (DataTransfer), com miniatura e × para tirar.
+document.querySelectorAll('form[data-anexos]').forEach(function (form) {
+    var max = parseInt(form.dataset.anexos, 10) || 4;
+    var input = form.querySelector('input[type=file]');
+    var caixa = form.querySelector('textarea');
+    var lista = form.querySelector('.anexos-lista');
+    var ficheiros = [];
+    function mostrar() {
+        var dt = new DataTransfer();
+        ficheiros.forEach(function (f) { dt.items.add(f); });
+        input.files = dt.files;
+        lista.innerHTML = '';
+        lista.hidden = !ficheiros.length;
+        ficheiros.forEach(function (f, i) {
+            var li = document.createElement('li');
+            var img = document.createElement('img');
+            img.src = URL.createObjectURL(f);
+            img.alt = f.name;
+            var tirar = document.createElement('button');
+            tirar.type = 'button';
+            tirar.textContent = '×';
+            tirar.setAttribute('aria-label', 'Tirar a imagem');
+            tirar.addEventListener('click', function () { ficheiros.splice(i, 1); mostrar(); });
+            li.append(img, tirar);
+            lista.appendChild(li);
+        });
+    }
+    function juntar(lista) {
+        var imagens = Array.prototype.filter.call(lista || [], function (f) { return /^image\//.test(f.type); });
+        imagens.forEach(function (f) {
+            if (ficheiros.length >= max) return;
+            if (f.size > 10 * 1024 * 1024) { alert('“' + f.name + '” tem mais de 10 MB.'); return; }
+            ficheiros.push(f);
+        });
+        if (ficheiros.length >= max && imagens.length) caixa.title = 'No máximo ' + max + ' imagens.';
+        mostrar();
+        return imagens.length > 0;
+    }
+    form.querySelector('.anexar').addEventListener('click', function () { input.click(); });
+    input.addEventListener('change', function () {
+        var novos = Array.prototype.slice.call(input.files);
+        if (!novos.length) { mostrar(); return; } // "Cancelar" na janela de escolher: ficam as que já estavam
+        juntar(novos);
+    });
+    caixa.addEventListener('paste', function (e) {
+        if (juntar(e.clipboardData && e.clipboardData.files)) e.preventDefault(); // só se colou imagens; texto entra normalmente
+    });
+    caixa.addEventListener('dragover', function (e) { e.preventDefault(); caixa.classList.add('a-largar'); });
+    caixa.addEventListener('dragleave', function () { caixa.classList.remove('a-largar'); });
+    caixa.addEventListener('drop', function (e) {
+        caixa.classList.remove('a-largar');
+        if (e.dataTransfer && e.dataTransfer.files.length) { e.preventDefault(); juntar(e.dataTransfer.files); }
+    });
+});
+
 // "Cancelar" dentro de um <details> (Pedir alteração, Trocar tema) fecha-o.
 document.addEventListener('click', function (e) {
     var b = e.target.closest('[data-fechar-details]');

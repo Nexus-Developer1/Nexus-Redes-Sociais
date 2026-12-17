@@ -559,6 +559,32 @@ precisa de *renovar*', 'pontos' => []]))
         $this->assertSame(['pexels-123.jpg', 'foto'], [$post->fresh()->design['foto'], $post->fresh()->design['imagem_aviso']]);
     }
 
+    public function test_a_ia_ve_as_imagens_anexadas_e_pode_usar_uma_como_foto(): void
+    {
+        Http::fake(['ia.teste/*' => Http::response($this->respostaIa(['modelo' => 'dica', 'foto_anexo' => 2]))]);
+        $user = User::factory()->create();
+        $post = Post::create([
+            'title' => 'Dica', 'caption' => 'antiga', 'networks' => ['Instagram'], 'status' => Post::PENDING,
+            'design' => PostRenderer::exemplo('dica'), 'scheduled_at' => now()->addDays(3), 'image_path' => 'imagens-posts/teste.png',
+        ]);
+        $anexos = \App\Support\AnexosPedido::guardar($post, [
+            \Illuminate\Http\UploadedFile::fake()->createWithContent('print.jpg', $this->jpeg(300, 200)),
+            \Illuminate\Http\UploadedFile::fake()->createWithContent('equipa.jpg', $this->jpeg(400, 500)),
+        ]);
+        $post->decide('change_requested', Post::REVISING, $user, 'usa a segunda foto como fundo', [Post::PENDING], $anexos);
+
+        $this->artisan('post:tratar-pedidos')->assertSuccessful();
+
+        $post->refresh();
+        $this->assertSame(Post::PENDING, $post->status);
+        $this->assertMatchesRegularExpression('/^foto-[a-z0-9]{16}\.jpg$/', $post->design['foto']);
+        $this->assertFileEquals(PostRenderer::pasta($post).'/'.$anexos[1], PostRenderer::pasta($post).'/'.$post->design['foto']);
+        // a IA recebeu o pedido com as duas imagens
+        Http::assertSent(fn ($r) => is_array($r['messages'][1]['content'] ?? null)
+            && count(array_filter($r['messages'][1]['content'], fn ($p) => ($p['type'] ?? '') === 'image_url')) === 2
+            && str_contains($r['messages'][1]['content'][0]['text'], 'IMAGENS: a pessoa anexou 2'));
+    }
+
     public function test_so_os_pedidos_de_outra_foto_mudam_a_foto(): void
     {
         foreach (['mete uma imagem alusiva ao natal', 'outra foto', 'muda a imagem', 'quero uma fotografia de servidores', 'imagem mais natalícia'] as $p) {

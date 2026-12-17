@@ -100,7 +100,10 @@
                                 <ul>
                                     @foreach ($post->reviews->take(8) as $r)
                                         <li><span>{{ $r->created_at->locale('pt_PT')->translatedFormat('j M, H:i') }}</span>
-                                            {{ $r->user?->name ?? 'Sistema' }} {{ \App\Models\PostReview::LABELS[$r->action] ?? $r->action }}@if ($r->comment): “{{ $r->comment }}”@endif</li>
+                                            {{ $r->user?->name ?? 'Sistema' }} {{ \App\Models\PostReview::LABELS[$r->action] ?? $r->action }}@if ($r->comment): “{{ $r->comment }}”@endif
+                                            @foreach ((array) $r->imagens as $i => $nome)
+                                                <a class="anexo-ligacao" href="{{ \App\Support\AnexosPedido::url($post, $nome) }}" target="_blank" rel="noopener">imagem {{ $i + 1 }}</a>
+                                            @endforeach</li>
                                     @endforeach
                                 </ul>
                                 @if ($totalHistorico > 8)<p class="historico-mais">As 8 entradas mais recentes de {{ $totalHistorico }}.</p>@endif
@@ -167,7 +170,15 @@
         @endif
 
         @if (($post->status === \App\Models\Post::REVISING || $post->aRefazer()) && $post->change_request)
-            <div class="pedido-alteracao"><strong>Alteração pedida:</strong> {{ $post->change_request }}</div>
+            <div class="pedido-alteracao"><strong>Alteração pedida:</strong> {{ $post->change_request }}
+                @if ($anexos = $post->anexosDoPedido())
+                    <span class="anexos-mini">
+                        @foreach ($anexos as $nome)
+                            <a href="{{ \App\Support\AnexosPedido::url($post, $nome) }}" target="_blank" rel="noopener"><img src="{{ \App\Support\AnexosPedido::url($post, $nome) }}" alt="Imagem anexada ao pedido" loading="lazy"></a>
+                        @endforeach
+                    </span>
+                @endif
+            </div>
         @endif
 
         {{-- Dois avisos para o mesmo fecho (ex.: pedidos repetidos): avisa antes de aprovar os dois --}}
@@ -199,15 +210,24 @@
                 </form>
                 <details class="alterar">
                     <summary class="btn btn-contorno">Pedir alteração</summary>
-                    <form class="form-alterar" method="POST" action="{{ route('posts.change', $post) }}">
+                    {{-- data-anexos: prints colados (Ctrl+V), arrastados ou escolhidos vão com o pedido; a IA vê-os (layout.blade.php) --}}
+                    <form class="form-alterar" method="POST" action="{{ route('posts.change', $post) }}" enctype="multipart/form-data"
+                          data-anexos="{{ \App\Support\AnexosPedido::MAXIMO }}" data-a-enviar="A enviar…">
                         @csrf
                         <label for="alt-{{ $post->id }}">O que quer mudar? A nova versão chega à fila sozinha.</label>
                         <textarea id="alt-{{ $post->id }}" name="comment" rows="3" required maxlength="2000"
                                   placeholder="Ex.: título mais curto e acrescenta o LinkedIn"></textarea>
+                        <ul class="anexos-lista" hidden></ul>
+                        <input type="file" name="imagens[]" accept="image/png,image/jpeg,image/webp,image/gif" multiple hidden>
                         <div class="acoes">
                             <button type="submit" class="btn btn-principal">Enviar pedido</button>
                             <button type="button" class="btn" data-fechar-details>Cancelar</button>
+                            <button type="button" class="btn btn-link anexar" title="Também pode colar um print (Ctrl+V) ou arrastar uma imagem para a caixa">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+                                Anexar imagem
+                            </button>
                         </div>
+                        <small class="anexos-ajuda">Pode colar prints (Ctrl+V) ou arrastar imagens para a caixa (até {{ \App\Support\AnexosPedido::MAXIMO }}). A IA vê-as ao refazer o post.</small>
                     </form>
                 </details>
                 <a class="btn" href="{{ route('posts.edit', $post) }}">Editar</a>

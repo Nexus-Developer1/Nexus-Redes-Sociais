@@ -7,12 +7,15 @@ use App\Models\Post;
 use App\Models\PostRequest;
 use App\Notifications\PostParaAprovar;
 use App\Services\BancoFotos;
-use App\Services\PostRenderer;
 use App\Services\Ia\ClienteIa;
 use App\Services\Ia\FotosIa;
 use App\Services\Ia\PostWriter;
+use App\Services\PostRenderer;
+use App\Support\AnexosPedido;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Str;
 use RuntimeException;
 use Throwable;
 
@@ -138,7 +141,8 @@ class TratarPedidos extends Command
         $pedido = (string) $post->change_request;
         $reservado = false;
         try {
-            $r = $escritor->rever($post, $pedido);
+            $anexos = $post->anexosDoPedido(); // prints ou fotos anexados ao pedido (17 dez)
+            $r = $escritor->rever($post, $pedido, AnexosPedido::paraIa($post, $anexos));
 
             // A IA demora até um minuto e meio. Entretanto alguém pode ter desfeito o pedido ou aprovado o post:
             // só se grava se o post ainda estiver à espera DESTA alteração. Fica "Em criação" enquanto a imagem
@@ -163,10 +167,23 @@ class TratarPedidos extends Command
             // (17 dez: "mete uma imagem alusiva ao Natal" não fazia nada). Num aviso, a foto nova substitui a imagem "OUT OF OFFICE".
             // Com a foto do produto não há fundo.
             $antigo = $post->design ?? [];
-            $trocarFoto = PostWriter::pedeFoto($pedido) && empty($antigo['produto']);
-            $manter = $trocarFoto ? ['produto', 'parceiro', 'reel', 'imagem_aviso']
+            // uma imagem anexada que a IA diz ser a foto pedida ("põe esta foto") passa a ser a foto de fundo
+            $fotoAnexo = ($n = (int) ($r['foto_anexo'] ?? 0)) > 0 && empty($antigo['produto'])
+                ? AnexosPedido::caminho($post, (string) ($anexos[$n - 1] ?? '')) : null;
+            $trocarFoto = ! $fotoAnexo && PostWriter::pedeFoto($pedido) && empty($antigo['produto']);
+            $manter = $trocarFoto || $fotoAnexo ? ['produto', 'parceiro', 'reel', 'imagem_aviso']
                 : ['foto', 'fundo', 'produto', 'parceiro', 'enquadramento', 'tom', 'reel', 'imagem_aviso'];
             $design = $r['design'] + array_intersect_key($antigo, array_flip($manter));
+            if ($fotoAnexo) {
+                $nome = 'foto-'.Str::lower(Str::random(16)).'.jpg';
+                File::copy($fotoAnexo, PostRenderer::pasta($post).'/'.$nome);
+                $design['foto'] = $nome;
+                $design['tom'] = $antigo['tom'] ?? 'suave';
+                unset($design['icone']); // o ícone tapava a foto
+                if ($post->isAviso()) {
+                    $design['imagem_aviso'] = 'foto';
+                }
+            }
             if ($trocarFoto) {
                 // a foto que tinha não volta (nem as que já tinha usado)
                 $evitar = array_map('intval', (array) ($antigo['fotos_usadas'] ?? []));

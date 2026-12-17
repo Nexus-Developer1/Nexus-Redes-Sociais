@@ -45,7 +45,7 @@ class PostWriter
     }
 
     /** Nova versão de um post, com o que o aprovador pediu para mudar. */
-    public function rever(Post $post, string $alteracao): array
+    public function rever(Post $post, string $alteracao, array $imagens = []): array
     {
         $atual = json_encode([
             'titulo_interno' => $post->title,
@@ -76,10 +76,17 @@ class PostWriter
             ? "\nFOTO: a alteração pede outra foto de fundo. Em \"pesquisa_imagem\" escreve 2 a 4 palavras EM INGLÊS para a foto nova, "
               .'de acordo com o que foi pedido (ex.: "christmas office computer").' : '';
 
+        // Imagens anexadas ao pedido (17 dez): prints com o que mudar ou fotos para usar.
+        $anexos = $imagens ? "\nIMAGENS: a pessoa anexou ".count($imagens).' imagem(ns), numeradas pela ordem (1, 2…). Usa-as para perceber o pedido '
+            .'(um print pode mostrar o que mudar). Se o pedido for para usar uma delas como foto de fundo do post, põe "foto_anexo" com o número dela; '
+            .'senão "foto_anexo": 0. Não copies texto das imagens para o post sem o pedido o dizer.' : '';
+
         $r = $this->pedir(
-            "Post atual:\n{$atual}\n\nO aprovador pediu esta alteração: \"{$alteracao}\"\n{$formato}{$reais}{$foto}\n\n"
-            .'Devolve o post completo com a alteração feita. Mantém tudo o resto igual, a não ser que a alteração o obrigue a mudar.'
+            "Post atual:\n{$atual}\n\nO aprovador pediu esta alteração: \"{$alteracao}\"\n{$formato}{$reais}{$foto}{$anexos}\n\n"
+            .'Devolve o post completo com a alteração feita. Mantém tudo o resto igual, a não ser que a alteração o obrigue a mudar.',
+            $imagens
         );
+        $r['foto_anexo'] = $imagens ? max(0, min(count($imagens), $r['foto_anexo'])) : 0;
         // Caso de cliente, testemunho e equipa: o tipo mantém-se e os nomes ficam os que a equipa escreveu.
         if ($manual) {
             $r['design']['modelo'] = $modelo;
@@ -151,7 +158,8 @@ class PostWriter
     /**
      * @return array{titulo_interno: string, design: array, legenda: string, redes: array, publicar_em: ?Carbon}
      */
-    private function pedir(string $mensagem): array
+    /** @param  list<string>  $imagens  imagens em "data:" que a IA vê com a mensagem */
+    private function pedir(string $mensagem, array $imagens = []): array
     {
         $this->ia->exigirConfigurado();
 
@@ -160,7 +168,8 @@ class PostWriter
             $resposta = $this->ia->chamar(config('ia.timeout'), [
                         'messages' => [
                         ['role' => 'system', 'content' => InstrucoesIa::post()],
-                        ['role' => 'user', 'content' => $mensagem],
+                        ['role' => 'user', 'content' => $imagens ? array_merge([['type' => 'text', 'text' => $mensagem]],
+                            array_map(fn ($url) => ['type' => 'image_url', 'image_url' => ['url' => $url]], $imagens)) : $mensagem],
                     ],
                     'response_format' => ['type' => 'json_object'],
                     'temperature' => 0.7,
@@ -302,6 +311,7 @@ class PostWriter
             'pesquisa_imagem' => mb_substr(trim((string) ($d['pesquisa_imagem'] ?? '')), 0, 80),
             'produto_biblioteca' => $produtoBib,
             'parceiro_biblioteca' => (int) ($d['parceiro_biblioteca'] ?? 0),
+            'foto_anexo' => (int) ($d['foto_anexo'] ?? 0), // só ao refazer com imagens anexadas
         ];
     }
 
