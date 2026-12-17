@@ -34,7 +34,7 @@ class DatabaseSeeder extends Seeder
             return;
         }
 
-        // Os dois posts já feitos (pasta posts/ do projeto).
+        // Os dois primeiros posts de teste (outubro).
         Post::create([
             'title' => 'Aviso: encerrados amanhã',
             'caption' => "Aviso: amanhã, sexta-feira, 23 de outubro, a NEXUS estará encerrada.\nRetomamos o funcionamento normal na segunda-feira. Obrigado pela compreensão!\n#Nexus #Aviso",

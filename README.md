@@ -8,10 +8,9 @@ Sistema que cria posts para as redes sociais da NEXUS IT Solutions (Instagram, F
 ```
 painel-laravel/    Painel (Laravel 13): pedir, criar, editar, aprovar e agendar posts; IA automática;
                    biblioteca de imagens; calendário. Os modelos dos posts estão em public/modelos/.
-modelos/           Guia dos modelos (LEIA-ME.md) e exemplos de cada tipo de post
+modelos/           Guia dos modelos (LEIA-ME.md)
 scripts/
   gerar-post.ps1   Gera um post (post.html + post.png) a partir de um dados.json, com os modelos
-posts/             Posts feitos fora do painel (os primeiros posts de teste estão aqui)
 marca/             Logótipo NEXUS (tirado do site; falta a versão em alta resolução)
 ```
 

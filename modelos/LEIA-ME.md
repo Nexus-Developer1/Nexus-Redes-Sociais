@@ -1,13 +1,12 @@
 # Modelos de posts NEXUS
 
 Sete modelos: **dica**, **produto**, **aviso**, **evento** e, no estilo do feed da NEXUS, **numero** (número gigante + faixa verde), **frase** (frase ao centro, foto verde) e **montra** (produto em destaque, "Powered by"). Qualquer um pode levar uma **foto de fundo** (equipa, instalação, produto ou IA de imagens), com tom verde por cima.
-Exemplos prontos em `exemplos/` (com o `post.png` de cada um).
 
 ## Onde estão as coisas
 - Os modelos (`modelos.css`, `modelos.js`, fontes Rajdhani e logótipo) estão em **`painel-laravel/public/modelos/`**:
   é a mesma cópia usada pelo painel e pelo script do terminal.
 - Dados iniciais de cada tipo (quando se cria um post novo no painel): `painel-laravel/resources/modelos/<tipo>.json`.
-- Esta pasta (`modelos/`) só tem este guia e os `exemplos/`.
+- Esta pasta (`modelos/`) só tem este guia.
 
 ## Como fazer um post no painel (sem terminal)
 No painel, **+ Criar post** → escolher o tipo → página de edição com legenda, data, redes e a imagem,
@@ -15,7 +14,7 @@ com pré-visualização ao vivo. **Guardar e gerar imagem** cria o PNG no servid
 Cada post da fila tem também o botão **Editar**.
 
 ## Gerar só a imagem de um post (terminal)
-1. Criar uma pasta, por exemplo `posts/2026-11-workstations/`, com um `dados.json` (copiar de um exemplo).
+1. Criar uma pasta, por exemplo `posts/2026-11-workstations/`, com um `dados.json` (pode partir dos dados iniciais do tipo, em `painel-laravel/resources/modelos/<tipo>.json`).
 2. Pôr na mesma pasta as imagens que o post usa (fundo, foto do produto, logótipo do parceiro).
 3. Correr:
    ```powershell

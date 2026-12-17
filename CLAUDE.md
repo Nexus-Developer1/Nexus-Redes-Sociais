@@ -33,7 +33,7 @@ Sistema que cria posts para as redes sociais da NEXUS de forma autónoma.
   Para produção: API paga (OpenAI ou Google), poucos cêntimos por imagem.
 
 ## Ficheiros
-- **Modelos fixos** (dica, produto, aviso, evento) em HTML/CSS/JS, formatos 4:5, 1:1 e 9:16: código em `painel-laravel/public/modelos/`, guia e exemplos em `modelos/` (ver `modelos/LEIA-ME.md`).
+- **Modelos fixos** (dica, produto, aviso, evento) em HTML/CSS/JS, formatos 4:5, 1:1 e 9:16: código em `painel-laravel/public/modelos/`, guia em `modelos/LEIA-ME.md`.
   **Padrão do feed (24 nov):** os posts continuam o que já está no Instagram/Facebook da NEXUS — logótipo branco ao centro em
   cima, foto a ocupar o post (pouco escurecida), título em caixas #004D31 em baixo à esquerda, texto de apoio em maiúsculas,
   sem etiqueta nem barra de rodapé; produto e montra com o cabeçalho verde "We make IT for you" (`modelos/email/cabecalho.png`);
@@ -47,9 +47,6 @@ Sistema que cria posts para as redes sociais da NEXUS de forma autónoma.
   **Editor no painel** (para a equipa): "+ Criar post" e "Editar" → `PostEditorController` (imagens e "Outra foto" em `PostImagensController`, email aos parceiros em `PostParceirosController`); a imagem é gerada no servidor pelo
   `App\Services\PostRenderer` (chrome-headless-shell em `/opt/chrome-headless-shell`; no Windows usa o Edge). Dados do modelo em `posts.design`,
   imagens em `public/imagens-posts/design/<id>/`.
-- `posts/aviso-fecho/`: aviso "Amanhã estamos fechados" (23 out 2026), 100% em código.
-- `posts/dica-backup/`: dica da regra 3-2-1 de backup, com fundo do Pollinations.
-- `posts/nvidia-elite-partner/`: post NVIDIA Elite Partner feito à mão (exemplo).
 - O protótipo inicial do painel (pasta `painel/`) foi apagado a 24 nov; continua no histórico do git e em
   https://claude.ai/artifact/V5St7mNn398ZmY99MaAYgc
 - `painel-laravel/`: **painel de aprovação a sério**, em Laravel 13 + SQLite (PHP 8.3 e Composer em `C:\Users\dev01\tools\php83`).
