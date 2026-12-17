@@ -159,8 +159,23 @@ class TratarPedidos extends Command
                 'networks' => self::pedeRedes($pedido) ? Post::comStories(array_merge($r['redes'], $post->temReels() ? ['Reels'] : []), $post->temStories()) : $post->networks,
                 'scheduled_at' => self::pedeData($pedido) ? $r['publicar_em'] : $post->scheduled_at,
             ]);
-            // As imagens que alguém pôs no post (fundo, foto, parceiro) mantêm-se.
-            $design = $r['design'] + array_intersect_key($post->design ?? [], array_flip(['foto', 'fundo', 'produto', 'parceiro', 'enquadramento', 'tom', 'reel']));
+            // As imagens que alguém pôs no post (fundo, foto, parceiro) mantêm-se, a não ser que o pedido peça outra foto
+            // (17 dez: "mete uma imagem alusiva ao Natal" não fazia nada). Nos avisos a imagem é fixa; com a foto do produto não há fundo.
+            $antigo = $post->design ?? [];
+            $trocarFoto = PostWriter::pedeFoto($pedido) && ! $post->isAviso() && empty($antigo['produto']);
+            $manter = $trocarFoto ? ['produto', 'parceiro', 'reel'] : ['foto', 'fundo', 'produto', 'parceiro', 'enquadramento', 'tom', 'reel'];
+            $design = $r['design'] + array_intersect_key($antigo, array_flip($manter));
+            if ($trocarFoto) {
+                // a foto que tinha não volta (nem as que já tinha usado)
+                $evitar = array_map('intval', (array) ($antigo['fotos_usadas'] ?? []));
+                if (preg_match('/-(\d+)\.\w+$/', (string) ($antigo['foto'] ?? ''), $m)) {
+                    $evitar[] = (int) $m[1];
+                }
+                $design = $this->comFoto($post, $design, $r['pesquisa_imagem'] ?? '', $pedido, $evitar);
+                if (empty($design['foto'])) { // nenhuma foto servia: fica a que tinha
+                    $design += array_intersect_key($antigo, array_flip(['foto', 'fundo', 'enquadramento', 'tom', 'pesquisa', 'fotos_usadas']));
+                }
+            }
             $this->montar($post, $design, $renderer);
             $this->paraAprovacao($post, 'auto_revised');
             $this->info("Post #{$post->id} refeito: {$post->title}");
@@ -212,7 +227,7 @@ class TratarPedidos extends Command
      * Com o Pexels ligado, procura uma foto de fundo para o tema. Se falhar, o post segue sem foto
      * (fundo verde da marca); nunca impede o post de chegar à fila.
      */
-    private function comFoto(Post $post, array $design, string $pesquisa): array
+    private function comFoto(Post $post, array $design, string $pesquisa, string $pedidoFoto = '', array $evitar = []): array
     {
         $tom = ($design['modelo'] ?? '') === 'frase' ? 'forte' : 'suave';
 
@@ -224,7 +239,7 @@ class TratarPedidos extends Command
             try {
                 $temaBib = trim($post->title.' — '.str_replace(['*', "\n"], ['', ' '], (string) ($design['titulo'] ?? '')));
                 $id = app(FotosIa::class)->escolher($temaBib,
-                    $nossas->map(fn ($i) => ['id' => $i->id, 'alt' => $i->descricao])->all());
+                    $nossas->map(fn ($i) => ['id' => $i->id, 'alt' => $i->descricao])->all(), $pedidoFoto);
                 if ($id && ($img = $nossas->firstWhere('id', $id))) {
                     $design['foto'] = $img->copiarPara($post);
                     $design['tom'] = $tom;
@@ -258,12 +273,12 @@ class TratarPedidos extends Command
                         break;
                     }
                 }
-                $fotos = $pexels->procurarNovas($tentativa, $design['formato'] ?? '4:5', 12, $post);
+                $fotos = $pexels->procurarNovas($tentativa, $design['formato'] ?? '4:5', 12, $post, $evitar);
                 if (! $fotos) {
                     continue;
                 }
                 try {
-                    $escolhida = $fotosIa->escolher($tema, $fotos);
+                    $escolhida = $fotosIa->escolher($tema, $fotos, $pedidoFoto);
                 } catch (RuntimeException $e) {
                     $escolhida = $fotos[0]['id']; // a IA não respondeu: a mais relevante da pesquisa
                     $this->warn("Post #{$post->id}: {$e->getMessage()} Fica a foto mais relevante de \"{$tentativa}\".");

@@ -6,6 +6,7 @@ use App\Models\Post;
 use App\Models\PostRequest;
 use App\Models\User;
 use App\Notifications\PostParaAprovar;
+use App\Services\Ia\PostWriter;
 use App\Services\PostRenderer;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\File;
@@ -496,6 +497,49 @@ precisa de *renovar*', 'pontos' => []]))
         $post->refresh();
         $this->assertSame(Post::APPROVED, $post->status);
         $this->assertSame('antiga', $post->caption);
+    }
+
+    public function test_pedir_outra_imagem_traz_uma_foto_nova_de_acordo_com_o_pedido(): void
+    {
+        config(['services.pexels.key' => 'pexels-teste']);
+        Http::fake([
+            // 1.º a IA refaz o post; 2.º o revisor de PT-PT; 3.º escolhe a foto entre as candidatas
+            'ia.teste/*' => Http::sequence()->push($this->respostaIa(['modelo' => 'dica', 'pesquisa_imagem' => 'christmas office computer']))
+                ->push(['choices' => [['message' => ['content' => '{}']]]])
+                ->push(['choices' => [['message' => ['content' => '123']]]]),
+            'api.pexels.com/v1/search*' => Http::response(['photos' => [
+                ['id' => 55, 'alt' => 'Servidores', 'photographer' => 'Rui', 'src' => ['medium' => 'https://images.pexels.com/a.jpg']],
+                ['id' => 123, 'alt' => 'Christmas tree office laptop', 'photographer' => 'Ana Silva', 'src' => ['medium' => 'https://images.pexels.com/m.jpg']],
+            ]]),
+            'api.pexels.com/v1/photos/123' => Http::response(['id' => 123, 'photographer' => 'Ana Silva',
+                'src' => ['original' => 'https://images.pexels.com/photos/123/original.jpeg']]),
+            'images.pexels.com/*' => Http::response($this->jpeg(), 200, ['Content-Type' => 'image/jpeg']),
+        ]);
+        $post = Post::create([
+            'title' => 'Dica', 'caption' => 'antiga', 'networks' => ['Instagram'],
+            'design' => ['foto' => 'pexels-55.jpg', 'fotos_usadas' => [55]] + PostRenderer::exemplo('dica'), 'status' => Post::REVISING,
+            'change_request' => 'mete uma imagem alusiva ao natal', 'scheduled_at' => now()->addDays(3),
+        ]);
+
+        $this->artisan('post:tratar-pedidos')->assertSuccessful();
+
+        $post->refresh();
+        $this->assertSame(Post::PENDING, $post->status);
+        $this->assertSame('pexels-123.jpg', $post->design['foto']); // a 55 (a que tinha) nem foi candidata
+        Http::assertSent(fn ($r) => str_contains($r->url(), 'ia.teste') && str_contains($r['messages'][1]['content'] ?? '', 'FOTO: a alteração pede outra foto'));
+        Http::assertSent(fn ($r) => str_contains($r->url(), 'ia.teste') && str_contains($r['messages'][0]['content'] ?? '', 'alusiva ao natal')
+            && str_contains($r['messages'][1]['content'] ?? '', '123: Christmas') && ! str_contains($r['messages'][1]['content'] ?? '', '55: '));
+        Http::assertSent(fn ($r) => str_contains($r->url(), 'api.pexels.com/v1/search') && str_contains(urldecode($r->url()), 'christmas office computer'));
+    }
+
+    public function test_so_os_pedidos_de_outra_foto_mudam_a_foto(): void
+    {
+        foreach (['mete uma imagem alusiva ao natal', 'outra foto', 'muda a imagem', 'quero uma fotografia de servidores', 'imagem mais natalícia'] as $p) {
+            $this->assertTrue(PostWriter::pedeFoto($p), $p);
+        }
+        foreach (['título mais curto', 'o texto da imagem está grande', 'acrescenta o LinkedIn', 'muda a data para sexta'] as $p) {
+            $this->assertFalse(PostWriter::pedeFoto($p), $p);
+        }
     }
 
     public function test_alteracao_sem_falar_da_data_mantem_a_data_e_as_redes(): void

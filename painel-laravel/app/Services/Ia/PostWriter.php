@@ -70,8 +70,14 @@ class PostWriter
         $reais = $manual ? "\nATENÇÃO: este post é sobre pessoas ou clientes reais. Não inventes nem mudes citações, nomes, empresas, "
             .'cargos ou números, a não ser que a alteração diga exatamente o que pôr.' : '';
 
+        // Outra foto (17 dez): as palavras para a procurar vêm do pedido (ex.: "imagem alusiva ao Natal" → christmas…).
+        // Nos avisos a imagem é sempre a do escritório (OUT OF OFFICE): a foto não aparece.
+        $foto = self::pedeFoto($alteracao) && ! $post->isAviso()
+            ? "\nFOTO: a alteração pede outra foto de fundo. Em \"pesquisa_imagem\" escreve 2 a 4 palavras EM INGLÊS para a foto nova, "
+              .'de acordo com o que foi pedido (ex.: "christmas office computer").' : '';
+
         $r = $this->pedir(
-            "Post atual:\n{$atual}\n\nO aprovador pediu esta alteração: \"{$alteracao}\"\n{$formato}{$reais}\n\n"
+            "Post atual:\n{$atual}\n\nO aprovador pediu esta alteração: \"{$alteracao}\"\n{$formato}{$reais}{$foto}\n\n"
             .'Devolve o post completo com a alteração feita. Mantém tudo o resto igual, a não ser que a alteração o obrigue a mudar.'
         );
         // Caso de cliente, testemunho e equipa: o tipo mantém-se e os nomes ficam os que a equipa escreveu.
@@ -86,6 +92,17 @@ class PostWriter
         }
 
         return $r;
+    }
+
+    /**
+     * O pedido de alteração pede outra foto de fundo? ("outra foto", "mete uma imagem alusiva ao Natal", "muda a imagem";
+     * não "o texto da imagem"). Sem isto, a foto que o post tem fica sempre.
+     */
+    public static function pedeFoto(string $pedido): bool
+    {
+        return (bool) preg_match('/\b(fotos?|fotografias?|outro fundo|novo fundo|imagens? de fundo)\b/iu', $pedido)
+            || (bool) preg_match('/\b(outra|nova|diferente|mete|meter|p[õo]e|p[ôo]r|coloca|colocar|usa|usar|troca|trocar|muda|mudar|altera|alterar)\s+(a\s+|uma\s+|de\s+)?imagem\b/iu', $pedido)
+            || (bool) preg_match('/\bimagem\s+(alusiva|diferente|nova|sobre|mais)\b/iu', $pedido);
     }
 
     /** O que cada botão da IA faz à legenda (editor). */

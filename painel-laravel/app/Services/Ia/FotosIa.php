@@ -13,9 +13,11 @@ class FotosIa
      * Entre as fotos encontradas no banco de fotos, escolhe a que serve de fundo para o post
      * (pela descrição de cada uma). Devolve null se nenhuma servir: mais vale sem foto do que errada.
      *
+     * Com $pedido ("Pedir alteração" que pede outra foto), o pedido da pessoa manda.
+     *
      * @param  list<array{id: int, alt: string}>  $fotos
      */
-    public function escolher(string $tema, array $fotos): ?int
+    public function escolher(string $tema, array $fotos, string $pedido = ''): ?int
     {
         if (! $fotos) {
             return null;
@@ -34,7 +36,9 @@ class FotosIa
                         .'4) Segue o estilo do feed da NEXUS: prefere equipamento real e bem iluminado (servidores, bastidores, cabos de rede, '
                         .'workstations, UPS, discos), técnicos a trabalhar com equipamento e escritórios modernos com computadores. '
                         .'Evita clichés: hackers encapuzados, máscaras, cadeados digitais, ecrãs de código no escuro, dinheiro. '
-                        .'Se nenhuma cumprir as regras, responde 0. Responde só com o número.'],
+                        .'Se nenhuma cumprir as regras, responde 0. Responde só com o número.'
+                        .($pedido !== '' ? ' A pessoa pediu esta foto: "'.mb_substr($pedido, 0, 300).'". O pedido manda: escolhe a que melhor o cumpre, '
+                            .'mesmo que não mostre informática (ex.: uma foto de Natal), mas continua a evitar clichés.' : '')],
                     ['role' => 'user', 'content' => "Tema do post: {$tema}\n\nFotos:\n{$lista}"],
                 ],
                 'temperature' => 0,
