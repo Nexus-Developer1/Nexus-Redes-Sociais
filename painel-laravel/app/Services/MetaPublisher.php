@@ -161,6 +161,8 @@ class MetaPublisher
             'upload_type' => 'resumable',
             'caption' => (string) $post->caption,
             'share_to_feed' => 'false',
+            // Capa: o fim do vídeo, com o post completo (sem isto o Instagram escolhe um quadro qualquer)
+            'thumb_offset' => (string) ((\App\Services\PostRenderer::opcoesReel($post)['segundos'] - 0.5) * 1000),
         ]));
         $container = $res['id'] ?? throw new RuntimeException('A Meta não devolveu o contentor do Reel.');
         $uri = $res['uri'] ?? 'https://rupload.facebook.com/ig-api-upload/'.config('services.meta.graph_version').'/'.$container;

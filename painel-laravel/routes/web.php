@@ -3,6 +3,7 @@
 use App\Http\Controllers\BibliotecaController;
 use App\Http\Controllers\CalendarioController;
 use App\Http\Controllers\ContaController;
+use App\Http\Controllers\MusicasController;
 use App\Http\Controllers\EmailDecisionController;
 use App\Http\Controllers\LoginController;
 use App\Http\Controllers\NoticiasIaController;
@@ -54,6 +55,9 @@ Route::middleware(['auth', 'auth.session'])->group(function () {
     Route::get('/biblioteca/lista', [BibliotecaController::class, 'lista'])->name('biblioteca.lista');
     Route::post('/biblioteca/{imagem}', [BibliotecaController::class, 'update'])->name('biblioteca.update');
     Route::post('/biblioteca/{imagem}/remover', [BibliotecaController::class, 'destroy'])->name('biblioteca.destroy');
+    Route::get('/musicas', [MusicasController::class, 'index'])->name('musicas');
+    Route::post('/musicas', [MusicasController::class, 'store'])->name('musicas.store');
+    Route::post('/musicas/{musica}/remover', [MusicasController::class, 'destroy'])->name('musicas.destroy');
     Route::post('/posts/{post}/biblioteca', [BibliotecaController::class, 'usar'])->name('posts.biblioteca');
 
     // A minha conta e gestão de utilizadores (esta só para administradores).

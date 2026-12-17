@@ -280,6 +280,9 @@
   });
   // Marcar ou tirar "Stories" nas redes mostra ou esconde a escolha Feed | Stories.
   $$('input[name="networks[]"]').forEach(function (c) { c.addEventListener('change', previaDepois); });
+  // Opções do Reel (animação, duração, música): só com a rede "Reels" marcada
+  var reelCaixa = $('#reel-opcoes'), reelRede = $('input[name="networks[]"][value="Reels"]');
+  if (reelCaixa && reelRede) reelRede.addEventListener('change', function () { reelCaixa.hidden = !reelRede.checked; });
 
   // O post (1080 px de largura) é encolhido para caber no espaço livre, sem obrigar a fazer scroll.
   function ajustaEscala() {

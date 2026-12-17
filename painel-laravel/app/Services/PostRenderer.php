@@ -186,19 +186,45 @@ class PostRenderer
         }
     }
 
-    /** Duração do Reel, em segundos. */
+    /** Duração do Reel, em segundos (escolhe-se no editor; 10 por defeito). */
     public const REEL_SEGUNDOS = 10;
 
-    /**
-     * Quando entra cada camada do Reel: [início, duração, deslocamento vertical em px] (o fundo está sempre, com um
-     * zoom lento). Logótipo primeiro, depois o título e por fim o resto do texto.
-     */
-    private const REEL_ENTRADAS = ['cabeca' => [0.3, 0.6, -40], 'titulo' => [0.9, 0.7, 70], 'resto' => [1.6, 0.7, 70]];
+    public const REEL_DURACOES = [10, 15];
+
+    /** Animações do Reel (17 dez): o nome e o que faz, para o editor. */
+    public const REEL_ESTILOS = [
+        'subir' => ['Subir', 'O fundo aproxima-se; o título e o texto sobem para o lugar.'],
+        'deslizar' => ['Deslizar', 'O fundo corre para o lado; o título entra pela esquerda e o texto pela direita.'],
+        'suave' => ['Suave', 'O fundo afasta-se devagar; tudo aparece sem movimento, com calma.'],
+    ];
 
     /**
-     * Reel (16 dez): o post em 9:16 desenhado em quatro camadas pelo browser (fundo; logótipo; título; resto, as três
-     * últimas com fundo transparente) e juntas pelo ffmpeg num MP4 de 10 s, 1080×1920, 30 fps, H.264 com som mudo
-     * (o Instagram aceita melhor vídeos com faixa de som). Devolve o caminho relativo a public/.
+     * Quando entra cada camada, em cada animação: [início, duração, deslocamento x, deslocamento y] em s e px. O fundo
+     * está sempre (com o movimento da animação). Logótipo primeiro, depois o título e por fim o resto do texto.
+     */
+    private const REEL_ENTRADAS = [
+        'subir' => ['cabeca' => [0.3, 0.6, 0, -40], 'titulo' => [0.9, 0.7, 0, 70], 'resto' => [1.6, 0.7, 0, 70]],
+        'deslizar' => ['cabeca' => [0.3, 0.6, 0, 0], 'titulo' => [0.8, 0.7, -180, 0], 'resto' => [1.5, 0.7, 180, 0]],
+        'suave' => ['cabeca' => [0.4, 1.2, 0, 0], 'titulo' => [1.2, 1.4, 0, 0], 'resto' => [2.4, 1.4, 0, 0]],
+    ];
+
+    /** Opções do Reel de um post (design.reel), com os valores por defeito. */
+    public static function opcoesReel(Post $post): array
+    {
+        $o = $post->design['reel'] ?? [];
+
+        return [
+            'estilo' => isset(self::REEL_ESTILOS[$o['estilo'] ?? '']) ? $o['estilo'] : 'subir',
+            'segundos' => in_array((int) ($o['segundos'] ?? 0), self::REEL_DURACOES, true) ? (int) $o['segundos'] : self::REEL_SEGUNDOS,
+            'musica' => isset($o['musica']) ? (int) $o['musica'] : null,
+        ];
+    }
+
+    /**
+     * Reel (16 dez; animações, duração e música a 17 dez): o post em 9:16 desenhado em quatro camadas pelo browser
+     * (fundo; logótipo; título; resto, as três últimas com fundo transparente) e juntas pelo ffmpeg num MP4 de 10 ou
+     * 15 s, 1080×1920, 30 fps, H.264, com a música escolhida (ou som mudo: o Instagram aceita melhor vídeos com faixa
+     * de som). Devolve o caminho relativo a public/.
      *
      * @throws RuntimeException se faltar o ffmpeg ou o browser, ou se não gerarem o vídeo
      */
@@ -238,17 +264,26 @@ class PostRenderer
                 }
             }
 
-            $s = self::REEL_SEGUNDOS;
+            $opcoes = self::opcoesReel($post);
+            $entradas = self::REEL_ENTRADAS[$opcoes['estilo']];
+            $s = $opcoes['segundos'];
             $fps = 30;
             $quadros = $s * $fps;
-            // Fundo: uma imagem só, ampliada para o dobro (o zoom fica suave) e com zoom de 1 a 1,08 ao longo do vídeo.
-            $filtro = "[0:v]scale=2160:3840,zoompan=z='1+0.08*on/{$quadros}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)'"
+            // Fundo: uma imagem só, ampliada para o dobro (o movimento fica suave), com o movimento da animação.
+            [$z, $x] = match ($opcoes['estilo']) {
+                'deslizar' => ['1.12', "(iw-iw/zoom)*on/{$quadros}"],     // ampliado e a correr da esquerda para a direita
+                'suave' => ["1.1-0.1*on/{$quadros}", 'iw/2-(iw/zoom/2)'], // a afastar-se, de 1,1 a 1
+                default => ["1+0.08*on/{$quadros}", 'iw/2-(iw/zoom/2)'],  // a aproximar-se, de 1 a 1,08
+            };
+            $filtro = "[0:v]scale=2160:3840,zoompan=z='{$z}':x='{$x}':y='ih/2-(ih/zoom/2)'"
                 .":d={$quadros}:s={$w}x{$h}:fps={$fps},setsar=1[v0]";
             $anterior = 'v0';
             $i = 1;
-            foreach (self::REEL_ENTRADAS as $camada => [$inicio, $duracao, $desloca]) {
+            foreach ($entradas as $camada => [$inicio, $duracao, $dx, $dy]) {
+                // Entra a abrandar no fim (o que falta andar, ao quadrado)
+                $falta = "pow(min(1,max(0,1-(t-{$inicio})/{$duracao})),2)";
                 $filtro .= ";[{$i}:v]format=rgba,fade=in:st={$inicio}:d={$duracao}:alpha=1[c{$i}]"
-                    .";[{$anterior}][c{$i}]overlay=x=0:y='{$desloca}*min(1,max(0,1-(t-{$inicio})/{$duracao}))':eval=frame[v{$i}]";
+                    .";[{$anterior}][c{$i}]overlay=x='{$dx}*{$falta}':y='{$dy}*{$falta}':eval=frame[v{$i}]";
                 $anterior = "v{$i}";
                 $i++;
             }
@@ -256,12 +291,24 @@ class PostRenderer
 
             $video = "{$sessao}/reel.mp4";
             $comando = [$ffmpeg, '-y', '-hide_banner', '-loglevel', 'error', '-i', "{$sessao}/reel-fundo.png"];
-            foreach (array_keys(self::REEL_ENTRADAS) as $camada) {
+            foreach (array_keys($entradas) as $camada) {
                 array_push($comando, '-loop', '1', '-framerate', (string) $fps, '-t', (string) $s, '-i', "{$sessao}/reel-{$camada}.png");
             }
+            // Som: a música escolhida (repete-se se for curta; entra e sai devagar) ou silêncio.
+            $musica = $opcoes['musica'] ? \App\Models\Musica::find($opcoes['musica']) : null;
+            $somFicheiro = $musica && is_file($musica->caminho()) ? $musica->caminho() : null;
+            if ($somFicheiro) {
+                array_push($comando, '-stream_loop', '-1', '-i', $somFicheiro);
+                $fim = $s - 2;
+                $filtro .= ';['.(count($entradas) + 1).":a:0]atrim=0:{$s},asetpts=PTS-STARTPTS,afade=t=in:st=0:d=0.5,afade=t=out:st={$fim}:d=2"
+                    .',aformat=sample_rates=44100:channel_layouts=stereo[som]';
+                $som = '[som]';
+            } else {
+                array_push($comando, '-f', 'lavfi', '-t', (string) $s, '-i', 'anullsrc=channel_layout=stereo:sample_rate=44100');
+                $som = (count($entradas) + 1).':a';
+            }
             array_push($comando,
-                '-f', 'lavfi', '-t', (string) $s, '-i', 'anullsrc=channel_layout=stereo:sample_rate=44100',
-                '-filter_complex', $filtro, '-map', '[saida]', '-map', (count(self::REEL_ENTRADAS) + 1).':a',
+                '-filter_complex', $filtro, '-map', '[saida]', '-map', $som,
                 '-c:v', 'libx264', '-preset', 'medium', '-crf', '20', '-r', (string) $fps, '-pix_fmt', 'yuv420p',
                 '-c:a', 'aac', '-b:a', '128k', '-t', (string) $s, '-movflags', '+faststart', $video);
             $r = Process::timeout(240)->run($comando);
@@ -550,6 +597,17 @@ class PostRenderer
         }
         if (empty($limpo['carrossel'])) {
             unset($limpo['fecho']);
+        }
+        // Opções do Reel (animação, duração e música), escolhidas no passo "Publicação" do editor.
+        if (is_array($d['reel'] ?? null)) {
+            $reel = array_filter([
+                'estilo' => isset(self::REEL_ESTILOS[$d['reel']['estilo'] ?? '']) ? $d['reel']['estilo'] : null,
+                'segundos' => in_array((int) ($d['reel']['segundos'] ?? 0), self::REEL_DURACOES, true) ? (int) $d['reel']['segundos'] : null,
+                'musica' => ($m = (int) ($d['reel']['musica'] ?? 0)) > 0 ? $m : null,
+            ]);
+            if ($reel) {
+                $limpo['reel'] = $reel;
+            }
         }
         // Para o botão "Outra foto": a pesquisa usada e as fotos do banco já usadas neste post.
         if (isset($d['pesquisa']) && ($v = $texto($d['pesquisa'], 80)) !== '') {

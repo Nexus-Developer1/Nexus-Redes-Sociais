@@ -132,6 +132,9 @@ class PostEditorController extends Controller
             'scheduled_at' => ['nullable', 'date'],
             'design' => ['nullable', 'json', 'max:20000'],
             'enviar_parceiros' => ['nullable', 'boolean'],
+            'reel_estilo' => ['nullable', Rule::in(array_keys(PostRenderer::REEL_ESTILOS))],
+            'reel_segundos' => ['nullable', Rule::in(PostRenderer::REEL_DURACOES)],
+            'reel_musica' => ['nullable', 'integer', 'exists:musicas,id'],
         ], [
             'title.required' => 'O post precisa de um nome.',
             'networks.required' => 'Escolha pelo menos uma rede.',
@@ -152,7 +155,12 @@ class PostEditorController extends Controller
         }
         if (! empty($data['design'])) {
             $antigo = $post->design ?? [];
-            $post->design = PostRenderer::limparDesign(json_decode($data['design'], true) ?: [], $post);
+            $novo = json_decode($data['design'], true) ?: [];
+            // As opções do Reel vêm do passo "Publicação" (fora do JSON do modelo); sem elas ficam as que já tinha.
+            $novo['reel'] = $request->has('reel_estilo')
+                ? ['estilo' => $data['reel_estilo'] ?? null, 'segundos' => $data['reel_segundos'] ?? null, 'musica' => $data['reel_musica'] ?? null]
+                : ($post->design['reel'] ?? null);
+            $post->design = PostRenderer::limparDesign($novo, $post);
             // O editor não mostra estes campos: guardam-se para o botão "Outra foto".
             $post->design = $post->design + array_intersect_key($antigo, array_flip(['pesquisa', 'pesquisas', 'fotos_usadas']));
             $post->image_alt = trim(str_replace(['*', "\n"], ['', ' '], $post->design['titulo'] ?? $post->title));

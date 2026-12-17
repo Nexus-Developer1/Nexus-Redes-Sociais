@@ -268,9 +268,42 @@
                         <label class="check"><input type="checkbox" name="networks[]" value="{{ $net }}"
                             @checked(in_array($net, old('networks', $post->networks ?? []), true))> {{ $net }}@if ($net === 'Stories')
                             <small title="Stories do Instagram: o servidor faz sozinho a versão 9:16 do post">(9:16)</small>@elseif ($net === 'Reels')
-                            <small title="Reels do Instagram: o servidor faz sozinho um vídeo de 10 s a partir do post (demora uns segundos a mais ao gerar)">(vídeo)</small>@endif</label>
+                            <small title="Reels do Instagram: o servidor faz sozinho um vídeo a partir do post (demora uns segundos a mais ao gerar)">(vídeo)</small>@endif</label>
                     @endforeach
                 </div>
+                @if ($post->design)
+                    {{-- Reels (17 dez): animação, duração e música do vídeo; só aparece com a rede "Reels" marcada --}}
+                    @php($reel = \App\Services\PostRenderer::opcoesReel($post))
+                    <fieldset class="reel-opcoes" id="reel-opcoes"@if (! in_array('Reels', old('networks', $post->networks ?? []), true)) hidden @endif>
+                        <legend>Reel</legend>
+                        <div class="reel-estilos" role="radiogroup" aria-label="Animação">
+                            @foreach (\App\Services\PostRenderer::REEL_ESTILOS as $chave => [$nome, $descricao])
+                                <label class="reel-estilo">
+                                    <input type="radio" name="reel_estilo" value="{{ $chave }}" @checked(old('reel_estilo', $reel['estilo']) === $chave)>
+                                    <b>{{ $nome }}</b><small>{{ $descricao }}</small>
+                                </label>
+                            @endforeach
+                        </div>
+                        <div class="dupla">
+                            <label>Duração
+                                <select name="reel_segundos">
+                                    @foreach (\App\Services\PostRenderer::REEL_DURACOES as $seg)
+                                        <option value="{{ $seg }}" @selected((int) old('reel_segundos', $reel['segundos']) === $seg)>{{ $seg }} segundos</option>
+                                    @endforeach
+                                </select>
+                            </label>
+                            <label>Música <small><a href="{{ route('musicas') }}" target="_blank" rel="noopener">ouvir e adicionar músicas</a></small>
+                                <select name="reel_musica">
+                                    <option value="">Sem música</option>
+                                    @foreach (\App\Models\Musica::orderBy('nome')->get() as $m)
+                                        <option value="{{ $m->id }}" @selected((int) old('reel_musica', $reel['musica']) === $m->id)>{{ $m->nome }}</option>
+                                    @endforeach
+                                </select>
+                            </label>
+                        </div>
+                        <p class="origem">A capa do Reel é o post completo (o fim do vídeo). O vídeo refaz-se ao carregar em “Guardar e gerar imagem”.</p>
+                    </fieldset>
+                @endif
                 {{-- Email aos parceiros: à hora da publicação, só depois de aprovado --}}
                 @if ($post->parceiros_enviado_em)
                     <p class="origem">✉ Enviado por email aos parceiros {{ $post->parceiros_enviado_em->locale('pt_PT')->translatedFormat('j \d\e F, H:i') }}.</p>
@@ -298,7 +331,7 @@
                     Ver no Instagram
                 </button>
                 @if ($post->temReels() && $post->video_reel)
-                    {{-- Reels (16 dez): o vídeo de 10 s que o servidor fez ao guardar --}}
+                    {{-- Reels (16 dez): o vídeo que o servidor fez ao guardar --}}
                     <a class="btn pequeno" href="{{ asset($post->video_reel) }}" target="_blank" rel="noopener">▶ Ver o Reel</a>
                 @endif
                 @if ($post->enviar_parceiros)

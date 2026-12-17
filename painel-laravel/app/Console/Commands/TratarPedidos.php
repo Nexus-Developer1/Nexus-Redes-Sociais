@@ -160,7 +160,7 @@ class TratarPedidos extends Command
                 'scheduled_at' => self::pedeData($pedido) ? $r['publicar_em'] : $post->scheduled_at,
             ]);
             // As imagens que alguém pôs no post (fundo, foto, parceiro) mantêm-se.
-            $design = $r['design'] + array_intersect_key($post->design ?? [], array_flip(['foto', 'fundo', 'produto', 'parceiro', 'enquadramento', 'tom']));
+            $design = $r['design'] + array_intersect_key($post->design ?? [], array_flip(['foto', 'fundo', 'produto', 'parceiro', 'enquadramento', 'tom', 'reel']));
             $this->montar($post, $design, $renderer);
             $this->paraAprovacao($post, 'auto_revised');
             $this->info("Post #{$post->id} refeito: {$post->title}");

@@ -30,6 +30,7 @@
             @foreach (\App\Models\ImagemBiblioteca::TIPOS as $t => $nome)
                 <a href="{{ route('biblioteca', ['tipo' => $t]) }}" @class(['ativo' => $tipo === $t])>{{ $nome }} <b>{{ $contagem[$t] ?? 0 }}</b></a>
             @endforeach
+            <a href="{{ route('musicas') }}">Músicas dos Reels</a>
         </nav>
     </div>
 
