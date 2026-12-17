@@ -259,6 +259,9 @@ class TratarPedidos extends Command
 
         // 2.º o banco de fotos grátis.
         $pexels = app(BancoFotos::class);
+        if ($pesquisa === '' && $pedidoFoto !== '') {
+            $pesquisa = rescue(fn () => app(FotosIa::class)->pesquisaNova($post->title, [], $pedidoFoto), '', false);
+        }
         if ($pesquisa === '' || ! $pexels->configurado()) {
             return $design;
         }
@@ -272,7 +275,7 @@ class TratarPedidos extends Command
             $escolhida = null;
             foreach ([$pesquisa, null] as $tentativa) {
                 if ($tentativa === null) {
-                    $tentativa = rescue(fn () => $fotosIa->pesquisaNova($tema, [$pesquisa]), '', false);
+                    $tentativa = rescue(fn () => $fotosIa->pesquisaNova($tema, [$pesquisa], $pedidoFoto), '', false);
                     if ($tentativa === '' || $tentativa === $pesquisa) {
                         break;
                     }

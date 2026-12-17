@@ -23,9 +23,16 @@ class FotosIa
             return null;
         }
         $lista = collect($fotos)->map(fn ($f) => $f['id'].': '.mb_substr($f['alt'], 0, 150))->implode("\n");
+        if ($pedido !== '') {
+            // "Pedir alteração" com outra foto (17 dez): o pedido manda, mesmo que não seja informática (ex.: uma foto de Natal)
+            $sistema = 'Escolhes a fotografia de fundo para um post de uma empresa portuguesa de informática. Cada linha é "id: palavras que descrevem a foto". '
+                .'A pessoa pediu esta foto: "'.mb_substr($pedido, 0, 300).'". Escolhe a que MELHOR cumpre o pedido (ex.: para o Natal, árvore, luzes, '
+                .'enfeites ou presentes de Natal); se várias cumprirem, prefere a que também tenha um escritório ou computadores. '
+                .'Evita clichés (hackers, máscaras, dinheiro). Se nenhuma cumprir o pedido, responde 0. Responde só com o número.';
+        }
         $resposta = $this->ia->chamar(30, [
                 'messages' => [
-                    ['role' => 'system', 'content' => 'Escolhes a fotografia de fundo para um post de uma empresa portuguesa de informática '
+                    ['role' => 'system', 'content' => $sistema ?? 'Escolhes a fotografia de fundo para um post de uma empresa portuguesa de informática '
                         .'(servidores, computadores, redes, energia/UPS, cibersegurança, backup, escritórios). Cada linha é "id: palavras que descrevem a foto". '
                         .'REGRAS: 1) A foto TEM de mostrar informática: computadores, portáteis, ecrãs, servidores, datacenter, cabos e equipamento de rede, '
                         .'discos, técnicos a trabalhar com equipamento ou escritórios com computadores. '
@@ -36,9 +43,7 @@ class FotosIa
                         .'4) Segue o estilo do feed da NEXUS: prefere equipamento real e bem iluminado (servidores, bastidores, cabos de rede, '
                         .'workstations, UPS, discos), técnicos a trabalhar com equipamento e escritórios modernos com computadores. '
                         .'Evita clichés: hackers encapuzados, máscaras, cadeados digitais, ecrãs de código no escuro, dinheiro. '
-                        .'Se nenhuma cumprir as regras, responde 0. Responde só com o número.'
-                        .($pedido !== '' ? ' A pessoa pediu esta foto: "'.mb_substr($pedido, 0, 300).'". O pedido manda: escolhe a que melhor o cumpre, '
-                            .'mesmo que não mostre informática (ex.: uma foto de Natal), mas continua a evitar clichés.' : '')],
+                        .'Se nenhuma cumprir as regras, responde 0. Responde só com o número.'],
                     ['role' => 'user', 'content' => "Tema do post: {$tema}\n\nFotos:\n{$lista}"],
                 ],
                 'temperature' => 0,
@@ -57,11 +62,15 @@ class FotosIa
      * "Outra foto": palavras em inglês para uma foto de fundo que mostre uma cena DIFERENTE das pesquisas já feitas
      * (ex.: depois de "network cables" → "it technician server room"), para a foto nova não ser quase igual.
      */
-    public function pesquisaNova(string $tema, array $jaUsadas): string
+    public function pesquisaNova(string $tema, array $jaUsadas, string $pedido = ''): string
     {
         $resposta = $this->ia->chamar(20, [
             'messages' => [
-                ['role' => 'system', 'content' => 'Dás 2 a 4 palavras-chave em inglês para procurar uma fotografia de fundo num banco de imagens, '
+                ['role' => 'system', 'content' => $pedido !== ''
+                    ? 'Dás 2 a 4 palavras-chave em inglês para procurar uma fotografia de fundo num banco de imagens. A pessoa pediu esta foto: "'
+                        .mb_substr($pedido, 0, 300).'". As palavras têm de seguir o pedido (ex.: "christmas tree lights", "christmas office") e ser '
+                        .'diferentes das pesquisas já usadas. Responde só com as palavras, sem aspas nem pontuação.'
+                    : 'Dás 2 a 4 palavras-chave em inglês para procurar uma fotografia de fundo num banco de imagens, '
                     .'para um post de uma empresa de informática. A foto tem de mostrar SEMPRE informática ligada ao tema (computadores, '
                     .'servidores, datacenter, discos, redes e cabos, técnicos com equipamento, escritório com computadores) e uma cena claramente '
                     .'DIFERENTE das pesquisas já usadas (outro equipamento, outro sítio, ou um técnico em vez de só objetos). Sem siglas, marcas nem aplicações. '

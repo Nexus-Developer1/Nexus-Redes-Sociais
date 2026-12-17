@@ -532,7 +532,7 @@ precisa de *renovar*', 'pontos' => []]))
         $this->assertSame(Post::PENDING, $post->status);
         $this->assertSame('pexels-123.jpg', $post->design['foto']); // a 55 (a que tinha) nem foi candidata
         Http::assertSent(fn ($r) => str_contains($r->url(), 'ia.teste') && str_contains($r['messages'][1]['content'] ?? '', 'FOTO: a alteração pede outra foto'));
-        Http::assertSent(fn ($r) => str_contains($r->url(), 'ia.teste') && str_contains($r['messages'][0]['content'] ?? '', 'alusiva ao natal')
+        Http::assertSent(fn ($r) => str_contains($r->url(), 'ia.teste') && str_contains($r['messages'][0]['content'] ?? '', 'alusiva ao natal') && str_contains($r['messages'][0]['content'] ?? '', 'MELHOR cumpre o pedido')
             && str_contains($r['messages'][1]['content'] ?? '', '123: Christmas') && ! str_contains($r['messages'][1]['content'] ?? '', '55: '));
         Http::assertSent(fn ($r) => str_contains($r->url(), 'api.pexels.com/v1/search') && str_contains(urldecode($r->url()), 'christmas office computer'));
     }
