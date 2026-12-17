@@ -236,4 +236,24 @@ class EditorTest extends TestCase
         $this->get(route('posts.edit', $post))->assertRedirect('/entrar');
         $this->post(route('posts.upload', $post))->assertRedirect('/entrar');
     }
+
+    public function test_caso_testemunho_e_equipa(): void
+    {
+        $this->actingAs($this->user)->get('/posts/novo')->assertOk()->assertSee('Pessoas e clientes')
+            ->assertSee('Caso de cliente')->assertSee('Testemunho')->assertSee('Equipa e bastidores');
+
+        foreach (['caso' => 'Cliente', 'testemunho' => 'Quem disse', 'equipa' => 'Na foto'] as $modelo => $campo) {
+            $this->actingAs($this->user)->post(route('posts.store'), ['modelo' => $modelo, 'title' => 'Novo '.$modelo, 'formato' => 'imagem'])->assertRedirect();
+            $post = Post::where('title', 'Novo '.$modelo)->firstOrFail();
+            $this->assertSame($modelo, $post->design['modelo']);
+            $this->actingAs($this->user)->get(route('posts.edit', $post))->assertOk()->assertSee($campo);
+        }
+
+        // Os campos novos ficam guardados; os nomes cortam no tamanho máximo
+        $limpo = \App\Services\PostRenderer::limparDesign(['modelo' => 'testemunho', 'titulo' => 'Citação', 'autor' => str_repeat('a', 90),
+            'cargo' => 'Diretora de TI', 'cliente' => 'X', 'nafoto' => 'Na foto: Ana'], new Post);
+        $this->assertSame(60, mb_strlen($limpo['autor']));
+        $this->assertSame('Diretora de TI', $limpo['cargo']);
+        $this->assertSame('Na foto: Ana', $limpo['nafoto']);
+    }
 }

@@ -1,0 +1,12 @@
+{
+  "modelo": "caso",
+  "formato": "4:5",
+  "cliente": "Nome do cliente · Setor",
+  "titulo": "Servidores novos\nsem *parar* o negócio",
+  "pontos": [
+    { "destaque": "0 h", "texto": "de paragem na migração" },
+    { "destaque": "3×", "texto": "mais rápido" },
+    { "destaque": "24/7", "texto": "monitorização" }
+  ],
+  "rodape": "Caso de cliente"
+}

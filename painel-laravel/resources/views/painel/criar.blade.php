@@ -21,6 +21,7 @@
                 'Conteúdo' => ['dica', 'numero', 'frase'],
                 'Produtos' => ['produto', 'montra'],
                 'Avisos e eventos' => ['aviso', 'evento'],
+                'Pessoas e clientes' => ['caso', 'testemunho', 'equipa'],
             ];
             $descricoes = [
                 'dica' => 'Conselho útil, com ícone e pontos (ex.: regra 3-2-1 de backup).',
@@ -30,6 +31,9 @@
                 'numero' => 'Número gigante e título numa faixa verde (ex.: “5 sinais de que…”).',
                 'frase' => 'Frase forte ao centro, foto em tom verde (ex.: “Não entregamos o que existe!”).',
                 'montra' => 'Foto do produto em grande, fundo escuro e “Powered by” do parceiro.',
+                'caso' => 'Projeto num cliente: o que se fez e os resultados em números.',
+                'testemunho' => 'A citação de um cliente, com o nome e o cargo.',
+                'equipa' => 'Foto da equipa ou dos bastidores, com quem aparece.',
             ];
             // um tipo novo que ainda não esteja num grupo aparece no fim
             $semGrupo = array_values(array_diff($modelos, array_merge(...array_values($grupos))));
@@ -41,7 +45,7 @@
         <fieldset class="tipos-post">
             <legend>Tipo de post</legend>
             {{-- largura toda (16 dez): em ecrãs largos os grupos ficam lado a lado e cada tipo é um cartão com a miniatura em cima --}}
-            <div class="tipos-grupos">
+            <div class="tipos-grupos" style="--total: {{ count($modelos) }}">
             @foreach ($grupos as $grupo => $doGrupo)
                 <div class="tipos-grupo-caixa" style="--colunas: {{ count(array_intersect($doGrupo, $modelos)) }}">
                 <p class="tipos-grupo">{{ $grupo }}</p>

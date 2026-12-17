@@ -108,11 +108,22 @@
                         <label data-modelos="numero">Número <small>só o algarismo, ex.: 5</small>
                             <input data-campo="numero" maxlength="4" placeholder="5">
                         </label>
-                        <label>Título <small>Enter muda de linha · <code>*palavra*</code> fica a verde</small>
+                        <label data-modelos="caso">Cliente <small>nome e setor, ex.: Clínica do Porto · Saúde (com autorização do cliente)</small>
+                            <input data-campo="cliente" maxlength="80">
+                        </label>
+                        <label><span data-modelos="dica produto aviso evento numero frase montra caso equipa">Título</span><span data-modelos="testemunho">Citação</span>
+                            <small><span data-modelos="testemunho">tal como a pessoa a disse · </span>Enter muda de linha · <code>*palavra*</code> fica a verde</small>
                             <textarea data-campo="titulo" rows="2"></textarea>
                         </label>
-                        <label>Texto <small>uma frase curta por baixo do título</small>
+                        <div data-modelos="testemunho" class="dupla">
+                            <label>Quem disse <input data-campo="autor" maxlength="60" placeholder="Nome e apelido"></label>
+                            <label>Cargo e empresa <input data-campo="cargo" maxlength="90" placeholder="Ex.: Diretor de TI, Empresa"></label>
+                        </div>
+                        <label data-modelos="dica produto aviso evento numero frase montra caso equipa">Texto <small>uma frase curta por baixo do título</small>
                             <textarea data-campo="texto" rows="2"></textarea>
+                        </label>
+                        <label data-modelos="equipa">Na foto <small>quem aparece (com autorização), ex.: Na foto: Ana e Rui, equipa técnica</small>
+                            <input data-campo="nafoto" maxlength="100">
                         </label>
 
                         <div data-modelos="aviso" class="dupla">
@@ -126,11 +137,11 @@
                             <label>Local <input data-evento="local" placeholder="Porto"></label>
                         </div>
 
-                        <label data-modelos="dica produto">Pontos <small>um por linha · na dica, <code>3 | cópias dos dados</code> faz um cartão</small>
+                        <label data-modelos="dica produto caso">Pontos <small>um por linha · na dica e no caso, <code>3 | cópias dos dados</code> faz um cartão</small>
                             <textarea id="f-pontos" rows="3"></textarea>
                         </label>
                         {{-- Carrossel: esta imagem é a capa; depois um slide por ponto e no fim os contactos --}}
-                        <div class="carrossel-campo" data-modelos="dica numero produto frase montra">
+                        <div class="carrossel-campo" data-modelos="dica numero produto frase montra caso testemunho equipa">
                             <label class="check"><input type="checkbox" id="f-carrossel"> <b>Carrossel</b>
                                 <small>várias imagens no mesmo post: esta é a capa, depois um slide por ponto e no fim os contactos</small></label>
                             <div id="slides" hidden>
@@ -143,7 +154,7 @@
                         </div>
 
                         {{-- Pormenores: raramente se mudam --}}
-                        <details class="mais-campos" data-modelos="dica produto aviso evento montra">
+                        <details class="mais-campos" data-modelos="dica produto aviso evento montra caso testemunho equipa">
                             <summary>Mais opções da imagem <small>ícone, botão e tema</small></summary>
                             <div class="mais-campos-corpo">
                                 <div class="dupla">

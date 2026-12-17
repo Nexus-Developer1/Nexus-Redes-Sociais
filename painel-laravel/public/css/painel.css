@@ -1209,9 +1209,9 @@ a.nivel:hover { text-decoration: underline; filter: brightness(.96); }
   .pagina-criar .tipos-grupos .tipo-texto { padding: 0 2px 2px; }
   .criar-baixo { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 }
-/* as 7 colunas todas iguais (os grupos partilham a mesma grelha) */
+/* as colunas todas iguais, uma por tipo (os grupos partilham a mesma grelha) */
 @media (min-width: 1500px) {
-  .tipos-grupos { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px 14px; }
+  .tipos-grupos { grid-template-columns: repeat(var(--total, 7), minmax(0, 1fr)); gap: 4px 14px; }
   .tipos-grupo-caixa { grid-column: span var(--colunas, 2); display: grid; grid-template-columns: subgrid; align-content: start; }
   .tipos-grupo-caixa > .tipos-grupo { grid-column: 1 / -1; }
   .tipos-grupo-caixa > .tipos-grelha { display: contents; }

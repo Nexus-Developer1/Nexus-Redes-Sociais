@@ -14,7 +14,8 @@
 
   var FORMATOS = { '4:5': 'f-4x5', '1:1': 'f-1x1', '9:16': 'f-9x16' };
   var ESCALA = { '4:5': 1, '1:1': 0.86, '9:16': 1.1 };
-  var TITULO = { dica: 88, produto: 80, aviso: 124, evento: 80, numero: 60, frase: 100, montra: 46, slide: 72, fecho: 110 };
+  var TITULO = { dica: 88, produto: 80, aviso: 124, evento: 80, numero: 60, frase: 100, montra: 46, slide: 72, fecho: 110,
+    caso: 76, testemunho: 50, equipa: 84 };
 
   var I = 'stroke-width="7"';
   var ICONES = {
@@ -31,6 +32,7 @@
     local: '<svg viewBox="0 0 24 24" stroke-width="2"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>',
     site: '<svg viewBox="0 0 24 24" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.8 3.8 5.8 3.8 9s-1.2 6.2-3.8 9c-2.6-2.8-3.8-5.8-3.8-9S9.4 5.8 12 3z"/></svg>',
     email: '<svg viewBox="0 0 24 24" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 6.5l8.5 7 8.5-7"/></svg>',
+    camara: '<svg viewBox="0 0 24 24" stroke-width="2"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>',
     telefone: '<svg viewBox="0 0 24 24" stroke-width="2"><path d="M5 3.5h3.2l1.6 4.3-2.1 1.4a11.5 11.5 0 0 0 7.1 7.1l1.4-2.1 4.3 1.6V19a1.8 1.8 0 0 1-1.9 1.8C10.4 20.3 3.7 13.6 3.2 5.4A1.8 1.8 0 0 1 5 3.5z"/></svg>'
   };
   var REDE_FUNDO = '<svg viewBox="0 0 1080 1080" fill="none" stroke="#fff" stroke-width="2"><path d="M700 120L980 300L860 560ZM860 560L1040 760L980 300M580 380L700 120M580 380L860 560"/><g fill="#fff"><circle cx="700" cy="120" r="10"/><circle cx="980" cy="300" r="14"/><circle cx="860" cy="560" r="12"/><circle cx="1040" cy="760" r="9"/><circle cx="580" cy="380" r="8"/></g></svg>';
@@ -105,7 +107,7 @@
 
   // ---------- montagem ----------
   var modelo = P.modelo;
-  if (!TITULO[modelo]) { avisos.push('modelo desconhecido: "' + modelo + '" (use dica, produto, aviso, evento, numero, frase ou montra)'); modelo = 'aviso'; }
+  if (!TITULO[modelo]) { avisos.push('modelo desconhecido: "' + modelo + '" (use dica, produto, aviso, evento, numero, frase, montra, caso, testemunho ou equipa)'); modelo = 'aviso'; }
   var formato = P.formato || '4:5';
   if (!FORMATOS[formato]) { avisos.push('formato desconhecido: "' + formato + '"'); formato = '4:5'; }
 
@@ -218,6 +220,22 @@
     // o título ("OUT / OF OFFICE") já vem na imagem: o do post fica para o painel e o texto alternativo
     if (!P.data && !P.texto) avisos.push('falta a data ou o texto (ex.: "Voltamos na quarta-feira")');
     conteudo = [linhas([['calendario', P.data], ['relogio', P.hora]]), texto()];
+  } else if (modelo === 'caso') {
+    // Caso de cliente (17 dez): etiqueta, cliente, o que se fez e os resultados em cartões
+    if (!P.cliente) avisos.push('falta o cliente (ex.: "Clínica do Porto · Saúde")');
+    conteudo = [h('div', 'etiqueta-tipo', ['Caso de sucesso']), P.cliente ? h('div', 'cliente', [P.cliente]) : null,
+      titulo(P.titulo), texto(), pontos()];
+  } else if (modelo === 'testemunho') {
+    // Testemunho (17 dez): a citação numa caixa, com as aspas, e quem a disse
+    if (!P.titulo) avisos.push('falta a citação');
+    if (!P.autor) avisos.push('falta o nome de quem disse a citação');
+    conteudo = [h('div', 'aspas', ['“']), h('div', 'citacao', [rico(P.titulo)]),
+      h('div', 'autor', [h('b', null, [P.autor || '']), P.cargo ? h('span', null, [P.cargo]) : null])];
+  } else if (modelo === 'equipa') {
+    // Equipa e bastidores (17 dez): a foto verdadeira da equipa a ocupar o post
+    if (!foto) avisos.push('falta a foto da equipa');
+    conteudo = [h('div', 'etiqueta-tipo', ['Equipa NEXUS']), titulo(P.titulo), texto(),
+      P.nafoto ? h('div', 'nafoto', [icone('camara'), P.nafoto]) : null];
   } else { // evento
     var ev = P.evento || {};
     if (!ev.dia || !ev.mes) avisos.push('falta evento.dia ou evento.mes');
@@ -227,7 +245,11 @@
   }
   post.appendChild(h('main', null, conteudo));
   document.body.appendChild(post);
-  } // fim dos modelos dica / produto / aviso / evento
+  // Pessoas e clientes são reais: o texto de exemplo tem de ser trocado antes de publicar
+  if (/^Nome d/i.test(P.cliente || '') || /^Nome Apelido/i.test(P.autor || '') || /quem aparece/i.test(P.nafoto || '')) {
+    avisos.push('troque o texto de exemplo pelos nomes verdadeiros (cliente, pessoa ou quem aparece na foto)');
+  }
+  } // fim dos modelos dica / produto / aviso / evento / caso / testemunho / equipa
 
   // Capa de um carrossel: convida a deslizar (no rodapé, onde estaria o site, que vai no último slide).
   if (N === 0 && SLIDES.length) post.appendChild(h('div', 'deslize', ['›››']));
@@ -254,7 +276,7 @@
     }
     var il = post.querySelector('.ilustracao');
     if (il && il.clientHeight < 200) return false;
-    var largos = post.querySelectorAll('.caixa, .ponto, .linha, .lista li, .numero-titulo, .frase-titulo, .montra-titulo, .slide-destaque');
+    var largos = post.querySelectorAll('.caixa, .ponto, .linha, .lista li, .numero-titulo, .frase-titulo, .montra-titulo, .slide-destaque, .cliente, .citacao, .autor, .nafoto');
     for (var i = 0; i < largos.length; i++) if (largos[i].scrollWidth > largos[i].clientWidth + 1) return false;
     if (inteiro) {
       var caixas = post.querySelectorAll('.caixa');

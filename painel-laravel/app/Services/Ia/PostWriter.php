@@ -3,6 +3,7 @@
 namespace App\Services\Ia;
 
 use App\Models\Post;
+use App\Services\PostRenderer;
 use App\Support\AvisoDatas;
 use App\Support\PortuguesPt;
 use Illuminate\Support\Carbon;
@@ -64,10 +65,27 @@ class PostWriter
             default => "\nFORMATO: é um carrossel. Mantém-no, a não ser que a alteração peça uma imagem única.",
         };
 
-        return $this->pedir(
-            "Post atual:\n{$atual}\n\nO aprovador pediu esta alteração: \"{$alteracao}\"\n{$formato}\n\n"
+        $modelo = $post->design['modelo'] ?? '';
+        $manual = in_array($modelo, PostRenderer::MODELOS_MANUAIS, true);
+        $reais = $manual ? "\nATENÇÃO: este post é sobre pessoas ou clientes reais. Não inventes nem mudes citações, nomes, empresas, "
+            .'cargos ou números, a não ser que a alteração diga exatamente o que pôr.' : '';
+
+        $r = $this->pedir(
+            "Post atual:\n{$atual}\n\nO aprovador pediu esta alteração: \"{$alteracao}\"\n{$formato}{$reais}\n\n"
             .'Devolve o post completo com a alteração feita. Mantém tudo o resto igual, a não ser que a alteração o obrigue a mudar.'
         );
+        // Caso de cliente, testemunho e equipa: o tipo mantém-se e os nomes ficam os que a equipa escreveu.
+        if ($manual) {
+            $r['design']['modelo'] = $modelo;
+            foreach (PostRenderer::CAMPOS_PESSOAS as $campo) {
+                unset($r['design'][$campo]);
+                if (isset($post->design[$campo])) {
+                    $r['design'][$campo] = $post->design[$campo];
+                }
+            }
+        }
+
+        return $r;
     }
 
     /** O que cada botão da IA faz à legenda (editor). */

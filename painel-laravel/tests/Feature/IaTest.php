@@ -441,6 +441,42 @@ precisa de *renovar*', 'pontos' => []]))
         Http::assertSent(fn ($r) => str_contains($r['messages'][1]['content'], 'fala de datacenters'));
     }
 
+    public function test_ao_refazer_um_testemunho_a_ia_mantem_o_tipo_e_os_nomes(): void
+    {
+        // A IA devolve outro tipo e outro nome: fica o testemunho, com quem o disse de verdade
+        Http::fake(['ia.teste/*' => Http::response($this->respostaIa([
+            'modelo' => 'dica', 'titulo' => 'A NEXUS resolveu tudo\nem *dois dias*.', 'autor' => 'Nome inventado', 'cargo' => 'CEO',
+        ]))]);
+        $post = Post::create([
+            'title' => 'Testemunho', 'caption' => 'antiga', 'networks' => ['Instagram'], 'status' => Post::REVISING,
+            'design' => ['modelo' => 'testemunho', 'formato' => '4:5', 'titulo' => 'A NEXUS resolveu tudo em dois dias.',
+                'autor' => 'Ana Silva', 'cargo' => 'Diretora de TI, Clínica do Porto'],
+            'change_request' => 'pôr "dois dias" a verde', 'scheduled_at' => now()->addDay(),
+        ]);
+
+        $this->artisan('post:tratar-pedidos')->assertSuccessful();
+
+        $post->refresh();
+        $this->assertSame(Post::PENDING, $post->status);
+        $this->assertSame('testemunho', $post->design['modelo']);
+        $this->assertSame('Ana Silva', $post->design['autor']);
+        $this->assertSame('Diretora de TI, Clínica do Porto', $post->design['cargo']);
+        $this->assertSame("A NEXUS resolveu tudo\nem *dois dias*.", $post->design['titulo']);
+        Http::assertSent(fn ($r) => str_contains($r['messages'][1]['content'] ?? '', 'pessoas ou clientes reais'));
+    }
+
+    public function test_a_ia_nunca_escolhe_caso_testemunho_nem_equipa_num_post_novo(): void
+    {
+        Http::fake(['ia.teste/*' => Http::response($this->respostaIa(['modelo' => 'testemunho', 'autor' => 'Inventado']))]);
+        PostRequest::create(['topic' => 'tema']);
+
+        $this->artisan('post:tratar-pedidos')->assertSuccessful();
+
+        $design = PostRequest::first()->post->design;
+        $this->assertSame('dica', $design['modelo']);
+        $this->assertArrayNotHasKey('autor', $design);
+    }
+
     public function test_ia_nao_grava_por_cima_de_um_post_aprovado_entretanto(): void
     {
         $post = Post::create([
