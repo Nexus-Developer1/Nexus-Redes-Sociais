@@ -122,6 +122,38 @@ class PortalTest extends TestCase
         $this->withSession($this->sessaoDoPortal($p))->get(route('painel'))->assertSee(route('posts.approve', $post), false);
     }
 
+    public function test_quem_passou_a_editor_no_portal_ja_nao_decide_pelo_email_nem_o_recebe(): void
+    {
+        config(['painel.emails_ligados' => true, 'painel.emails_aprovacao' => []]);
+        \Illuminate\Support\Facades\Notification::fake();
+        $p = $this->pessoa();
+        $this->withSession($this->sessaoDoPortal($p))->get(route('painel'))->assertOk(); // conta local: aprovador
+        $local = User::firstWhere('email', 'dfonseca@nxs.pt');
+        $post = \App\Models\Post::create(['title' => 'Para decidir', 'caption' => 'x', 'networks' => ['Instagram'], 'status' => 'pending',
+            'scheduled_at' => now()->addDay(), 'image_path' => 'imagens-posts/teste.png']);
+        $link = \App\Http\Controllers\EmailDecisionController::link($post, $local, 'aprovar');
+
+        // Passa a Editor na Gestão do portal e não volta a abrir o painel: a conta local ainda diz "aprovador"
+        DB::connection('suite')->table('acessos')->where('utilizador_id', $p->id)->update(['papel' => 'editor']);
+        $this->assertSame('aprovador', $local->fresh()->papel);
+
+        $this->get($link)->assertOk()->assertSee('já não pode aprovar posts');
+        $this->post($link)->assertOk()->assertSee('já não pode aprovar posts');
+        $this->assertSame('pending', $post->fresh()->status);
+
+        \App\Notifications\PostParaAprovar::enviar($post);
+        \Illuminate\Support\Facades\Notification::assertNotSentTo($local, \App\Notifications\PostParaAprovar::class);
+
+        // Sem acesso nenhum ao painel no portal: também não
+        DB::connection('suite')->table('acessos')->where('utilizador_id', $p->id)->delete();
+        $this->get($link)->assertSee('já não pode aprovar posts');
+
+        // De volta a Aprovador: o link serve outra vez
+        DB::connection('suite')->table('acessos')->insert(['utilizador_id' => $p->id, 'aplicacao_id' => 1, 'papel' => 'aprovador']);
+        $this->post($link)->assertOk();
+        $this->assertSame('approved', $post->fresh()->status);
+    }
+
     public function test_primeira_vez_cria_a_conta_local(): void
     {
         $p = $this->pessoa(['nome' => 'Ana Admin', 'email' => 'ana@nxs.pt', 'papel' => 'admin']);

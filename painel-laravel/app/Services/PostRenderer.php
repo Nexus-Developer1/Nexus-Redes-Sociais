@@ -152,14 +152,7 @@ class PostRenderer
             }
         }
 
-        // Apaga as imagens geradas antes destas (as imagens enviadas ficam).
-        $novas = array_map(fn ($t) => str_replace('\\', '/', $t['png']), $trabalhos);
-        foreach (File::glob("{$pasta}/post-*.png") as $antiga) {
-            if (! in_array(str_replace('\\', '/', $antiga), $novas, true)) {
-                File::delete($antiga);
-            }
-        }
-
+        // As imagens antigas só se apagam depois de gravar as novas (Post::guardarImagens → limparGeradas).
         $caminhos = array_map(fn ($t) => "imagens-posts/design/{$post->id}/{$t['nome']}", $trabalhos);
         $story = $caminhos['story'] ?? null;
         unset($caminhos['story']);
@@ -176,6 +169,21 @@ class PostRenderer
         }
 
         return ['path' => $caminhos[0], 'slides' => $total > 1 ? array_values($caminhos) : [], 'story' => $story, 'reel' => $reel, 'avisos' => $avisos];
+    }
+
+    /**
+     * Apaga da pasta do post as imagens e os Reels gerados que não estão em $manter (caminhos como em image_path).
+     * As imagens enviadas, as fotos e as capas do email ficam.
+     */
+    public static function limparGeradas(Post $post, array $manter): void
+    {
+        $manter = array_map('basename', array_filter($manter));
+        $pasta = self::pasta($post);
+        foreach ([...File::glob("{$pasta}/post-*.png"), ...File::glob("{$pasta}/reel-*.mp4")] as $ficheiro) {
+            if (! in_array(basename($ficheiro), $manter, true)) {
+                File::delete($ficheiro);
+            }
+        }
     }
 
     /** Duração do Reel, em segundos. */
@@ -261,11 +269,8 @@ class PostRenderer
                 throw new RuntimeException('O ffmpeg não fez o vídeo. '.trim(mb_substr($r->errorOutput(), 0, 400)));
             }
 
-            // Nome com parte aleatória, como as imagens; os Reels antigos deste post saem.
+            // Nome com parte aleatória, como as imagens (os Reels antigos saem em limparGeradas).
             $nome = 'reel-'.now()->format('YmdHis').'-'.strtolower(Str::random(8)).'.mp4';
-            foreach (File::glob("{$pasta}/reel-*.mp4") as $antigo) {
-                File::delete($antigo);
-            }
             File::copy($video, "{$pasta}/{$nome}");
         } finally {
             File::deleteDirectory($sessao);

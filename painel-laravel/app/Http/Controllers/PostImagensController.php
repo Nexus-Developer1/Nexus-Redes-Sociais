@@ -128,7 +128,9 @@ class PostImagensController extends Controller
             $post->design = PostRenderer::limparDesign($design, $post);
             $post->save();
 
-            $post->guardarImagens($renderer->render($post));
+            if (! $post->guardarImagens($renderer->render($post))) {
+                return back()->with('erro', 'O post foi aprovado entretanto: ficou a imagem que foi aprovada.');
+            }
             // A foto do banco que saiu já não faz falta.
             if ($anterior && $anterior !== $foto['nome'] && preg_match('/^(pixabay|pexels)-\d+\.jpg$/', $anterior)) {
                 File::delete(PostRenderer::pasta($post).'/'.$anterior);

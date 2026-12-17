@@ -72,15 +72,31 @@ class Post extends Model
     }
 
     /** Guarda o resultado do PostRenderer: a capa em image_path e, se for carrossel, todas as imagens. */
-    public function guardarImagens(array $render): void
+    public function guardarImagens(array $render): bool
     {
         $slides = $render['slides'] ?? [];
-        $this->update([
-            'image_path' => $render['path'],
-            'imagens_carrossel' => count($slides) > 1 ? array_values($slides) : null,
-            'imagem_story' => $render['story'] ?? null,
-            'video_reel' => $render['reel'] ?? null,
-        ]);
+        // Gerar a imagem (e o Reel) demora: se entretanto o post foi aprovado ou publicado, não muda nada. Fica a imagem que
+        // a pessoa viu e aprovou, e as novas apagam-se. As antigas só se apagam depois de as novas ficarem gravadas.
+        $gravou = \Illuminate\Support\Facades\DB::transaction(function () use ($render, $slides) {
+            $estado = static::whereKey($this->id)->lockForUpdate()->value('status');
+            if (in_array($estado, [self::APPROVED, self::PUBLISHED], true)) {
+                return false;
+            }
+            $this->update([
+                'image_path' => $render['path'],
+                'imagens_carrossel' => count($slides) > 1 ? array_values($slides) : null,
+                'imagem_story' => $render['story'] ?? null,
+                'video_reel' => $render['reel'] ?? null,
+            ]);
+
+            return true;
+        });
+        if (! $gravou) {
+            $this->refresh();
+        }
+        \App\Services\PostRenderer::limparGeradas($this, [$this->image_path, ...($this->imagens_carrossel ?? []), $this->imagem_story, $this->video_reel]);
+
+        return $gravou;
     }
 
     /** Redes pela ordem do painel; com $stories, os posts do Instagram vão também para os Stories (sem, saem). */

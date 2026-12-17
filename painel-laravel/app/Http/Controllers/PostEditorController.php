@@ -175,7 +175,10 @@ class PostEditorController extends Controller
             return redirect()->route('posts.edit', $post)
                 ->with('erro', 'As alterações foram guardadas, mas a imagem não foi gerada: '.$e->getMessage());
         }
-        $post->guardarImagens($resultado);
+        if (! $post->guardarImagens($resultado)) {
+            return redirect()->route('posts.edit', $post)
+                ->with('erro', 'O post foi aprovado enquanto a imagem era gerada: ficou a imagem que foi aprovada.');
+        }
 
         return redirect()->route('posts.edit', $post)
             ->with('ok', 'Alterações guardadas e imagem gerada.')
