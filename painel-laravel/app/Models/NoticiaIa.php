@@ -61,19 +61,4 @@ class NoticiaIa extends Model
 
         return $t === '' ? null : $t;
     }
-
-    public function scopeDeIa($q)
-    {
-        return $q->where('vertente', self::IA);
-    }
-
-    public function scopeDeParceiros($q)
-    {
-        return $q->where('vertente', self::PARCEIROS);
-    }
-
-    public function scopeDeCiber($q)
-    {
-        return $q->where('vertente', self::CIBER);
-    }
 }

@@ -13,8 +13,7 @@
 
         return is_file(public_path($ficheiro)) ? asset($ficheiro) : null;
     };
-    // Logótipo oficial de cada parceiro (public/img/marcas/<marca>.svg ou .png). Altaro, DataCore e Ubiquiti só
-    // têm o símbolo: nas etiquetas aparece também o nome.
+    // Logótipo oficial de cada parceiro (public/img/marcas/<marca>.svg ou .png); o nome aparece sempre ao lado.
     $logoMarca = function (string $marca) {
         foreach (['svg', 'png'] as $ext) {
             $ficheiro = 'img/marcas/'.\Illuminate\Support\Str::slug($marca).'.'.$ext;
@@ -25,7 +24,6 @@
 
         return null;
     };
-    $soSimbolo = ['Altaro', 'DataCore', 'Ubiquiti'];
     $quantas = fn (int $n) => $n.' '.($n === 1 ? 'notícia' : 'notícias');
     // O título do resumo sem "Resumo de IA:", "Resumo de Cibersegurança:"… (a página já diz o que é) e sem só uma data
     $tituloResumo = function ($r) {

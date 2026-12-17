@@ -3,7 +3,7 @@
      "Em destaque no último resumo" e as fontes numa lista (com o ícone ou o logótipo e o número de notícias).
      As notícias que entraram no último resumo mostram o nível do destaque (prioridade ou, na cibersegurança, perigo).
      Usa $ver, $vertente, $fontes[$ver], $fonte, $procura, $lista, $niveis, $soDestaques, $interesse e $interesses do controlador e $logo, $logoMarca,
-     $soSimbolo, $tema, $vertentesGeral, $abasDe e $icone da página. No Geral, à direita escolhe-se a vertente em vez da fonte
+     $tema, $vertentesGeral, $abasDe e $icone da página. No Geral, à direita escolhe-se a vertente em vez da fonte
      (os outros filtros ficam) e cada notícia diz de que vertente é. --}}
 @php
     $deMarcas = $ver === 'parceiros'; // os parceiros têm o logótipo largo da marca; as outras, o ícone quadrado do site

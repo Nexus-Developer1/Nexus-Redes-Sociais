@@ -103,7 +103,7 @@ Sistema que cria posts para as redes sociais da NEXUS de forma autónoma.
     **Parceiros tecnológicos**: as notícias das 13 marcas de `config/ia.php` `fontes_parceiros`
     (AMD, Intel, NVIDIA, Supermicro, Micron, Microsoft, VMware, DataCore, Open-E, Altaro, Riello UPS, Netgear, Ubiquiti), filtro por
     marca e "Post" em cada notícia. Ficam na mesma
-    tabela com `noticias_ia.vertente` = 'parceiros' (`NoticiaIa::deParceiros()` / `deIa()` / `deCiber()`), até 30 dias e 6 por marca (com resumo próprio). Intel, Netgear, Ubiquiti e Micron não têm RSS que funcione: vão pelo Google
+    tabela com `noticias_ia.vertente` = 'parceiros' (`NoticiaIa::IA` / `PARCEIROS` / `CIBER`), até 30 dias e 6 por marca (com resumo próprio). Intel, Netgear, Ubiquiti e Micron não têm RSS que funcione: vão pelo Google
     Notícias (títulos sem o " - site", páginas genéricas com menos de 4 palavras ficam de fora). Logótipos oficiais a cores em
     `public/img/marcas/<marca>.svg|png` (Wikimedia Commons e sites das marcas; Riello UPS e Open-E do site oficial; Altaro, DataCore
     e Ubiquiti só o símbolo, por isso a etiqueta mostra também o nome). Os SVG foram verificados: sem scripts.

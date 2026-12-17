@@ -87,12 +87,12 @@ class NoticiasIaTest extends TestCase
         $this->artisan('ia:noticias')->assertSuccessful();
 
         // parceiros: até 30 dias (as de 6 e 9 nov entram; numa fonte de IA ficavam de fora) e sem o " - Intel" do Google
-        $this->assertSame(2, NoticiaIa::deParceiros()->count());
+        $this->assertSame(2, NoticiaIa::where('vertente', NoticiaIa::PARCEIROS)->count());
         $intel = NoticiaIa::where('fonte', 'Intel')->first();
         $this->assertSame('Intel lança novo Xeon', $intel->titulo);
         $this->assertNull($intel->descricao);
         // cada vertente tem o seu resumo: o da IA só com as notícias de IA, o dos parceiros só com as deles
-        $this->assertSame(NoticiaIa::deIa()->count(), ResumoIa::daVertente('ia')->first()->n_noticias);
+        $this->assertSame(NoticiaIa::where('vertente', NoticiaIa::IA)->count(), ResumoIa::daVertente('ia')->first()->n_noticias);
         $this->assertSame(2, ResumoIa::daVertente('parceiros')->first()->n_noticias);
         Http::assertNotSent(fn (Request $r) => str_contains($r->url(), 'ia.teste') && str_contains($r->body(), 'EPYC')
             && str_contains($r['messages'][0]['content'], 'sobre inteligência artificial'));
@@ -128,8 +128,8 @@ class NoticiasIaTest extends TestCase
         $this->artisan('ia:noticias')->assertSuccessful();
 
         // só a recente (10 dias), na vertente da cibersegurança, e fora do resumo da IA
-        $this->assertSame(['Ransomware ataca hospitais'], NoticiaIa::deCiber()->pluck('titulo')->all());
-        $this->assertSame(NoticiaIa::deIa()->count(), ResumoIa::daVertente('ia')->first()->n_noticias);
+        $this->assertSame(['Ransomware ataca hospitais'], NoticiaIa::where('vertente', NoticiaIa::CIBER)->pluck('titulo')->all());
+        $this->assertSame(NoticiaIa::where('vertente', NoticiaIa::IA)->count(), ResumoIa::daVertente('ia')->first()->n_noticias);
         $this->assertSame(1, ResumoIa::daVertente('ciber')->first()->n_noticias);
         Http::assertNotSent(fn (Request $r) => str_contains($r->url(), 'ia.teste') && str_contains($r->body(), 'Ransomware')
             && str_contains($r['messages'][0]['content'], 'sobre inteligência artificial'));
