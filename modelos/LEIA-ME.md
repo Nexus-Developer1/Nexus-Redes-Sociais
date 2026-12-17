@@ -1,6 +1,6 @@
 # Modelos de posts NEXUS
 
-Sete modelos: **dica**, **produto**, **aviso**, **evento** e, no estilo do feed da NEXUS, **numero** (número gigante + faixa verde), **frase** (frase ao centro, foto verde) e **montra** (produto em destaque, "Powered by"). Qualquer um pode levar uma **foto de fundo** (equipa, instalação, produto ou IA de imagens), com tom verde por cima.
+Dez modelos: **dica**, **produto**, **aviso**, **evento**; no estilo do feed da NEXUS, **numero** (número gigante + faixa verde), **frase** (frase ao centro, foto verde) e **montra** (produto em destaque, "Powered by"); e, sobre pessoas e clientes reais (só feitos pela equipa, nunca pela IA), **caso** (caso de cliente), **testemunho** e **equipa** (equipa e bastidores). Qualquer um pode levar uma **foto de fundo** (equipa, instalação, produto ou IA de imagens), com tom verde por cima.
 
 ## Onde estão as coisas
 - Os modelos (`modelos.css`, `modelos.js`, fontes Rajdhani e logótipo) estão em **`painel-laravel/public/modelos/`**:
@@ -30,7 +30,7 @@ Mudar o aspeto de todos os posts = mudar `painel-laravel/public/modelos/modelos.
 ## Campos do dados.json
 | Campo | Modelos | O que é |
 |---|---|---|
-| `modelo` | todos | `dica`, `produto`, `aviso`, `evento`, `numero`, `frase` ou `montra` |
+| `modelo` | todos | `dica`, `produto`, `aviso`, `evento`, `numero`, `frase`, `montra`, `caso`, `testemunho` ou `equipa` |
 | `numero` | numero | só o algarismo (ex.: `5`); o título vai sem o número |
 | `foto` | todos | foto de fundo (equipa, instalação, produto, IA de imagens); `fundo` também funciona |
 | `enquadramento` | todos | com foto: `centro`, `topo` ou `baixo` (para não cortar caras) |
@@ -46,6 +46,9 @@ Mudar o aspeto de todos os posts = mudar `painel-laravel/public/modelos/modelos.
 | `cta` | dica, produto, evento | botão verde, ex.: `"Peça a sua proposta"` |
 | `produto` | produto | foto **oficial** do produto (PNG com fundo transparente fica melhor) |
 | `parceiro` | produto | logótipo **oficial** do parceiro (Supermicro, NVIDIA…), aparece no topo |
+| `cliente` | caso | nome e setor do cliente (com autorização), ex.: `Clínica do Porto · Saúde` |
+| `autor`, `cargo` | testemunho | quem disse a citação (o `titulo`) e o cargo/empresa |
+| `nafoto` | equipa | quem aparece na foto, ex.: `Na foto: Ana e Rui, equipa técnica` |
 | `data`, `hora` | aviso | linhas com ícone de calendário e relógio |
 | `evento` | evento | `{"dia":"12","mes":"Nov","hora":"14h30 – 17h00","local":"Porto"}` |
 
