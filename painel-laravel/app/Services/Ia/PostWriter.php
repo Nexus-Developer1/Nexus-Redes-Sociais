@@ -71,8 +71,8 @@ class PostWriter
             .'cargos ou números, a não ser que a alteração diga exatamente o que pôr.' : '';
 
         // Outra foto (17 dez): as palavras para a procurar vêm do pedido (ex.: "imagem alusiva ao Natal" → christmas…).
-        // Nos avisos a imagem é sempre a do escritório (OUT OF OFFICE): a foto não aparece.
-        $foto = self::pedeFoto($alteracao) && ! $post->isAviso()
+        // Num aviso, a foto passa a aparecer no lugar da imagem "OUT OF OFFICE" (TratarPedidos).
+        $foto = self::pedeFoto($alteracao)
             ? "\nFOTO: a alteração pede outra foto de fundo. Em \"pesquisa_imagem\" escreve 2 a 4 palavras EM INGLÊS para a foto nova, "
               .'de acordo com o que foi pedido (ex.: "christmas office computer").' : '';
 

@@ -160,10 +160,12 @@ class TratarPedidos extends Command
                 'scheduled_at' => self::pedeData($pedido) ? $r['publicar_em'] : $post->scheduled_at,
             ]);
             // As imagens que alguém pôs no post (fundo, foto, parceiro) mantêm-se, a não ser que o pedido peça outra foto
-            // (17 dez: "mete uma imagem alusiva ao Natal" não fazia nada). Nos avisos a imagem é fixa; com a foto do produto não há fundo.
+            // (17 dez: "mete uma imagem alusiva ao Natal" não fazia nada). Num aviso, a foto nova substitui a imagem "OUT OF OFFICE".
+            // Com a foto do produto não há fundo.
             $antigo = $post->design ?? [];
-            $trocarFoto = PostWriter::pedeFoto($pedido) && ! $post->isAviso() && empty($antigo['produto']);
-            $manter = $trocarFoto ? ['produto', 'parceiro', 'reel'] : ['foto', 'fundo', 'produto', 'parceiro', 'enquadramento', 'tom', 'reel'];
+            $trocarFoto = PostWriter::pedeFoto($pedido) && empty($antigo['produto']);
+            $manter = $trocarFoto ? ['produto', 'parceiro', 'reel', 'imagem_aviso']
+                : ['foto', 'fundo', 'produto', 'parceiro', 'enquadramento', 'tom', 'reel', 'imagem_aviso'];
             $design = $r['design'] + array_intersect_key($antigo, array_flip($manter));
             if ($trocarFoto) {
                 // a foto que tinha não volta (nem as que já tinha usado)
@@ -174,6 +176,8 @@ class TratarPedidos extends Command
                 $design = $this->comFoto($post, $design, $r['pesquisa_imagem'] ?? '', $pedido, $evitar);
                 if (empty($design['foto'])) { // nenhuma foto servia: fica a que tinha
                     $design += array_intersect_key($antigo, array_flip(['foto', 'fundo', 'enquadramento', 'tom', 'pesquisa', 'fotos_usadas']));
+                } elseif ($post->isAviso()) {
+                    $design['imagem_aviso'] = 'foto';
                 }
             }
             $this->montar($post, $design, $renderer);

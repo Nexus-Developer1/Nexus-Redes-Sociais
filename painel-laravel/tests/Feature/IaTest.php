@@ -499,12 +499,12 @@ precisa de *renovar*', 'pontos' => []]))
         $this->assertSame('antiga', $post->caption);
     }
 
-    public function test_pedir_outra_imagem_traz_uma_foto_nova_de_acordo_com_o_pedido(): void
+    private function fingirFotoDeNatal(string $modelo): void
     {
         config(['services.pexels.key' => 'pexels-teste']);
         Http::fake([
             // 1.º a IA refaz o post; 2.º o revisor de PT-PT; 3.º escolhe a foto entre as candidatas
-            'ia.teste/*' => Http::sequence()->push($this->respostaIa(['modelo' => 'dica', 'pesquisa_imagem' => 'christmas office computer']))
+            'ia.teste/*' => Http::sequence()->push($this->respostaIa(['modelo' => $modelo, 'pesquisa_imagem' => 'christmas office computer']))
                 ->push(['choices' => [['message' => ['content' => '{}']]]])
                 ->push(['choices' => [['message' => ['content' => '123']]]]),
             'api.pexels.com/v1/search*' => Http::response(['photos' => [
@@ -515,6 +515,11 @@ precisa de *renovar*', 'pontos' => []]))
                 'src' => ['original' => 'https://images.pexels.com/photos/123/original.jpeg']]),
             'images.pexels.com/*' => Http::response($this->jpeg(), 200, ['Content-Type' => 'image/jpeg']),
         ]);
+    }
+
+    public function test_pedir_outra_imagem_traz_uma_foto_nova_de_acordo_com_o_pedido(): void
+    {
+        $this->fingirFotoDeNatal('dica');
         $post = Post::create([
             'title' => 'Dica', 'caption' => 'antiga', 'networks' => ['Instagram'],
             'design' => ['foto' => 'pexels-55.jpg', 'fotos_usadas' => [55]] + PostRenderer::exemplo('dica'), 'status' => Post::REVISING,
@@ -530,6 +535,28 @@ precisa de *renovar*', 'pontos' => []]))
         Http::assertSent(fn ($r) => str_contains($r->url(), 'ia.teste') && str_contains($r['messages'][0]['content'] ?? '', 'alusiva ao natal')
             && str_contains($r['messages'][1]['content'] ?? '', '123: Christmas') && ! str_contains($r['messages'][1]['content'] ?? '', '55: '));
         Http::assertSent(fn ($r) => str_contains($r->url(), 'api.pexels.com/v1/search') && str_contains(urldecode($r->url()), 'christmas office computer'));
+    }
+
+    public function test_num_aviso_a_foto_pedida_substitui_a_imagem_out_of_office(): void
+    {
+        $this->fingirFotoDeNatal('aviso');
+        $post = Post::create([
+            'title' => 'Aviso Encerramento Natal', 'caption' => 'antiga', 'networks' => ['Instagram'],
+            'design' => ['foto' => 'pexels-55.jpg'] + PostRenderer::exemplo('aviso'), 'status' => Post::REVISING,
+            'change_request' => 'muda a imagem para uma alusiva ao natal', 'scheduled_at' => now()->addDays(3),
+        ]);
+
+        $this->artisan('post:tratar-pedidos')->assertSuccessful();
+
+        $post->refresh();
+        $this->assertSame(Post::PENDING, $post->status);
+        $this->assertSame(['aviso', 'pexels-123.jpg', 'foto'], [$post->design['modelo'], $post->design['foto'], $post->design['imagem_aviso']]);
+
+        // um pedido seguinte só de texto mantém a foto no aviso
+        $post->update(['status' => Post::REVISING, 'change_request' => 'título mais curto']);
+        Http::fake(['ia.teste/*' => Http::response($this->respostaIa(['modelo' => 'aviso']))]);
+        $this->artisan('post:tratar-pedidos')->assertSuccessful();
+        $this->assertSame(['pexels-123.jpg', 'foto'], [$post->fresh()->design['foto'], $post->fresh()->design['imagem_aviso']]);
     }
 
     public function test_so_os_pedidos_de_outra_foto_mudam_a_foto(): void

@@ -204,10 +204,6 @@
                         <label for="alt-{{ $post->id }}">O que quer mudar? A nova versão chega à fila sozinha.</label>
                         <textarea id="alt-{{ $post->id }}" name="comment" rows="3" required maxlength="2000"
                                   placeholder="Ex.: título mais curto e acrescenta o LinkedIn"></textarea>
-                        @if ($post->isAviso())
-                            {{-- os avisos usam sempre a imagem do escritório (OUT OF OFFICE): pedir outra foto não muda nada --}}
-                            <p class="dialogo-nota">Nos avisos a imagem é sempre a mesma (escritório da NEXUS com “OUT OF OFFICE”). Pode pedir mudanças no texto, na data e na legenda.</p>
-                        @endif
                         <div class="acoes">
                             <button type="submit" class="btn btn-principal">Enviar pedido</button>
                             <button type="button" class="btn" data-fechar-details>Cancelar</button>

@@ -185,6 +185,12 @@
                                 <button type="button" class="btn pequeno tirar">Tirar</button>
                             </div>
                         </div>
+                        <label data-modelos="aviso">Imagem do aviso
+                            <select data-campo="imagem_aviso">
+                                <option value="">“OUT OF OFFICE” (a habitual)</option>
+                                <option value="foto">A imagem de fundo, com o título</option>
+                            </select>
+                        </label>
                         @if ($pexels)
                             <details class="procurar-imagem">
                                 <summary class="btn btn-contorno pequeno">Procurar imagem grátis ({{ $banco }})…</summary>

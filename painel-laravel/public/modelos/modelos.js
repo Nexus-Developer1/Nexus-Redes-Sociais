@@ -119,7 +119,8 @@
 
   // Aviso de fecho/feriado = a imagem "OUT OF OFFICE" da NEXUS (escritório, logótipo e caixas já desenhados),
   // como no email aos parceiros (24 nov, a pedido). O post só acrescenta a data e o "Voltamos na…".
-  var ooo = modelo === 'aviso' && N === 0;
+  // Com "imagem_aviso": "foto" (17 dez, ex.: uma foto de Natal) o aviso fica como os outros posts: foto, logótipo e título.
+  var ooo = modelo === 'aviso' && N === 0 && !(P.imagem_aviso === 'foto' && (P.foto || P.fundo));
   var post = h('div', 'post ' + FORMATOS[formato] + ' m-' + modelo + (ooo ? ' ooo' : ''));
 
   // Foto de fundo (equipa, instalação, produto ou da IA de imagens), em qualquer tipo de post.
@@ -217,9 +218,9 @@
   } else if (modelo === 'produto') {
     conteudo = [ilustracao(), parceiro, titulo(P.titulo), texto(), P.pontos && P.pontos.length ? lista(P.pontos) : null, cta()];
   } else if (modelo === 'aviso') {
-    // o título ("OUT / OF OFFICE") já vem na imagem: o do post fica para o painel e o texto alternativo
+    // com a imagem "OUT OF OFFICE" o título já vem nela: o do post fica para o painel e o texto alternativo; com foto, aparece
     if (!P.data && !P.texto) avisos.push('falta a data ou o texto (ex.: "Voltamos na quarta-feira")');
-    conteudo = [linhas([['calendario', P.data], ['relogio', P.hora]]), texto()];
+    conteudo = [ooo ? null : titulo(P.titulo), linhas([['calendario', P.data], ['relogio', P.hora]]), texto()];
   } else if (modelo === 'caso') {
     // Caso de cliente (17 dez): etiqueta, cliente, o que se fez e os resultados em cartões
     if (!P.cliente) avisos.push('falta o cliente (ex.: "Clínica do Porto · Saúde")');

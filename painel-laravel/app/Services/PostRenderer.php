@@ -379,7 +379,8 @@ class PostRenderer
         }
         // Avisos de fecho e feriados: a capa é a original da newsletter (escritório da NEXUS + "OUT OF OFFICE"),
         // como no email "Esta sexta-feira estaremos encerrados" (24 nov, a pedido). As datas vão no texto do email.
-        if ($post->isAviso() && is_file(public_path(self::CAPA_EMAIL_AVISO))) {
+        // Um aviso com a sua própria foto ("imagem_aviso" = "foto", 17 dez) leva a capa normal, com essa foto.
+        if ($post->isAviso() && ($post->design['imagem_aviso'] ?? '') !== 'foto' && is_file(public_path(self::CAPA_EMAIL_AVISO))) {
             return self::CAPA_EMAIL_AVISO;
         }
         $design = $post->design ?? [];
@@ -562,6 +563,10 @@ class PostRenderer
         }
         if (in_array($d['tom'] ?? '', ['nenhum', 'suave', 'forte'], true)) {
             $limpo['tom'] = $d['tom'];
+        }
+        // Aviso com a foto de fundo em vez da imagem "OUT OF OFFICE" (17 dez)
+        if (($d['imagem_aviso'] ?? '') === 'foto') {
+            $limpo['imagem_aviso'] = 'foto';
         }
         if (in_array($d['icone'] ?? '', self::ICONES, true)) {
             $limpo['icone'] = $d['icone'];
