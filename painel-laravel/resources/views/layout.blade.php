@@ -222,6 +222,9 @@ document.querySelectorAll('form[data-anexos]').forEach(function (form) {
         imagens.forEach(function (f) {
             if (ficheiros.length >= max) return;
             if (f.size > 10 * 1024 * 1024) { alert('“' + f.name + '” tem mais de 10 MB.'); return; }
+            // o servidor aceita até 20 MB por pedido (pool do PHP-FPM): todas juntas no máximo 18 MB
+            var total = ficheiros.reduce(function (s, x) { return s + x.size; }, 0);
+            if (total + f.size > 18 * 1024 * 1024) { alert('As imagens juntas passam de 18 MB: tire uma ou use imagens mais pequenas.'); return; }
             ficheiros.push(f);
         });
         if (ficheiros.length >= max && imagens.length) caixa.title = 'No máximo ' + max + ' imagens.';
