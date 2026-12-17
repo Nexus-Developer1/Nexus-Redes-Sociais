@@ -150,7 +150,6 @@ class PortalTest extends TestCase
         $this->assertSame('Ana Admin', $ana->name);
         $this->assertTrue($ana->is_admin);
         // os acessos dão-se no portal
-        $this->withSession($this->sessaoDoPortal($p))->get(route('users.index'))->assertRedirect('https://portal.teste/portal/gestao/utilizadores');
         $this->withSession($this->sessaoDoPortal($p))->get(route('conta'))->assertRedirect('https://portal.teste/portal'); // a conta é a do portal
         $this->withSession($this->sessaoDoPortal($p))->get(route('painel'))->assertSee('<span class="lateral__quem">', false)->assertDontSee('href="'.route('conta').'"', false);
         $this->withSession($this->sessaoDoPortal($p))->post(route('conta.password'), [])->assertForbidden();

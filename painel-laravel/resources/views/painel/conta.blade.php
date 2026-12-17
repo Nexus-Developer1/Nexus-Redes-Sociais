@@ -32,9 +32,5 @@
         <label>Repita a palavra-passe nova <input type="password" name="password_confirmation" required minlength="10" autocomplete="new-password"></label>
         <button type="submit" class="btn btn-principal">Mudar palavra-passe</button>
     </form>
-
-    @if (auth()->user()->is_admin)
-        <p class="origem">É administrador: pode gerir as contas dos colegas em <a href="{{ route('users.index') }}">Utilizadores</a>.</p>
-    @endif
 </div>
 @endsection

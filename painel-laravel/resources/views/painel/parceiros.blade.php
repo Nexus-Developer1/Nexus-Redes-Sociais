@@ -3,7 +3,7 @@
 @section('title', 'Parceiros')
 
 @section('body')
-{{-- Parceiros que recebem os posts por email. Organizada como os Utilizadores: "Juntar uma lista" e "Adicionar parceiro" abrem
+{{-- Parceiros que recebem os posts por email. "Juntar uma lista" e "Adicionar parceiro" abrem
      janelas; separadores Todos | A receber | Deixaram de receber, procura e uma linha por pessoa com as ações no "⋯". --}}
 @php
     $sairam = $total - $ativos;

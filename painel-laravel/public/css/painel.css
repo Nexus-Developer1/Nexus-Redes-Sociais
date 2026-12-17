@@ -266,7 +266,7 @@ body.ecra-editor .area { flex: 1; }
 /* Imagem do cartão: base para o que fica por cima (contador do carrossel, dica do Instagram) */
 .post-imagem { position: relative; }
 
-/* A minha conta e Utilizadores */
+/* A minha conta */
 .formulario { display: flex; flex-direction: column; gap: 12px; }
 .formulario h2 { margin: 0; }
 .formulario label { display: flex; flex-direction: column; gap: 4px; font-size: 14px; font-weight: 600; color: #374151; }
@@ -274,16 +274,6 @@ body.ecra-editor .area { flex: 1; }
 .formulario label.check { flex-direction: row; align-items: center; gap: 8px; font-weight: 500; }
 .formulario input:not([type=checkbox]) { font: inherit; font-weight: 400; padding: 9px 11px; border: 1px solid #D1D5DB; border-radius: 8px; }
 .formulario .btn { align-self: flex-start; }
-.lista-users { display: flex; flex-direction: column; padding: 6px 18px; }
-.user-linha { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px 0; border-bottom: 1px solid var(--borda); }
-.user-linha:last-child { border-bottom: 0; }
-.user-linha .avatar { background: var(--verde-claro); color: var(--verde); }
-.user-info { flex: 1 1 200px; min-width: 0; }
-.user-info .origem { margin: 0; }
-.user-acoes { display: flex; gap: 6px; flex-wrap: wrap; }
-.user-acoes form { margin: 0; }
-.password-nova { background: #fff8e1; border-color: #f0d98a; display: flex; flex-direction: column; gap: 8px; }
-.credenciais { display: flex; flex-direction: column; gap: 4px; }
 .credenciais code { font-size: 15px; background: #fff; padding: 2px 8px; border-radius: 6px; border: 1px solid #f0d98a; user-select: all; }
 /* IA na legenda (editor) */
 .campo-legenda { display: flex; flex-direction: column; gap: 6px; }
@@ -654,7 +644,7 @@ body.ecra-editor .area { flex: 1; }
 .cal-total { font-size: .875rem; color: var(--texto-medio); }
 .bib-barra .filtros-bib { margin-left: 0; }
 
-/* Páginas estreitas (Criar post, A minha conta, Utilizadores) com o mesmo título das outras */
+/* Páginas estreitas (Criar post, A minha conta) com o mesmo título das outras */
 .pagina-estreita { padding-top: 2.25rem; }
 .pagina-estreita > h1 { font-size: 1.75rem; line-height: 1.15; }
 .pagina-estreita > .sub { font-size: .875rem; color: var(--texto-medio); }
@@ -696,7 +686,7 @@ body.ecra-editor .area { flex: 1; }
 .mais-painel > .mais-separado:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
 
 /* ---------- Parceiros (posts também por email) ----------
-   Como os Utilizadores (14 dez): "Juntar uma lista" e "Adicionar parceiro" em janelas; separadores e procura numa barra;
+   (14 dez): "Juntar uma lista" e "Adicionar parceiro" em janelas; separadores e procura numa barra;
    uma linha por pessoa (nome e empresa, email, estado e desde quando) com as ações no "⋯" */
 .parceiros-barra { display: flex; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; gap: 8px 24px; border-bottom: 1px solid var(--borda); }
 .parceiros-barra .separadores { border-bottom: 0; }
@@ -936,18 +926,11 @@ a.btn-post--feito:hover { background: var(--verde-50); border-color: var(--verde
 .noticia-parceiro:hover .noticia-texto b { color: var(--texto-forte); }
 .noticia-parceiro form { flex: none; margin: 0; }
 
-/* ---------- Utilizadores (14 dez): cabeçalho comum, lista com o papel de cada pessoa e "⋯"; "Adicionar pessoa" numa janela ---------- */
-.user-linha { flex-wrap: nowrap; }
-.user-papel { flex: none; }
-.user-acoes { flex: none; align-items: center; }
+/* ---------- Campos das janelas ("Adicionar parceiro", "Pedir um post à IA"…) ---------- */
 .dialogo-corpo input:not([type=checkbox]):not([type=radio]) { padding: .6rem .8rem; border: 1px solid var(--borda); border-radius: var(--raio); font: inherit; font-weight: 400; }
 .dialogo-corpo .check { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
 .dialogo-corpo .check small { display: inline; }
 .dialogo-nota { margin: 4px 0 0; font-size: .8125rem; color: var(--texto-medio); }
-@media (max-width: 640px) {
-  .user-linha { flex-wrap: wrap; }
-  .user-acoes { width: 100%; padding-left: 46px; }
-}
 
 /* "Tenho interesse" / "Não tenho interesse" em cada notícia (15 dez): por baixo do "Post", pequenos; o escolhido fica pintado.
    As notícias sem interesse ficam esbatidas (continuam na lista, para se poder mudar de ideias). */

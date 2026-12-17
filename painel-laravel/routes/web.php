@@ -14,7 +14,6 @@ use App\Http\Controllers\PostEditorController;
 use App\Http\Controllers\PostImagensController;
 use App\Http\Controllers\PostParceirosController;
 use App\Http\Controllers\PostRequestController;
-use App\Http\Controllers\UtilizadoresController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest')->group(function () {
@@ -59,14 +58,10 @@ Route::middleware(['auth', 'auth.session'])->group(function () {
     Route::post('/musicas/{musica}/remover', [MusicasController::class, 'destroy'])->name('musicas.destroy');
     Route::post('/posts/{post}/biblioteca', [BibliotecaController::class, 'usar'])->name('posts.biblioteca');
 
-    // A minha conta e gestão de utilizadores (esta só para administradores).
+    // A minha conta (os utilizadores e os acessos gerem-se na Gestão do portal; a página Utilizadores saiu a 17 dez).
     Route::get('/conta', [ContaController::class, 'show'])->name('conta');
     Route::post('/conta', [ContaController::class, 'update'])->name('conta.update');
     Route::post('/conta/palavra-passe', [ContaController::class, 'password'])->name('conta.password')->middleware('throttle:10,1');
-    Route::get('/utilizadores', [UtilizadoresController::class, 'index'])->name('users.index');
-    Route::post('/utilizadores', [UtilizadoresController::class, 'store'])->name('users.store');
-    Route::post('/utilizadores/{user}/palavra-passe', [UtilizadoresController::class, 'resetPassword'])->name('users.reset');
-    Route::post('/utilizadores/{user}/remover', [UtilizadoresController::class, 'destroy'])->name('users.destroy');
 
     // Criar e editar posts no painel (modelos + legenda + data).
     Route::get('/posts/novo', [PostEditorController::class, 'create'])->name('posts.create');
