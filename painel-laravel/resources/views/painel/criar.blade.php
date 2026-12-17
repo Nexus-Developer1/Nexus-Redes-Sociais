@@ -5,7 +5,19 @@
 @section('body')
 
 <div class="pagina-estreita pagina-criar">
-    <h1>Criar post</h1>
+    {{-- "Voltar" no canto superior direito (17 dez, a pedido): volta à página de onde se veio (ex.: o calendário);
+         se não se sabe (link direto ou depois de um erro no formulário), vai para os posts --}}
+    @php
+        $anterior = url()->previous();
+        $voltar = str_starts_with($anterior, url('/')) && ! str_starts_with($anterior, route('posts.create')) ? $anterior : route('painel');
+    @endphp
+    <div class="criar-topo">
+        <h1>Criar post</h1>
+        <a class="btn" href="{{ $voltar }}">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+            Voltar
+        </a>
+    </div>
     {{-- A frase de explicação saiu a pedido (16 dez); fica só a data, quando se vem do "+" do calendário --}}
     @if ($data)
         <p class="sub">Data de publicação: <b>{{ \Illuminate\Support\Carbon::parse($data)->locale('pt_PT')->translatedFormat('l, j \d\e F') }}, 10:00</b> (pode mudar a hora a seguir).</p>

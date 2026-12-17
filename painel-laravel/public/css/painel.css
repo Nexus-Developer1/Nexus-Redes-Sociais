@@ -1295,3 +1295,7 @@ a.nivel:hover { text-decoration: underline; filter: brightness(.96); }
 .ver-mais:hover { text-decoration: underline; }
 .post .corpo > .acoes:last-child { margin-top: auto; padding-top: 4px; }
 @media (max-width: 520px) { .post { grid-template-columns: minmax(0, 1fr); } }
+
+/* Criar post: título à esquerda e "Voltar" no canto superior direito */
+.criar-topo { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.criar-topo .btn { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; }

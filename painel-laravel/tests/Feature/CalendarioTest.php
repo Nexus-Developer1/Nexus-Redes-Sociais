@@ -64,4 +64,14 @@ class CalendarioTest extends TestCase
     {
         $this->get('/calendario')->assertRedirect('/entrar');
     }
+
+    public function test_criar_post_tem_voltar_para_a_pagina_de_onde_se_veio(): void
+    {
+        $user = User::factory()->create();
+        $this->actingAs($user)->get('/posts/novo?data=2026-12-18', ['referer' => url('/calendario?mes=2026-12')])
+            ->assertOk()->assertSee('href="'.url('/calendario?mes=2026-12').'"', false)->assertSee('Voltar');
+        // sem saber de onde se veio (ou de fora do painel): vai para os posts
+        $this->get('/posts/novo', ['referer' => 'https://exemplo.com/'])
+            ->assertOk()->assertSee('href="'.route('painel').'"', false);
+    }
 }
