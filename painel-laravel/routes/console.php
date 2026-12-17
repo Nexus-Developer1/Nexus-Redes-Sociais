@@ -19,6 +19,9 @@ Schedule::command('post:calendario-ia')->everyMinute()->withoutOverlapping(15)->
 Schedule::command('ia:noticias')->days([1, 4])->at('08:00')->withoutOverlapping(30)->runInBackground();
 Schedule::command('ia:noticias --pedido')->everyMinute()->withoutOverlapping(15)->runInBackground();
 
+// Posts por aprovar cuja hora passou: passam para o próximo dia útil livre (avisos e eventos não).
+Schedule::command('post:reagendar')->everyFiveMinutes()->withoutOverlapping(10)->runInBackground();
+
 // Envia por email aos parceiros os posts aprovados marcados com "Enviar também aos parceiros", à hora marcada.
 Schedule::command('post:enviar-parceiros')->everyFiveMinutes()->withoutOverlapping(30)->runInBackground();
 

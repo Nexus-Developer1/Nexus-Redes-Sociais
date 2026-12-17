@@ -12,6 +12,7 @@ use App\Services\Ia\FotosIa;
 use App\Services\Ia\PostWriter;
 use App\Services\PostRenderer;
 use App\Support\AnexosPedido;
+use App\Support\DiaLivre;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\File;
@@ -68,6 +69,11 @@ class TratarPedidos extends Command
 
         try {
             $r = $escritor->criar($pedido->topic, $pedido->publish_at, (bool) $pedido->carrossel);
+            // Sem data escolhida por quem pediu: o dia da IA, se estiver livre, ou o próximo dia útil livre
+            // (os posts das notícias juntavam-se todos no mesmo dia e hora). Avisos e eventos ficam com a data da IA.
+            if (! $pedido->publish_at && ! $ideia && $r['publicar_em'] && ! in_array($r['design']['modelo'] ?? null, ['aviso', 'evento'], true)) {
+                $r['publicar_em'] = DiaLivre::aPartirDe($r['publicar_em']);
+            }
 
             $dados = [
                 'title' => $r['titulo_interno'],

@@ -90,6 +90,24 @@ class IaTest extends TestCase
             && str_contains($r['messages'][1]['content'], 'post sobre UPS Riello'));
     }
 
+    public function test_pedidos_sem_data_nao_ficam_no_mesmo_dia(): void
+    {
+        // 17 dez: os posts das notícias ficavam todos no mesmo dia e hora (a IA escolhia sempre o próximo dia útil)
+        $this->travelTo(\Illuminate\Support\Carbon::parse('2026-12-14 09:00')); // segunda-feira
+        Http::fake(['ia.teste/*' => Http::response($this->respostaIa(['publicar_em' => '2026-12-15 10:00']))]);
+        $user = User::factory()->create();
+        $p1 = PostRequest::create(['topic' => 'notícia 1', 'user_id' => $user->id]);
+        $p2 = PostRequest::create(['topic' => 'notícia 2', 'user_id' => $user->id]);
+        $p3 = PostRequest::create(['topic' => 'com data', 'user_id' => $user->id, 'publish_at' => '2026-12-15 15:00']);
+
+        $this->artisan('post:tratar-pedidos')->assertSuccessful();
+
+        $this->assertSame('2026-12-15 10:00', $p1->refresh()->post->scheduled_at->format('Y-m-d H:i'));
+        $this->assertSame('2026-12-16 10:00', $p2->refresh()->post->scheduled_at->format('Y-m-d H:i'));
+        // a data escolhida por quem pediu manda sempre
+        $this->assertSame('2026-12-15 15:00', $p3->refresh()->post->scheduled_at->format('Y-m-d H:i'));
+    }
+
     private function fingirPexels(): void
     {
         config(['services.pexels.key' => 'pexels-teste']);

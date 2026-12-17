@@ -19,6 +19,7 @@ class PostReview extends Model
         'created' => 'criou o post no painel',
         'edited' => 'editou o post',
         'rescheduled' => 'mudou a data',
+        'auto_rescheduled' => 'passou o post para o próximo dia livre',
         'photo_changed' => 'trocou a foto',
         'submitted' => 'enviou para aprovação',
         'ai_requested' => 'pediu à IA para fazer o post',

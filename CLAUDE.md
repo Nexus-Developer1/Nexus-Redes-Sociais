@@ -79,6 +79,7 @@ Sistema que cria posts para as redes sociais da NEXUS de forma autónoma.
   - `php artisan post:publicar [--simular]`: publica na Meta os posts aprovados cuja hora chegou (cron a cada 5 min no servidor). Sem `META_PAGE_TOKEN` no `.env` não publica nada.
     Um só processo de cada vez (cache lock). Nada sai mais de 6 h depois da hora marcada (`PublicarPosts::MAX_ATRASO_HORAS`): fica uma nota para mudar a data.
     Depois de 3 falhas, o cartão tem "Tentar publicar de novo".
+  - `php artisan post:reagendar` (cron a cada 5 min, 17 dez a pedido): os posts **por aprovar cuja hora passou** passam para o próximo dia útil livre, à mesma hora (`App\Support\DiaLivre`: segunda a sexta, sem feriado e sem outro post nesse dia; os avisos não ocupam o dia), com uma linha no histórico (`auto_rescheduled`). Continuam por aprovar. Avisos e eventos não mudam (a data está no texto). Os pedidos à IA sem data também vão para o dia da IA só se estiver livre, senão para o próximo dia livre (`TratarPedidos::criar`; antes, os posts das notícias ficavam todos no mesmo dia e hora).
   - `php artisan post:lembrar`: de hora a hora (8h–20h) envia um lembrete por email dos posts ainda por aprovar a menos de 48 h da data (um por versão, `posts.lembrete_em`).
   - `php artisan ia:noticias [--pedido]` — **página "Notícias de IA"** (desde 24 nov): o agente lê os feeds RSS/Atom de
     `config/ia.php` `fontes_noticias` (10 fontes: OpenAI, Anthropic (pelo Google Notícias, só anthropic.com), Google AI, NVIDIA, Hugging Face, Microsoft, AWS ML, TechCrunch, The Verge,
