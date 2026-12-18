@@ -308,7 +308,7 @@ class PostRenderer
             $musica = $opcoes['musica'] ? \App\Models\Musica::find($opcoes['musica']) : null;
             $somFicheiro = $musica && is_file($musica->caminho()) ? $musica->caminho() : null;
             if ($somFicheiro) {
-                array_push($comando, '-stream_loop', '-1', '-i', $somFicheiro);
+                array_push($comando, ...$musica->opcoesFfmpeg(), ...['-stream_loop', '-1', '-i', $somFicheiro]);
                 $fim = $s - 2;
                 $filtro .= ';['.(count($entradas) + 1).":a:0]atrim=0:{$s},asetpts=PTS-STARTPTS,afade=t=in:st=0:d=0.5,afade=t=out:st={$fim}:d=2"
                     .',aformat=sample_rates=44100:channel_layouts=stereo[som]';

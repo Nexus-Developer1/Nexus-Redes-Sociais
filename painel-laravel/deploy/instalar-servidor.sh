@@ -2,7 +2,8 @@
 # ============================================================
 # Painel de aprovação NEXUS Redes Sociais — instalação/atualização no servidor.
 #
-#   sudo APROVADOR_PASSWORD='...' bash instalar-servidor.sh /tmp/painel.tgz
+#   sudo APROVADOR_PASSWORD='...' bash instalar-servidor.sh ~/painel-deploy/painel.tgz
+#   (copiar o .tgz para uma pasta só da conta que instala, nunca para /tmp: este script corre como root)
 #
 # Segue o padrão das outras aplicações do servidor:
 #   - utilizador próprio (app-social), pool PHP-FPM próprio, base PostgreSQL própria
@@ -54,7 +55,12 @@ fi
 mv "$NOVA" "$LISTAS/ficheiros"
 mkdir -p "$DIR"/storage/{logs,framework/{sessions,views,cache/data}} "$DIR"/bootstrap/cache
 
-as_app() { sudo -u "$USR" env HOME=/tmp COMPOSER_HOME=/tmp/composer-$USR "$@"; }
+# pasta própria (não /tmp, que é de todas as contas do servidor)
+CACHE=/var/cache/$APP
+mkdir -p "$CACHE"
+chown "$USR":"$USR" "$CACHE"
+chmod 700 "$CACHE"
+as_app() { sudo -u "$USR" env HOME="$CACHE" COMPOSER_HOME="$CACHE/composer" "$@"; }
 set_env() { # set_env CHAVE valor  (substitui a linha, mesmo comentada, ou acrescenta)
     if grep -qE "^#? ?$1=" "$DIR/.env"; then
         sed -i "s|^#\? \?$1=.*|$1=$2|" "$DIR/.env"
@@ -216,6 +222,10 @@ Alias /redes-sociais $DIR/public
     <FilesMatch "\.php$">
         SetHandler "proxy:unix:$SOCK|fcgi://localhost"
     </FilesMatch>
+    # como no portal: o painel não abre dentro de outros sites e o browser não adivinha o tipo dos ficheiros
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set X-Frame-Options "SAMEORIGIN"
+    Header always set Referrer-Policy "same-origin"
 </Directory>
 # Na pasta onde a app escreve (imagens dos posts e da biblioteca) nunca se executa código.
 <Directory "$DIR/public/imagens-posts">

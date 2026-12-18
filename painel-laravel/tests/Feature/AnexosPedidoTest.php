@@ -79,4 +79,24 @@ class AnexosPedidoTest extends TestCase
         $this->assertSame(Post::PENDING, $this->post->fresh()->status);
         $this->assertSame([], glob(PostRenderer::pasta($this->post).'/pedido-*') ?: []);
     }
+
+    public function test_imagem_enorme_em_pixeis_e_recusada_sem_a_abrir(): void
+    {
+        // 18 dez: poucos KB, mas 12000×12000 px esgotavam a memória do servidor ao abrir
+        $bloco = fn (string $t, string $c) => pack('N', strlen($c)).$t.$c.pack('N', crc32($t.$c));
+        $png = "\x89PNG\r\n\x1a\n".$bloco('IHDR', pack('NNCCCCC', 12000, 12000, 8, 2, 0, 0, 0)).$bloco('IDAT', gzcompress('x')).$bloco('IEND', '');
+        $this->post = Post::create(['title' => 'Dica', 'caption' => 'x', 'networks' => ['Instagram'], 'scheduled_at' => now()->addDay(),
+            'status' => Post::PENDING, 'image_path' => 'imagens-posts/teste.png']);
+
+        $this->actingAs(User::factory()->create())->post(route('posts.change', $this->post), ['comment' => 'Como no print', 'imagens' => [
+            UploadedFile::fake()->createWithContent('enorme.png', $png),
+        ]])->assertRedirect()->assertSessionHas('erro', fn ($e) => str_contains($e, 'demasiado grande'));
+        $this->assertSame(Post::PENDING, $this->post->refresh()->status);
+
+        // na biblioteca e no editor também se contam os píxeis (8000×8000 passava nos lados, mas são 64 milhões)
+        $regra = \App\Services\ImagensSeguras::regrasUpload();
+        $grande = "\x89PNG\r\n\x1a\n".$bloco('IHDR', pack('NNCCCCC', 8000, 8000, 8, 2, 0, 0, 0)).$bloco('IDAT', gzcompress('x')).$bloco('IEND', '');
+        $this->assertTrue(validator(['f' => UploadedFile::fake()->createWithContent('g.png', $grande)], ['f' => $regra])->fails());
+        $this->assertFalse(validator(['f' => UploadedFile::fake()->createWithContent('p.png', $this->png())], ['f' => $regra])->fails());
+    }
 }

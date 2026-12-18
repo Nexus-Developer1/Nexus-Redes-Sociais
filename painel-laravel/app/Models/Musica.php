@@ -33,6 +33,19 @@ class Musica extends Model
         return self::pasta().'/'.basename($this->ficheiro);
     }
 
+    /**
+     * Opções do ffmpeg para ler esta música: diz-lhe o formato (pela extensão, que vem do tipo verdadeiro do ficheiro) e
+     * só o deixa abrir ficheiros. Se fosse ele a adivinhar, um ficheiro com uma lista lá dentro fazia-o abrir outros.
+     *
+     * @return list<string>
+     */
+    public function opcoesFfmpeg(): array
+    {
+        $formato = ['mp3' => 'mp3', 'm4a' => 'mov', 'aac' => 'aac', 'wav' => 'wav', 'ogg' => 'ogg'][pathinfo($this->ficheiro, PATHINFO_EXTENSION)] ?? 'mp3';
+
+        return ['-protocol_whitelist', 'file', '-f', $formato];
+    }
+
     public function url(): string
     {
         return asset('imagens-posts/musicas/'.basename($this->ficheiro));

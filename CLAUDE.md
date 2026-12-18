@@ -210,8 +210,12 @@ Sistema que cria posts para as redes sociais da NEXUS de forma autónoma.
   Pasta `/var/www/nexus-redes-sociais`, utilizador `app-social`, pool PHP-FPM próprio, PostgreSQL (base `nexus_social`),
   Apache em `sites-available/nexus-redes-sociais.conf` (porta 8091).
   Acesso SSH: `ssh -i ~/.ssh/nexus_painel dev@192.168.1.69` (chave criada para isto; a `nexus_prod` é de outra coisa).
-  Atualizar: empacotar `painel-laravel` (sem vendor/.env/sqlite), copiar para `/tmp` e correr
-  `sudo bash deploy/instalar-servidor.sh /tmp/painel.tgz` (mantém .env e dados).
+  Atualizar: empacotar `painel-laravel` (sem vendor/.env/sqlite), copiar para `~/painel-deploy` (pasta 700 da conta `dev`; **nunca `/tmp`**,
+  que é de todas as contas: o script corre como root) e correr `sudo bash instalar-servidor.sh ~/painel-deploy/painel.tgz` (mantém .env e dados).
+  A palavra-passe do sudo vai pela entrada do ssh, nunca dentro do comando (ficava visível no `ps`).
+  **Segurança (18 dez):** bibliotecas atualizadas (`composer update`; ver falhas com `composer audit`); limite de píxeis em todos os uploads
+  (`ImagensSeguras`); respostas dos feeds até 8 MB (`EnderecoPublico::comLimite`); o ffmpeg recebe o formato da música (`Musica::opcoesFfmpeg`);
+  cabeçalhos `X-Frame-Options`, `nosniff` e `Referrer-Policy` em /redes-sociais; composer do servidor em `/var/cache/nexus-redes-sociais`.
   No servidor, os comandos do Claude correm com `sudo -u app-social php artisan ...` dentro da pasta.
   Permissões (padrão da advocacia): código `root:app-social` só de leitura para a app; a app só escreve em `storage/`, `bootstrap/cache/` e `public/imagens-posts/`.
   O browser das imagens corre como `app-render` (sem acesso ao `.env` nem ao código), via sudo restrito a esse binário

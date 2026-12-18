@@ -128,4 +128,29 @@ class FontesNoticiasTest extends TestCase
             ->post(route('noticias.fontes.store'), ['ver' => 'noticias', 'nome' => 'Blog RSS', 'url' => 'https://exemplo.teste/feed'])
             ->assertSee('id="dlg-fonte" aria-labelledby="dlg-fonte-titulo"  data-abrir-ao-carregar', false)->assertSee('Já há uma fonte com este nome.');
     }
+
+    public function test_site_demasiado_grande_ou_que_nao_responde_da_um_aviso(): void
+    {
+        $user = User::factory()->create();
+        $dados = ['ver' => array_key_first(\App\Http\Controllers\NoticiasIaController::VERTENTES), 'nome' => 'Enorme'];
+
+        // a descarga pára ao passar do limite (o Http::fake não usa o "sink": prova-se à parte, e a mensagem como chega do pedido)
+        $sink = EnderecoPublico::comLimite(10);
+        $this->assertSame(10, $sink->write('0123456789'));
+        $grande = null;
+        try {
+            $sink->write('x');
+        } catch (\RuntimeException $e) {
+            $grande = $e->getMessage();
+        }
+        $this->assertNotNull($grande);
+        Http::fake(fn () => throw new \Illuminate\Http\Client\ConnectionException($grande));
+        $this->actingAs($user)->post(route('noticias.fontes.store'), $dados + ['url' => 'https://enorme.teste'])
+            ->assertSessionHasErrors(['url' => 'A resposta deste site é demasiado grande.'], null, 'fonte');
+
+        Http::swap(new \Illuminate\Http\Client\Factory);
+        Http::fake(fn () => throw new \Illuminate\Http\Client\ConnectionException('timeout'));
+        $this->actingAs($user)->post(route('noticias.fontes.store'), $dados + ['url' => 'https://lento.teste'])
+            ->assertSessionHasErrors(['url' => 'Não consegui ligar a este site (não respondeu a tempo). Tente mais tarde.'], null, 'fonte');
+    }
 }

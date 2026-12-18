@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\Post;
+use App\Services\ImagensSeguras;
 use App\Services\PostRenderer;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\File;
@@ -24,14 +25,19 @@ final class AnexosPedido
      * @param  list<UploadedFile>  $ficheiros
      * @return list<string> os nomes dos ficheiros guardados
      *
-     * @throws RuntimeException se uma imagem não se conseguir ler
+     * @throws RuntimeException se uma imagem não se conseguir ler ou for demasiado grande
      */
     public static function guardar(Post $post, array $ficheiros): array
     {
         $pasta = PostRenderer::pasta($post);
+        $ficheiros = array_slice($ficheiros, 0, self::MAXIMO);
+        // antes de abrir: uma imagem pequena em KB mas enorme em píxeis esgotava a memória (18 dez)
+        foreach ($ficheiros as $ficheiro) {
+            ImagensSeguras::verificar((string) file_get_contents($ficheiro->getRealPath()), gif: true);
+        }
         File::ensureDirectoryExists($pasta);
         $nomes = [];
-        foreach (array_slice($ficheiros, 0, self::MAXIMO) as $ficheiro) {
+        foreach ($ficheiros as $ficheiro) {
             $img = @imagecreatefromstring((string) file_get_contents($ficheiro->getRealPath()));
             if (! $img) {
                 foreach ($nomes as $n) {

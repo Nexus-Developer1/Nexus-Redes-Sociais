@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
 
@@ -23,14 +24,25 @@ class ImagensSeguras
     /** Regras de validação para os uploads (editor e biblioteca). */
     public static function regrasUpload(): array
     {
-        return ['dimensions:max_width='.self::MAX_LADO.',max_height='.self::MAX_LADO];
+        return [
+            'dimensions:max_width='.self::MAX_LADO.',max_height='.self::MAX_LADO,
+            function (string $campo, mixed $ficheiro, \Closure $falha) {
+                [$l, $a] = ($ficheiro instanceof UploadedFile ? @getimagesize($ficheiro->getRealPath()) : false) ?: [0, 0];
+                if ($l * $a > self::MAX_PIXEIS) {
+                    $falha("A imagem é demasiado grande ({$l}×{$a} píxeis). Use uma mais pequena.");
+                }
+            },
+        ];
     }
 
-    /** Confirma que é uma imagem JPEG/PNG/WEBP com dimensões razoáveis (lê só o cabeçalho, não a descodifica). */
-    public static function verificar(string $bytes): void
+    /**
+     * Confirma que é uma imagem JPEG/PNG/WEBP (e GIF, se $gif) com dimensões razoáveis (lê só o cabeçalho, não a descodifica).
+     */
+    public static function verificar(string $bytes, bool $gif = false): void
     {
         $info = @getimagesizefromstring($bytes);
-        if (! $info || ! in_array($info[2] ?? null, [IMAGETYPE_JPEG, IMAGETYPE_PNG, IMAGETYPE_WEBP], true)) {
+        $tipos = [IMAGETYPE_JPEG, IMAGETYPE_PNG, IMAGETYPE_WEBP, ...($gif ? [IMAGETYPE_GIF] : [])];
+        if (! $info || ! in_array($info[2] ?? null, $tipos, true)) {
             throw new RuntimeException('O ficheiro recebido não é uma imagem JPEG, PNG ou WEBP.');
         }
         if ($info[0] > self::MAX_LADO || $info[1] > self::MAX_LADO || $info[0] * $info[1] > self::MAX_PIXEIS) {

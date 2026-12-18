@@ -96,7 +96,8 @@ class NoticiasIa
                 try {
                     // as acrescentadas no painel só vão a sites da internet (nunca à rede interna)
                     $resposta = $manual ? EnderecoPublico::buscar($url, 25)
-                        : Http::timeout(25)->withHeaders(['User-Agent' => EnderecoPublico::AGENTE])->get($url);
+                        : Http::timeout(25)->withHeaders(['User-Agent' => EnderecoPublico::AGENTE])
+                            ->withOptions(['sink' => EnderecoPublico::comLimite()])->get($url);
                     if ($resposta->failed()) {
                         throw new RuntimeException('erro '.$resposta->status());
                     }

@@ -3,8 +3,12 @@
 namespace App\Support;
 
 use Closure;
+use GuzzleHttp\Psr7\FnStream;
+use GuzzleHttp\Psr7\Utils;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
+use Psr\Http\Message\StreamInterface;
 use RuntimeException;
 
 /**
@@ -16,6 +20,11 @@ use RuntimeException;
 final class EnderecoPublico
 {
     public const AGENTE = 'Mozilla/5.0 (compatible; NEXUS-noticias)';
+
+    /** Tamanho máximo de uma resposta (já descomprimida): um feed normal tem menos de 2 MB. */
+    public const MAX_BYTES = 8 * 1024 * 1024;
+
+    private const GRANDE = 'A resposta deste site é demasiado grande.';
 
     /** Nos testes: fn (string $host) => list<string> de IPs, para não ir ao DNS. */
     public static ?Closure $resolver = null;
@@ -74,8 +83,14 @@ final class EnderecoPublico
     {
         for ($i = 0; $i <= 4; $i++) {
             [$host, $porta, $ip] = self::verificar($url);
-            $resposta = Http::timeout($segundos)->withHeaders(['User-Agent' => self::AGENTE])->withoutRedirecting()
-                ->withOptions(['curl' => [CURLOPT_RESOLVE => ["{$host}:{$porta}:{$ip}"]]])->get($url);
+            try {
+                $resposta = Http::timeout($segundos)->withHeaders(['User-Agent' => self::AGENTE])->withoutRedirecting()
+                    ->withOptions(['curl' => [CURLOPT_RESOLVE => ["{$host}:{$porta}:{$ip}"]], 'sink' => self::comLimite()])->get($url);
+            } catch (ConnectionException $e) {
+                // o limite de tamanho também chega aqui (interrompe a descarga a meio)
+                throw new RuntimeException(str_contains($e->getMessage(), self::GRANDE) ? self::GRANDE
+                    : 'Não consegui ligar a este site (não respondeu a tempo). Tente mais tarde.');
+            }
             if (! $resposta->redirect() || ! $resposta->header('Location')) {
                 return $resposta;
             }
@@ -83,6 +98,25 @@ final class EnderecoPublico
         }
 
         throw new RuntimeException('O site redireciona demasiadas vezes.');
+    }
+
+    /**
+     * Onde fica a resposta (opção "sink" do pedido): pára a descarga ao passar de MAX_BYTES, mesmo que o site não diga o
+     * tamanho ou mande tudo comprimido (conta o que já foi descomprimido). Sem isto, um site podia encher a memória do servidor.
+     */
+    public static function comLimite(int $maximo = self::MAX_BYTES): StreamInterface
+    {
+        $memoria = Utils::streamFor(fopen('php://temp', 'r+'));
+        $total = 0;
+
+        return FnStream::decorate($memoria, ['write' => function (string $bytes) use ($memoria, $maximo, &$total) {
+            $total += strlen($bytes);
+            if ($total > $maximo) {
+                throw new RuntimeException(self::GRANDE);
+            }
+
+            return $memoria->write($bytes);
+        }]);
     }
 
     /** Endereço completo a partir de um link relativo ("/feed", "//site/feed", "feed.xml") de uma página. */
