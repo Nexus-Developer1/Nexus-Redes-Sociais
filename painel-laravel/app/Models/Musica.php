@@ -42,11 +42,4 @@ class Musica extends Model
     {
         return $this->belongsTo(User::class);
     }
-
-    /** Quantos posts por publicar a têm escolhida. */
-    public function emUso(): int
-    {
-        return Post::whereNotNull('design')->whereNotIn('status', [Post::PUBLISHED, Post::REJECTED])->get(['id', 'design'])
-            ->filter(fn (Post $p) => (int) ($p->design['reel']['musica'] ?? 0) === $this->id)->count();
-    }
 }

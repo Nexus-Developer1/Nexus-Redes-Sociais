@@ -153,7 +153,6 @@
 document.querySelectorAll('[data-legenda]').forEach(function (el) {
     var botao = el.nextElementSibling;
     if (!botao || el.scrollHeight <= el.clientHeight + 4) return;
-    el.classList.add('cortada');
     botao.hidden = false;
     botao.addEventListener('click', function () {
         var aberta = el.classList.toggle('aberta');
