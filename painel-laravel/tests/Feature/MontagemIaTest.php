@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\ImagemBiblioteca;
 use App\Models\Post;
 use App\Models\User;
+use App\Services\Ia\ClienteIa;
 use App\Services\MontagemVideo;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
@@ -124,6 +125,17 @@ class MontagemIaTest extends TestCase
         $m = $this->pedir($this->montagem(), ['segundos' => 15])->assertOk()->json('montagem');
 
         $this->assertEquals([7.5, 7.5], array_column($m['cenas'], 'duracao'));
+    }
+
+    public function test_com_o_maximo_de_cenas_nao_passa_das_imagens_que_a_ia_aceita(): void
+    {
+        $this->ia(['cenas' => [['n' => 20, 'fim' => 2]]]);
+        $cena = ['id' => $this->item('video', 'Vídeo comprido', 60)->id, 'inicio' => 0, 'duracao' => 3];
+
+        $this->pedir($this->montagem(), ['montagem' => ['cenas' => array_fill(0, MontagemVideo::MAX_CENAS, $cena)] + MontagemVideo::vazia()])->assertOk();
+
+        Http::assertSent(fn (Request $r) => is_array($r['messages'][1]['content'])
+            && count($r['messages'][1]['content']) === 1 + ClienteIa::MAX_IMAGENS);
     }
 
     public function test_sem_revisor_ficam_as_frases_que_a_pessoa_tinha(): void

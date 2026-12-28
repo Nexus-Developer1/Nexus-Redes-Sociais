@@ -24,8 +24,8 @@ class MontagemIa
     /** Durações que se podem pedir, em segundos. */
     public const DURACOES = [15, 30, 45, 60];
 
-    /** Cada folha tem 4×4 quadros; o modelo aceita poucas imagens por pedido. */
-    private const FOLHAS = 4;
+    /** Cada folha tem 4×4 quadros. */
+    private const FOLHAS = ClienteIa::MAX_IMAGENS;
 
     private const POR_LADO = 4;
 

@@ -42,7 +42,7 @@ class AnexosPedidoTest extends TestCase
             'status' => Post::PENDING, 'image_path' => 'imagens-posts/teste.png']);
 
         $this->actingAs($user)->get(route('painel'))->assertOk()
-            ->assertSee('data-anexos="4"', false)->assertSee('name="imagens[]"', false)->assertSee('Anexar imagem');
+            ->assertSee('data-anexos="3"', false)->assertSee('name="imagens[]"', false)->assertSee('Anexar imagem');
 
         $this->actingAs($user)->post(route('posts.change', $this->post), ['comment' => 'Como no print: título mais curto', 'imagens' => [
             UploadedFile::fake()->createWithContent('image.png', $this->png()),

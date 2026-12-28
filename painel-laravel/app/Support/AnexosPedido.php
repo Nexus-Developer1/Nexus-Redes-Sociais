@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\Post;
+use App\Services\Ia\ClienteIa;
 use App\Services\ImagensSeguras;
 use App\Services\PostRenderer;
 use Illuminate\Http\UploadedFile;
@@ -17,7 +18,7 @@ use RuntimeException;
  */
 final class AnexosPedido
 {
-    public const MAXIMO = 4;
+    public const MAXIMO = ClienteIa::MAX_IMAGENS;
 
     public const LADO = 1600;
 
