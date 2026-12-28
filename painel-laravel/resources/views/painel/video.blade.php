@@ -96,7 +96,14 @@
             </section>
 
             <section class="bloco">
-                <h2><span class="passo">2</span> Abertura, fecho e música</h2>
+                <h2><span class="passo">2</span> Estilo, abertura e música</h2>
+                {{-- 28 dez ("mais dinâmica"): o ritmo dos cortes, os movimentos e as transições (App\Support\LinhaMontagem) --}}
+                <div class="reel-estilos" role="radiogroup" aria-label="Estilo do vídeo">
+                    @foreach (\App\Support\LinhaMontagem::ESTILOS as $chave => $e)
+                        <label class="reel-estilo"><input type="radio" name="mt-estilo" value="{{ $chave }}" @checked($montagem['estilo'] === $chave)>
+                            <b>{{ $e['nome'] }}</b><small>{{ $e['descricao'] }}</small></label>
+                    @endforeach
+                </div>
                 <label>Título da abertura <small>aparece sozinho no início; vazio = começa logo no primeiro vídeo</small>
                     <input id="mt-abertura" maxlength="{{ \App\Services\MontagemVideo::MAX_TEXTO }}" placeholder="Ex.: O nosso 2026" value="{{ $montagem['abertura'] }}">
                 </label>
@@ -105,11 +112,12 @@
                     <select id="mt-musica">
                         <option value="">Sem música</option>
                         @foreach ($musicas as $m)
-                            <option value="{{ $m->id }}" data-url="{{ $m->url() }}" @selected($montagem['musica'] === $m->id)>{{ $m->nome }}</option>
+                            <option value="{{ $m->id }}" data-url="{{ $m->url() }}" data-ritmo="{{ json_encode($m->batida()) }}" @selected($montagem['musica'] === $m->id)>{{ $m->nome }}</option>
                         @endforeach
                     </select>
                 </label>
                 <x-carregar-musica para="#mt-musica" />
+                <label class="check"><input type="checkbox" id="mt-ritmo" @checked($montagem['ritmo'])> Cortar ao ritmo da música <small>(e começar na parte mais forte)</small></label>
                 <label class="check"><input type="checkbox" id="mt-som" @checked($montagem['som'])> Manter o som dos vídeos <small>(a música fica mais baixa)</small></label>
             </section>
 
@@ -157,15 +165,17 @@
             </div>
             <div class="mt-vista" data-vista="ensaio">
                 <div class="mt-palco" id="mt-palco">
-                    <video playsinline muted preload="auto" hidden></video>
-                    <img alt="" hidden>
-                    <div class="mt-cartao" hidden><p><span></span></p></div>
-                    <span class="mt-logo"><img src="{{ asset('modelos/logo-nexus.png') }}" alt="" width="150" height="28"></span>
-                    <p class="mt-frase" hidden><span></span></p>
+                    {{-- As telas são as do vídeo final (modelos/montagem.css), em 1080×1920, encolhidas para caber aqui --}}
+                    <div class="mt-tela">
+                        <div class="tela mt-cheia mt-logotipo"><div class="logo"><img src="{{ asset('modelos/logo-nexus.png') }}" alt=""><span>IT SOLUTIONS</span></div></div>
+                        <div class="faixa" hidden><i></i><i></i><i></i><i></i></div>
+                        <div class="mt-cheia mt-clarao"></div>
+                    </div>
+                    <svg width="0" height="0" aria-hidden="true"><filter id="mt-borra-x"><feGaussianBlur stdDeviation="26 0"/></filter><filter id="mt-borra-y"><feGaussianBlur stdDeviation="0 26"/></filter></svg>
                     <p class="mt-palco-vazio">Aqui vê a montagem à medida que a faz.</p>
                 </div>
                 <button type="button" class="btn" id="mt-tocar" disabled>▶ Ver tudo seguido</button>
-                <small class="mt-nota">Aproximado. O vídeo final é feito pelo servidor.</small>
+                <small class="mt-nota">Quase igual ao vídeo final, que é feito pelo servidor.</small>
             </div>
             <div class="mt-vista" data-vista="final" hidden>
                 @if ($aFazer)
@@ -183,6 +193,7 @@
 </div>
 
 @if ($post->isEditable())
+<link rel="stylesheet" href="{{ asset('modelos/montagem.css') }}?v={{ filemtime(public_path('modelos/montagem.css')) }}">
 <dialog id="mt-dialogo" class="mt-dialogo" aria-labelledby="mt-dialogo-titulo">
     <div class="dlg-cabeca">
         <h2 id="mt-dialogo-titulo">Vídeos e fotos</h2>
@@ -223,11 +234,18 @@ window.MONTAGEM = {{ Js::from([
     'maxSegundos' => \App\Services\MontagemVideo::MAX_SEGUNDOS,
     'maxFoto' => \App\Services\MontagemVideo::MAX_FOTO,
     'maxTexto' => \App\Services\MontagemVideo::MAX_TEXTO,
+    'estilos' => \App\Support\LinhaMontagem::ESTILOS,
+    'transicoes' => \App\Support\LinhaMontagem::TRANSICOES,
+    'movimentos' => \App\Support\LinhaMontagem::MOVIMENTOS,
+    'entradas' => \App\Support\LinhaMontagem::ENTRADAS,
+    'ler' => \App\Support\LinhaMontagem::LER,
+    'minCena' => \App\Services\MontagemVideo::MIN_CENA,
     'abertura' => \App\Services\MontagemVideo::SEGUNDOS_ABERTURA,
     'fecho' => \App\Services\MontagemVideo::SEGUNDOS_FECHO,
 ]) }};
 </script>
 <script src="{{ asset('js/enviar-video.js') }}?v={{ filemtime(public_path('js/enviar-video.js')) }}"></script>
+<script src="{{ asset('js/montagem-ensaio.js') }}?v={{ filemtime(public_path('js/montagem-ensaio.js')) }}"></script>
 <script src="{{ asset('js/montagem.js') }}?v={{ filemtime(public_path('js/montagem.js')) }}"></script>
 <script src="{{ asset('js/editor.js') }}?v={{ filemtime(public_path('js/editor.js')) }}"></script>
 @endif

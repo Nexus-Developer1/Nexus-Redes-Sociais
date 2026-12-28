@@ -6,6 +6,7 @@ use App\Models\ImagemBiblioteca;
 use App\Models\Musica;
 use App\Models\Post;
 use App\Support\Ffmpeg;
+use App\Support\LinhaMontagem;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
@@ -19,7 +20,8 @@ use RuntimeException;
  * ano). 1080×1920, 30 fps, para os Reels e o Facebook. Tudo no servidor e sem custos: o browser desenha os textos, o
  * logótipo, a abertura e o fecho (os textos nunca são feitos por IA) e o ffmpeg corta, junta e põe a música.
  *
- * Cada cena é gravada à parte, com as mesmas medidas, e no fim juntam-se sem voltar a comprimir a imagem.
+ * Os cortes, os movimentos e as transições vêm de App\Support\LinhaMontagem, com os cortes na batida da música. Cada
+ * parte é gravada à parte, já com o movimento e as frases, e no fim juntam-se com as transições, o logótipo e a música.
  */
 class MontagemVideo
 {
@@ -28,7 +30,7 @@ class MontagemVideo
     /** Mais do que isto e o Instagram mostra menos o Reel (e o servidor demora mais a fazê-lo). */
     public const MAX_SEGUNDOS = 90;
 
-    public const MIN_CENA = 1.0;
+    public const MIN_CENA = 0.5;
 
     public const MAX_FOTO = 10.0;
 
@@ -43,7 +45,7 @@ class MontagemVideo
         'centro' => 'Encher o ecrã (centro)',
         'esquerda' => 'Encher o ecrã (lado esquerdo)',
         'direita' => 'Encher o ecrã (lado direito)',
-        'inteiro' => 'Mostrar tudo, sem cortar',
+        'inteiro' => 'Mostrar tudo, numa moldura',
     ];
 
     private const LARGURA = 1080;
@@ -52,17 +54,17 @@ class MontagemVideo
 
     private const FPS = 30;
 
-    /** Fundo à volta de uma cena que não enche o ecrã: o verde escuro dos posts. */
-    private const COR_FUNDO = '0x03180C';
+    /** Cada foto da abertura fica no ecrã estes segundos, por trás do título. */
+    private const RAJADA = 0.3;
 
     private const MAX_TENTATIVAS = 3;
 
     public function __construct(private PostRenderer $renderer, private VideosBiblioteca $videos) {}
 
-    /** @return array{cenas: list<array<string, mixed>>, abertura: string, fecho: bool, musica: ?int, som: bool} */
+    /** @return array{cenas: list<array<string, mixed>>, abertura: string, fecho: bool, musica: ?int, som: bool, estilo: string, ritmo: bool} */
     public static function vazia(): array
     {
-        return ['cenas' => [], 'abertura' => '', 'fecho' => true, 'musica' => null, 'som' => false];
+        return ['cenas' => [], 'abertura' => '', 'fecho' => true, 'musica' => null, 'som' => false, 'estilo' => 'dinamico', 'ritmo' => true];
     }
 
     /** O que o editor manda, só com o que existe na biblioteca e com os tempos dentro do que cada vídeo tem. */
@@ -102,21 +104,30 @@ class MontagemVideo
             'fecho' => (bool) ($m['fecho'] ?? true),
             'musica' => Musica::whereKey((int) ($m['musica'] ?? 0))->value('id'),
             'som' => (bool) ($m['som'] ?? false),
+            'estilo' => is_string($m['estilo'] ?? null) && isset(LinhaMontagem::ESTILOS[$m['estilo']]) ? $m['estilo'] : 'dinamico',
+            'ritmo' => (bool) ($m['ritmo'] ?? true),
         ];
+    }
+
+    /** Quando começa e acaba cada parte (ver LinhaMontagem). */
+    public static function linha(array $m): array
+    {
+        $m += self::vazia();
+        $musica = $m['ritmo'] && $m['musica'] ? Musica::find($m['musica']) : null;
+
+        return LinhaMontagem::fazer($m, self::itens($m['cenas']), $musica?->batida(), self::SEGUNDOS_ABERTURA, self::SEGUNDOS_FECHO);
     }
 
     /** Duração do vídeo todo, com a abertura e o fecho. */
     public static function segundos(array $m): float
     {
-        return round(array_sum(array_column($m['cenas'] ?? [], 'duracao'))
-            + (($m['abertura'] ?? '') !== '' ? self::SEGUNDOS_ABERTURA : 0)
-            + (! empty($m['fecho']) ? self::SEGUNDOS_FECHO : 0), 1);
+        return round(self::linha($m)['total'] / LinhaMontagem::FPS, 1);
     }
 
     /** O momento que serve de capa: a abertura com o título ou a primeira cena, já com a frase à vista. */
     public static function segundoDaCapa(array $m): float
     {
-        return ($m['abertura'] ?? '') !== '' ? 1.5 : round(min(1.0, (float) ($m['cenas'][0]['duracao'] ?? 1) * 0.7), 1);
+        return ($m['abertura'] ?? '') !== '' ? 1.5 : round(min(1.0, self::linha($m)['partes'][0]['ate'] / LinhaMontagem::FPS * 0.7), 1);
     }
 
     /** Vídeos e fotos da biblioteca usados nestas cenas (só os que servem para montagens). */
@@ -198,25 +209,12 @@ class MontagemVideo
 
         $sessao = $this->renderer->pastaDeTrabalho();
         try {
-            $this->renderer->fotografar($sessao, $this->paginas($m, $itens, $sessao), self::LARGURA, self::ALTURA);
-
-            $partes = [];
-            if ($m['abertura'] !== '') {
-                $partes[] = $this->cena($sessao, count($partes), ['imagem' => 'abertura', 'duracao' => self::SEGUNDOS_ABERTURA]);
+            $linha = self::linha($m);
+            $this->desenhar($sessao, $m, $itens);
+            foreach ($linha['partes'] as $k => $parte) {
+                $this->filmar($sessao, $k, $parte, $m, $itens, $linha);
             }
-            foreach ($m['cenas'] as $i => $c) {
-                $item = $itens->get($c['id']);
-                $partes[] = $this->cena($sessao, count($partes), $c + [
-                    ...($item->eVideo() ? ['video' => $item->caminho()] : ['imagem' => "foto-{$i}"]),
-                    'frase' => $c['texto'] !== '' ? "texto-{$i}" : null,
-                    'logo' => true,
-                    'com_som' => $m['som'],
-                ]);
-            }
-            if ($m['fecho']) {
-                $partes[] = $this->cena($sessao, count($partes), ['imagem' => 'fecho', 'duracao' => self::SEGUNDOS_FECHO]);
-            }
-            $this->juntar($sessao, $partes, $m);
+            $this->juntar($sessao, $linha, $m);
 
             // Nomes com parte aleatória, como nos outros posts (os antigos saem em limparGeradas).
             $pasta = PostRenderer::pasta($post);
@@ -232,43 +230,92 @@ class MontagemVideo
         return ['path' => "{$base}/post-{$marca}.png", 'reel' => "{$base}/reel-{$marca}.mp4"];
     }
 
-    /**
-     * As páginas que o browser desenha: o logótipo, as frases, as fotos, a abertura e o fecho.
-     *
-     * @return array<string, array{html: string, transparente: bool}>
-     */
-    private function paginas(array $m, Collection $itens, string $sessao): array
+    /** O browser desenha o que não é vídeo: as fotos, o logótipo, as frases, a abertura, o fecho e as faixas. */
+    private function desenhar(string $sessao, array $m, Collection $itens): void
     {
         $modelos = $this->renderer->fileUrl(public_path('modelos')).'/';
-        $pagina = fn (string $classe, string $corpo, bool $transparente = false): array => [
-            'html' => '<!doctype html><html lang="pt"><head><meta charset="utf-8"><link href="'.$modelos.'montagem.css" rel="stylesheet"></head>'
-                .'<body class="'.$classe.'">'.$corpo.'</body></html>',
+        $pagina = fn (string $corpo, bool $transparente = true, int $zoom = 1): array => [
+            'html' => '<!doctype html><html lang="pt"><head><meta charset="utf-8"><link href="'.$modelos.'montagem.css" rel="stylesheet">'
+                .'<style>body{margin:0;zoom:'.$zoom.'}</style></head><body>'.$corpo.'</body></html>',
             'transparente' => $transparente,
         ];
+        $tela = fn (string $classe, string $corpo): string => '<div class="tela '.$classe.'">'.$corpo.'</div>';
         $logo = '<div class="logo"><img src="'.$modelos.'logo-nexus.png" alt=""><span>IT SOLUTIONS</span></div>';
-        $frase = fn (string $texto): string => '<p class="frase '.self::tamanhoDaFrase($texto).'"><span>'.e($texto).'</span></p>';
+        // Um ficheiro por frase, com três telas umas por baixo das outras: em cada uma só se vê um bocado, no seu lugar.
+        $frase = function (string $texto, string $classe) use ($m, $tela): string {
+            $blocos = LinhaMontagem::blocos($texto, $m['estilo']);
+            $telas = '';
+            foreach (array_keys($blocos) as $j) {
+                $spans = [];
+                foreach ($blocos as $k => $b) {
+                    $spans[] = '<span class="'.($k === $j ? '' : 'outro ').($k && $k === count($blocos) - 1 ? 'realce' : '').'">'.e($b).'</span>';
+                }
+                $telas .= $tela($classe, '<p class="frase '.self::tamanhoDaFrase($texto).'">'.implode(' ', $spans).'</p>');
+            }
 
-        $paginas = ['logo' => $pagina('cena', $logo, true)];
+            return $telas;
+        };
+        // O browser só lê a pasta de trabalho, por isso leva uma cópia de cada foto.
+        $copia = function (string $caminho, string $nome) use ($sessao): string {
+            $nome .= '.'.pathinfo($caminho, PATHINFO_EXTENSION);
+            File::copy($caminho, "{$sessao}/{$nome}");
+
+            return '<img src="'.$nome.'" alt="">';
+        };
+
+        $telas = ['logo' => $pagina($tela('', $logo)), 'sombra' => $pagina($tela('', '<i class="sombra"></i>')), 'cartao' => $pagina($tela('cartao', ''), false)];
+        $frases = $fotos = [];
         if ($m['abertura'] !== '') {
-            $paginas['abertura'] = $pagina('cartao abertura', $logo.$frase($m['abertura']));
+            $frases['titulo'] = $pagina($frase($m['abertura'], 'titulo'));
+            foreach ($m['estilo'] === 'calmo' ? [] : $this->rajada($m, $itens) as $k => $caminho) {
+                $telas["rajada-{$k}"] = $pagina($tela('rajada', $copia($caminho, "capa-{$k}")), false);
+            }
         }
         foreach ($m['cenas'] as $i => $c) {
             if ($c['texto'] !== '') {
-                $paginas["texto-{$i}"] = $pagina('cena', $frase($c['texto']), true);
+                $frases["texto-{$i}"] = $pagina($frase($c['texto'], ''));
             }
             $item = $itens->get($c['id']);
-            if (! $item->eVideo()) {
-                // O browser só lê a pasta de trabalho, por isso leva uma cópia da foto.
-                $copia = "original-{$i}.".pathinfo($item->ficheiro, PATHINFO_EXTENSION);
-                File::copy($item->caminho(), "{$sessao}/{$copia}");
-                $paginas["foto-{$i}"] = $pagina('foto '.$c['enquadramento'], '<img src="'.$copia.'" alt="">');
+            if ($item->eVideo()) {
+                continue;
+            }
+            $img = $copia($item->caminho(), "original-{$i}");
+            // Ao dobro, para não perder definição quando a imagem se aproxima.
+            if ($c['enquadramento'] === 'inteiro') {
+                $telas["foto-{$i}"] = $pagina($tela('foto fundo', $img), false);
+                $fotos["moldura-{$i}"] = $pagina($tela('moldura'.($item->razao() < 0.8 ? ' alta' : '').($i % 2 ? ' par' : ''), $img), true, 2);
+            } else {
+                $fotos["foto-{$i}"] = $pagina($tela('foto '.$c['enquadramento'], $img), false, 2);
             }
         }
         if ($m['fecho']) {
-            $paginas['fecho'] = $pagina('cartao fecho', $logo.'<p class="lema">We make IT for you</p><p class="site">nexus-solutions.pt</p>');
+            $frases['fecho'] = $pagina($tela('fim', $logo).$tela('fim', '<p class="lema">We make IT for you</p>').$tela('fim', '<p class="site">nexus-solutions.pt</p>'));
         }
 
-        return $paginas;
+        [$w, $h] = [self::LARGURA, self::ALTURA];
+        $this->renderer->fotografar($sessao, $telas, $w, $h);
+        $this->renderer->fotografar($sessao, $frases, $w, 3 * $h);
+        $this->renderer->fotografar($sessao, $fotos, 2 * $w, 2 * $h);
+        $this->renderer->fotografar($sessao, ['faixa' => $pagina('<div class="faixa"><i></i><i></i><i></i><i></i></div>')], 3100, $h);
+    }
+
+    /**
+     * As fotos que passam por trás do título (de um vídeo, a capa), até 6.
+     *
+     * @return list<string>
+     */
+    private function rajada(array $m, Collection $itens): array
+    {
+        $caminhos = [];
+        foreach ($m['cenas'] as $c) {
+            $item = $itens->get($c['id']);
+            $caminho = $item->eVideo() ? ImagemBiblioteca::pasta().'/'.$item->capa : $item->caminho();
+            if (is_file($caminho)) {
+                $caminhos[$caminho] = true;
+            }
+        }
+
+        return array_slice(array_keys($caminhos), 0, 6);
     }
 
     private static function tamanhoDaFrase(string $texto): string
@@ -280,91 +327,225 @@ class MontagemVideo
         };
     }
 
-    /** Grava uma cena (um bocado de vídeo ou uma imagem com movimento) com as medidas e o som iguais aos das outras. */
-    private function cena(string $sessao, int $n, array $c): string
+    /** Grava uma parte (a abertura, uma cena ou o fecho) com o movimento e as frases, incluindo o que se vê nas transições. */
+    private function filmar(string $sessao, int $k, array $parte, array $m, Collection $itens, array $linha): void
     {
         [$w, $h, $fps] = [self::LARGURA, self::ALTURA, self::FPS];
-        $quadros = (int) round($c['duracao'] * $fps);
+        $estilo = LinhaMontagem::ESTILOS[$m['estilo']];
+        $quadros = $parte['sai'] - $parte['entra'];
         $s = sprintf('%.3F', $quadros / $fps);
-        $temSom = false;
+        $margem = ($parte['de'] - $parte['entra']) / $fps; // o que se vê antes do corte, durante a transição
+        $n = fn (float $v): string => sprintf('%.5F', $v);
 
-        if (isset($c['video'])) {
-            $temSom = ! empty($c['com_som']) && $this->videos->analisar($c['video'])['som'];
-            $entradas = ['-ss', sprintf('%.2F', $c['inicio']), '-t', sprintf('%.2F', $c['duracao'] + 1),
-                '-protocol_whitelist', 'file', '-f', 'mov', '-i', $c['video']];
-            $medida = match ($c['enquadramento']) {
-                'inteiro' => "scale={$w}:{$h}:force_original_aspect_ratio=decrease:force_divisible_by=2,pad={$w}:{$h}:(ow-iw)/2:(oh-ih)/2:color=".self::COR_FUNDO,
-                'esquerda' => "scale={$w}:{$h}:force_original_aspect_ratio=increase,crop={$w}:{$h}:0:(ih-oh)/2",
-                'direita' => "scale={$w}:{$h}:force_original_aspect_ratio=increase,crop={$w}:{$h}:iw-ow:(ih-oh)/2",
-                default => "scale={$w}:{$h}:force_original_aspect_ratio=increase,crop={$w}:{$h}",
-            };
-            // tpad: se o vídeo acabar uns quadros antes, o último fica parado em vez de a cena encolher
-            $filtro = "[0:v:0]setpts=PTS-STARTPTS,fps={$fps},{$medida},setsar=1,format=yuv420p,tpad=stop_mode=clone:stop_duration=2[v0]";
-        } else {
-            $entradas = ['-i', "{$sessao}/{$c['imagem']}.png"];
-            // Aproxima e afasta à vez; ampliada para o dobro, para o movimento ser suave.
-            $zoom = $n % 2 ? "1.08-0.08*on/{$quadros}" : "1+0.08*on/{$quadros}";
-            $filtro = "[0:v]scale=2160:3840,zoompan=z='{$zoom}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d={$quadros}:s={$w}x{$h}:fps={$fps},"
-                .'setsar=1,scale=out_color_matrix=bt709:out_range=tv,format=yuv420p[v0]';
-        }
-
-        $anterior = 'v0';
-        $i = 1;
-        foreach (['logo' => ! empty($c['logo']) ? 'logo' : null, 'frase' => $c['frase'] ?? null] as $tipo => $imagem) {
-            if (! $imagem) {
-                continue;
+        // O empurrão ao entrar e a "batida" com a música, a somar ao zoom. $t é o tempo dentro da parte.
+        $vida = function (string $t, float $quanto = 1.0) use ($estilo, $linha, $parte, $fps, $n): string {
+            $z = $estilo['entrada'] ? '+'.$n($estilo['entrada'] * $quanto)."*exp(-8*{$t})" : '';
+            if ($estilo['pulso'] && $linha['batida']) {
+                $desde = $parte['entra'] / $fps - $linha['compasso'] + 8 * $linha['batida'];
+                $z .= '+'.$n($estilo['pulso'] * $quanto)."*exp(-6*mod({$t}+".$n($desde).','.$n($linha['batida']).'))';
             }
-            array_push($entradas, '-loop', '1', '-framerate', (string) $fps, '-t', $s, '-i', "{$sessao}/{$imagem}.png");
-            $filtro .= ";[{$i}:v]scale=out_color_matrix=bt709:out_range=tv,format=yuva420p";
-            if ($tipo === 'frase') {
-                // A frase entra a subir e sai mesmo antes do corte.
-                $filtro .= ',fade=in:st=0.15:d=0.35:alpha=1,fade=out:st='.sprintf('%.2F', $quadros / $fps - 0.2).':d=0.2:alpha=1'
-                    ."[c{$i}];[{$anterior}][c{$i}]overlay=x=0:y='50*pow(min(1,max(0,1-(t-0.15)/0.45)),2)':eval=frame[v{$i}]";
+
+            return $z;
+        };
+        $zoom = fn (string $z, string $x = '0.5', string $y = '0.5', ?int $d = null): string => "zoompan=z='{$z}':x='(iw-iw/zoom)*({$x})':y='(ih-ih/zoom)*({$y})':d=".($d ?? $quadros).":s={$w}x{$h}:fps={$fps}";
+        $cor = 'scale=out_color_matrix=bt709:out_range=tv,setsar=1,format=yuv420p';
+        $viva = $m['estilo'] === 'calmo' ? '' : ',eq=contrast=1.06:saturation=1.18';
+        $p = "(on/{$quadros})";
+        $entradas = $filtros = [];
+        $entra = function (array $opcoes) use (&$entradas): int {
+            $entradas[] = $opcoes;
+
+            return count($entradas) - 1;
+        };
+        $som = null;
+
+        if ($parte['tipo'] === 'cena') {
+            $c = $m['cenas'][$parte['cena']];
+            $item = $itens->get($c['id']);
+            $inteiro = $c['enquadramento'] === 'inteiro';
+            if ($item->eVideo()) {
+                // Começa um pouco antes, para o corte cair no segundo escolhido; se não houver, o primeiro quadro fica parado.
+                $inicio = max(0.0, $c['inicio'] - $margem);
+                $falta = $n($margem - ($c['inicio'] - $inicio));
+                $v = $entra(['-ss', sprintf('%.3F', $inicio), '-t', sprintf('%.2F', $quadros / $fps + 1), '-protocol_whitelist', 'file', '-f', 'mov', '-i', $item->caminho()]);
+                $base = "[{$v}:v:0]setpts=PTS-STARTPTS,fps={$fps}";
+                $fixa = "tpad=start_mode=clone:start_duration={$falta}:stop_mode=clone:stop_duration=3,trim=end_frame={$quadros}";
+                $x = ['esquerda' => '0', 'direita' => 'iw-ow'][$c['enquadramento']] ?? '(iw-ow)/2';
+                $filtros[] = $inteiro
+                    ? "{$base},{$fixa},split[a][b];[a]scale=270:480:force_original_aspect_ratio=increase,crop=270:480,gblur=sigma=9,scale={$w}:{$h},setsar=1,eq=brightness=-0.16:saturation=1.3[f];"
+                        .'[b]scale=1000:1300:force_original_aspect_ratio=decrease:force_divisible_by=2,setsar=1,pad=iw+12:ih+12:6:6:color=white[c];[f][c]overlay=(W-w)/2:H*0.45-h/2,format=yuv420p'.$viva.','.$zoom('1'.$vida('(on/30)', 0.6), d: 1).',setsar=1[v]'
+                    : "{$base},{$fixa},scale={$w}:{$h}:force_original_aspect_ratio=increase,crop={$w}:{$h}:{$x}:(ih-oh)/2,setsar=1,format=yuv420p".$viva.','.$zoom('1.001'.$vida('(on/30)'), d: 1).',setsar=1[v]';
+                if ($m['som'] && $this->videos->analisar($item->caminho())['som']) {
+                    $som = "[{$v}:a:0]asetpts=PTS-STARTPTS,aresample=48000,aformat=sample_fmts=s16:channel_layouts=stereo,adelay=".(int) round(1000 * (float) $falta).':all=1,apad,atrim=0:'.$s;
+                }
             } else {
-                $filtro .= "[c{$i}];[{$anterior}][c{$i}]overlay=0:0[v{$i}]";
+                $foto = $entra(['-i', "{$sessao}/foto-{$parte['cena']}.png"]);
+                if ($inteiro) {
+                    $moldura = $entra(['-i', "{$sessao}/moldura-{$parte['cena']}.png"]);
+                    // A moldura está desenhada a 80%: 1.25 é o tamanho certo, e cresce desde os 80% quando entra.
+                    $salto = $estilo['entrada'] ? '-0.25*exp(-9*(on/30))' : '';
+                    $filtros[] = "[{$foto}:v]".$zoom("1.02+0.1*{$p}").','.$cor.$viva.'[f]';
+                    $filtros[] = "[{$moldura}:v]format=yuva444p,".$zoom("1.25+0.05*{$p}{$salto}".($estilo['entrada'] ? '+'.substr($vida('(on/30)', 0.7), 1) : '')).',scale=out_color_matrix=bt709:out_range=tv,format=yuva420p[c]';
+                    $filtros[] = '[f][c]overlay=0:0[v]';
+                } else {
+                    $mov = LinhaMontagem::MOVIMENTOS[$parte['movimento']];
+                    $de = fn (array $par): string => $n($par[0]).($par[1] === $par[0] ? '' : sprintf('%+.5F', $par[1] - $par[0])."*{$p}");
+                    $filtros[] = "[{$foto}:v]".$zoom($de($mov['zoom']).$vida('(on/30)'), $de($mov['x']), $de($mov['y'])).','.$cor.$viva.'[v]';
+                }
             }
-            $anterior = "v{$i}";
-            $i++;
-        }
-
-        if ($temSom) {
-            $filtro .= ';[0:a:0]asetpts=PTS-STARTPTS,aresample=48000,aformat=sample_fmts=s16:channel_layouts=stereo,apad,atrim=0:'.$s
-                .',afade=t=in:d=0.08,afade=t=out:st='.sprintf('%.2F', $quadros / $fps - 0.1).':d=0.1[som]';
-            $som = '[som]';
+            $frase = $c['texto'] !== '' ? ["texto-{$parte['cena']}", count(LinhaMontagem::blocos($c['texto'], $m['estilo']))] : null;
+        } elseif ($parte['tipo'] === 'abertura' && $m['estilo'] !== 'calmo' && ($fotos = glob("{$sessao}/rajada-*.png"))) {
+            $partes = '';
+            $vezes = (int) ceil($quadros / $fps / self::RAJADA);
+            for ($j = 0; $j < $vezes; $j++) {
+                $i = $entra(['-loop', '1', '-framerate', (string) $fps, '-t', sprintf('%.3F', self::RAJADA), '-i', $fotos[$j % count($fotos)]]);
+                $partes .= "[{$i}:v]";
+            }
+            $filtros[] = $partes."concat=n={$vezes}:v=1:a=0,".$zoom('1.02+0.16*exp(-9*mod(on/30,'.self::RAJADA.'))', d: 1).','.$cor.'[v]';
+            $frase = ['titulo', count(LinhaMontagem::blocos($m['abertura'], $m['estilo']))];
         } else {
-            array_push($entradas, '-f', 'lavfi', '-t', $s, '-i', 'anullsrc=channel_layout=stereo:sample_rate=48000');
-            $som = "{$i}:a";
+            $cartao = $entra(['-i', "{$sessao}/cartao.png"]);
+            $filtros[] = "[{$cartao}:v]".$zoom("1+0.12*{$p}").','.$cor.'[v]';
+            $frase = $parte['tipo'] === 'abertura' ? ['titulo', count(LinhaMontagem::blocos($m['abertura'], $m['estilo']))] : ['fecho', 3];
         }
 
-        $ficheiro = "cena-{$n}.mkv";
-        $this->ffmpeg([...$entradas, '-filter_complex', $filtro, '-map', "[{$anterior}]", '-map', $som,
-            '-frames:v', (string) $quadros, '-t', $s, '-r', (string) $fps, '-threads', '2',
-            '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '19', '-maxrate', '12M', '-bufsize', '24M', '-g', '60', '-bf', '0', '-pix_fmt', 'yuv420p',
-            '-color_primaries', 'bt709', '-color_trc', 'bt709', '-colorspace', 'bt709', '-c:a', 'pcm_s16le', "{$sessao}/{$ficheiro}"],
-            "{$sessao}/{$ficheiro}", 'Não consegui preparar a parte '.($n + 1).' do vídeo.');
+        $anterior = 'v';
+        if ($parte['tipo'] === 'cena') { // por baixo das frases
+            $i = $entra(['-i', "{$sessao}/sombra.png"]);
+            $filtros[] = "[{$i}:v]format=yuva420p[sombra];[v][sombra]overlay=0:0[vs]";
+            $anterior = 'vs';
+        }
+        if ($frase) {
+            [$ficheiro, $blocos] = $frase;
+            $calmo = $m['estilo'] === 'calmo';
+            // No estilo calmo os bocados aparecem devagar (precisa da imagem em todos os quadros, por causa do "fade").
+            $i = $entra([...($calmo ? ['-loop', '1', '-framerate', (string) $fps, '-t', $s] : []), '-i', "{$sessao}/{$ficheiro}.png"]);
+            $nomes = array_map(fn ($j) => "[t{$j}]", range(0, $blocos - 1));
+            $filtros[] = "[{$i}:v]scale=out_color_matrix=bt709:out_range=tv,format=yuva420p,split={$blocos}".implode('', $nomes);
+            foreach ($nomes as $j => $nome) {
+                $em = $margem + 0.06 + ($calmo ? 0.3 : 0.11) * $j;
+                $filtro = $nome."crop={$w}:{$h}:0:".($j * $h);
+                if ($calmo) {
+                    $filtro .= ',fade=in:st='.$n($em).':d=0.45:alpha=1';
+                    $sitio = "x=0:y='50*pow(min(1,max(0,1-(t-".$n($em).")/0.5)),2)'";
+                } else {
+                    [$x, $y] = self::deOndeEntra($parte, $j);
+                    $falta = '(1-('.self::saltinho('min(1,max(0,(t-'.$n($em).')/0.38))').'))';
+                    $sitio = "x='{$x}*{$falta}':y='{$y}*{$falta}':enable='gte(t,".$n($em).")'";
+                }
+                $filtros[] = "{$filtro}[u{$j}]";
+                $filtros[] = "[{$anterior}][u{$j}]overlay={$sitio}:eval=frame[w{$j}]";
+                $anterior = "w{$j}";
+            }
+        }
+        if ($som) {
+            $filtros[] = $som.'[som]';
+        } else {
+            $i = $entra(['-f', 'lavfi', '-t', $s, '-i', 'anullsrc=channel_layout=stereo:sample_rate=48000']);
+        }
 
-        return $ficheiro;
+        $video = "{$sessao}/parte-{$k}.mkv";
+        $this->ffmpeg([...array_merge(...$entradas), '-filter_complex', implode(';', $filtros), '-map', "[{$anterior}]", '-map', $som ? '[som]' : "{$i}:a",
+            '-frames:v', (string) $quadros, '-t', $s, '-r', (string) $fps, '-threads', '2',
+            '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '12', '-pix_fmt', 'yuv420p',
+            '-color_primaries', 'bt709', '-color_trc', 'bt709', '-colorspace', 'bt709', '-c:a', 'pcm_s16le', $video],
+            $video, 'Não consegui preparar a parte '.($k + 1).' do vídeo.');
     }
 
-    /** Junta as cenas, põe a música e tira a capa. */
-    private function juntar(string $sessao, array $partes, array $m): void
+    /** @return array{int, int} */
+    private static function deOndeEntra(array $parte, int $bloco): array
     {
-        File::put("{$sessao}/lista.txt", implode("\n", array_map(fn ($p) => "file '{$p}'", $partes))."\n");
-        $entradas = ['-protocol_whitelist', 'file', '-f', 'concat', '-i', "{$sessao}/lista.txt"];
-        $s = sprintf('%.3F', self::segundos($m));
+        return LinhaMontagem::ENTRADAS[$parte['tipo'] === 'cena' ? $parte['cena'] % 3 : 2][$bloco];
+    }
+
+    /** Chega ao lugar, passa um bocadinho e volta (easeOutBack). */
+    private static function saltinho(string $u): string
+    {
+        return "1+2.4*pow({$u}-1,3)+1.4*pow({$u}-1,2)";
+    }
+
+    /** Junta as partes com as transições, põe o logótipo, as faixas e a música, e tira a capa. */
+    private function juntar(string $sessao, array $linha, array $m): void
+    {
+        $fps = self::FPS;
+        $partes = $linha['partes'];
+        $n = count($partes);
+        $entradas = $filtros = $borroes = $faixas = $cortes = [];
+        $sons = '';
+        foreach ($partes as $k => $p) {
+            array_push($entradas, '-i', "{$sessao}/parte-{$k}.mkv");
+            $filtros[] = "[{$k}:v]settb=1/{$fps},setpts=N,format=yuv420p[p{$k}]";
+            $filtros[] = "[{$k}:a]atrim=start=".sprintf('%.4F', ($p['de'] - $p['entra']) / $fps).':duration='.sprintf('%.4F', ($p['ate'] - $p['de']) / $fps).',asetpts=PTS-STARTPTS'
+                .($m['som'] ? ',afade=t=in:d=0.06' : '')."[s{$k}]";
+            $sons .= "[s{$k}]";
+        }
+        $v = 'p0';
+        for ($k = 1; $k < $n; $k++) {
+            $p = $partes[$k];
+            $dura = 2 * ($p['de'] - $p['entra']);
+            $tipo = ['esquerda' => 'slideleft', 'direita' => 'slideright', 'cima' => 'slideup', 'baixo' => 'slidedown', 'zoom' => 'zoomin',
+                'circulo' => 'circleopen', 'flash' => 'fadewhite'][$p['transicao']] ?? 'fade';
+            $filtros[] = "[{$v}][p{$k}]xfade=transition={$tipo}:duration=".sprintf('%.5F', $dura / $fps).':offset='.sprintf('%.5F', $p['entra'] / $fps)."[x{$k}]";
+            $v = "x{$k}";
+            $entre = fn (float $de, float $ate): string => 'between(t,'.sprintf('%.4F,%.4F', $de / $fps, $ate / $fps).')';
+            if (in_array($p['transicao'], ['esquerda', 'direita'], true)) {
+                $borroes['sizeX=46:sizeY=1'][] = $entre($p['entra'] + 0.5, $p['entra'] + $dura - 0.5);
+            } elseif (in_array($p['transicao'], ['cima', 'baixo'], true)) {
+                $borroes['sizeX=1:sizeY=46'][] = $entre($p['entra'] + 0.5, $p['entra'] + $dura - 0.5);
+            } elseif ($p['transicao'] === 'faixas') {
+                $faixas[] = $p['de'];
+            }
+            if ($m['estilo'] === 'energico' && $p['tipo'] === 'cena') {
+                $cortes[] = $entre($p['de'] - 0.5, $p['de'] + 3.5);
+            }
+        }
+        // O arrasto dos "chicotes" e, no estilo enérgico, as cores a desencontrarem-se um instante em cada corte.
+        $efeitos = [];
+        foreach ($borroes as $tamanho => $quando) {
+            $efeitos[] = "avgblur={$tamanho}:enable='".implode('+', $quando)."'";
+        }
+        if ($cortes) {
+            $efeitos[] = "chromashift=cbh=-16:crh=16:enable='".implode('+', $cortes)."'";
+        }
+        $filtros[] = "[{$v}]".implode(',', $efeitos ?: ['null']).'[junto]';
+
+        // O logótipo fica quieto por cima de tudo, menos do fecho, que tem o seu.
+        $ate = end($partes)['tipo'] === 'fecho' ? end($partes)['entra'] : $linha['total'];
+        array_push($entradas, '-i', "{$sessao}/logo.png", '-i', "{$sessao}/faixa.png");
+        $filtros[] = "[{$n}:v]scale=out_color_matrix=bt709:out_range=tv,format=yuva420p[logo]";
+        $filtros[] = "[junto][logo]overlay=0:0:enable='lt(t,".sprintf('%.4F', $ate / $fps - 0.01).")'[v0]";
+        $v = 'v0';
+        if ($faixas) {
+            // De fora à direita até fora à esquerda em 18 quadros, com o corte a meio.
+            $x = $quando = '';
+            foreach ($faixas as $de) {
+                $inicio = sprintf('%.4F', ($de - 9) / $fps);
+                $x .= "if(between(t,{$inicio},".sprintf('%.4F', ($de + 9) / $fps)."),1080-4180*(t-{$inicio})/0.6,";
+                $quando .= ($quando ? '+' : '')."between(t,{$inicio},".sprintf('%.4F', ($de + 9) / $fps).')';
+            }
+            $filtros[] = '['.($n + 1).':v]scale=out_color_matrix=bt709:out_range=tv,format=yuva420p[faixa]';
+            $filtros[] = "[v0][faixa]overlay=x='{$x}3000".str_repeat(')', count($faixas))."':y=0:enable='{$quando}'[v1]";
+            $v = 'v1';
+        }
+
+        $filtros[] = "{$sons}concat=n={$n}:v=0:a=1[cenas]";
+        $s = sprintf('%.3F', $linha['total'] / $fps);
+        $som = '[cenas]';
         $musica = $m['musica'] ? Musica::find($m['musica']) : null;
-        $som = ['-map', '0:a'];
         if ($musica && is_file($musica->caminho())) {
             array_push($entradas, ...$musica->opcoesFfmpeg(), ...['-stream_loop', '-1', '-i', $musica->caminho()]);
             // Com o som dos vídeos, a música fica mais baixa, por trás.
-            $filtro = "[1:a:0]atrim=0:{$s},asetpts=PTS-STARTPTS,aresample=48000,aformat=channel_layouts=stereo,volume=".($m['som'] ? '0.35' : '1')
-                .',afade=t=in:d=0.4,afade=t=out:st='.sprintf('%.2F', max(0, (float) $s - 2)).':d=2';
-            $filtro .= $m['som'] ? '[musica];[0:a][musica]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.95[som]' : '[som]';
-            $som = ['-filter_complex', $filtro, '-map', '[som]'];
+            $filtros[] = '['.($n + 2).':a:0]atrim='.$linha['musica'].':'.sprintf('%.3F', $linha['musica'] + (float) $s).',asetpts=PTS-STARTPTS,aresample=48000,aformat=channel_layouts=stereo,volume='.($m['som'] ? '0.35' : '1')
+                .',afade=t=in:d=0.3,afade=t=out:st='.sprintf('%.2F', max(0, (float) $s - 2)).':d=2[musica]';
+            $filtros[] = '[cenas][musica]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.95[som]';
+            $som = '[som]';
         }
         $video = "{$sessao}/montagem.mp4";
-        $this->ffmpeg([...$entradas, ...$som, '-map', '0:v', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '160k', '-ar', '48000',
-            '-t', $s, '-movflags', '+faststart', $video], $video, 'Não consegui juntar as partes do vídeo.');
+        $this->ffmpeg([...$entradas, '-filter_complex', implode(';', $filtros), '-map', "[{$v}]", '-map', $som,
+            '-frames:v', (string) $linha['total'], '-r', (string) $fps, '-threads', '3',
+            '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '19', '-maxrate', '14M', '-bufsize', '28M', '-g', '60', '-pix_fmt', 'yuv420p',
+            '-color_primaries', 'bt709', '-color_trc', 'bt709', '-colorspace', 'bt709',
+            '-c:a', 'aac', '-b:a', '160k', '-ar', '48000', '-t', $s, '-movflags', '+faststart', $video], $video, 'Não consegui juntar as partes do vídeo.');
         $capa = "{$sessao}/capa.png";
         $this->ffmpeg(['-ss', sprintf('%.2F', self::segundoDaCapa($m)), '-i', $video, '-frames:v', '1', '-update', '1', $capa],
             $capa, 'Não consegui tirar a capa do vídeo.');

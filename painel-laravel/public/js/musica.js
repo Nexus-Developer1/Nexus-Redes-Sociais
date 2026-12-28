@@ -31,6 +31,7 @@
         .then(function (m) {
           var o = new Option(m.nome, m.id, true, true);
           o.dataset.url = m.url;
+          if (m.ritmo) o.dataset.ritmo = JSON.stringify(m.ritmo);
           lista.add(o);
           lista.dispatchEvent(new Event('input', { bubbles: true }));
           lista.dispatchEvent(new Event('change', { bubbles: true }));

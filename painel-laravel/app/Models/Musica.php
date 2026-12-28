@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\RitmoMusica;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\File;
@@ -15,7 +16,12 @@ class Musica extends Model
 {
     protected $table = 'musicas';
 
-    protected $fillable = ['nome', 'origem', 'ficheiro', 'user_id'];
+    protected $fillable = ['nome', 'origem', 'ficheiro', 'user_id', 'ritmo'];
+
+    protected function casts(): array
+    {
+        return ['ritmo' => 'array'];
+    }
 
     protected static function booted(): void
     {
@@ -44,6 +50,24 @@ class Musica extends Model
         $formato = ['mp3' => 'mp3', 'm4a' => 'mov', 'aac' => 'aac', 'wav' => 'wav', 'ogg' => 'ogg'][pathinfo($this->ficheiro, PATHINFO_EXTENSION)] ?? 'mp3';
 
         return ['-protocol_whitelist', 'file', '-f', $formato];
+    }
+
+    /**
+     * O andamento e a parte mais forte (RitmoMusica). Mede-se uma vez, ao carregar ou na primeira montagem que a usar.
+     *
+     * @return ?array{bpm: ?float, forte: float}
+     */
+    public function batida(): ?array
+    {
+        if ($this->ritmo === null && is_file($this->caminho())) {
+            try {
+                $this->update(['ritmo' => app(RitmoMusica::class)->analisar($this)]);
+            } catch (\Throwable $e) {
+                report($e); // sem a batida, os cortes ficam nos tempos do editor
+            }
+        }
+
+        return $this->ritmo;
     }
 
     public function url(): string

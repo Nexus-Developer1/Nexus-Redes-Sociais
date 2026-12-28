@@ -6,6 +6,7 @@ use App\Models\Musica;
 use App\Models\Post;
 use App\Models\User;
 use App\Services\PostRenderer;
+use App\Services\RitmoMusica;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\File;
@@ -93,12 +94,14 @@ class ReelsTest extends TestCase
 
     public function test_os_editores_carregam_uma_musica_e_recebem_na_para_a_escolher(): void
     {
+        $this->mock(RitmoMusica::class)->shouldReceive('analisar')->once()->andReturn(['bpm' => 120.5, 'forte' => 8.2]);
         $this->actingAs($this->user)->get(route('posts.edit', $this->novoPost()))->assertOk()->assertSee('data-musica-para="[name=reel_musica]"', false);
 
         $r = $this->postJson(route('musicas.store'), ['nome' => 'Ritmo alegre', 'ficheiro' => $this->mp3()])->assertCreated();
 
         $m = Musica::sole();
-        $r->assertExactJson(['id' => $m->id, 'nome' => 'Ritmo alegre', 'url' => $m->url()]);
+        $r->assertExactJson(['id' => $m->id, 'nome' => 'Ritmo alegre', 'url' => $m->url(), 'ritmo' => ['bpm' => 120.5, 'forte' => 8.2]]);
+        $this->assertSame(120.5, $m->batida()['bpm']); // fica guardado: não se mede outra vez
         $this->postJson(route('musicas.store'), ['nome' => 'Falsa', 'ficheiro' => UploadedFile::fake()->create('x.txt', 1)])
             ->assertJsonValidationErrors('ficheiro');
     }

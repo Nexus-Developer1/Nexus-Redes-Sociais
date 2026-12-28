@@ -56,7 +56,7 @@ class MontagemIa
 
         $resposta = $this->ia->chamar(config('ia.timeout'), [
             'messages' => [
-                ['role' => 'system', 'content' => $this->instrucoes($segundos)],
+                ['role' => 'system', 'content' => $this->instrucoes($segundos, $montagem['estilo'])],
                 ['role' => 'user', 'content' => [
                     ['type' => 'text', 'text' => $this->mensagem($montagem, $itens, $pedido, $nome)],
                     ...array_map(fn ($url) => ['type' => 'image_url', 'image_url' => ['url' => $url]], $this->folhas($montagem['cenas'], $itens)),
@@ -151,8 +151,10 @@ class MontagemIa
         return rtrim(trim(str_replace('*', '', PortuguesPt::limpar($t)), " \t\n\r\"“”«»"), '. ');
     }
 
-    private function instrucoes(int $segundos): string
+    private function instrucoes(int $segundos, string $estilo): string
     {
+        $ritmo = ['calmo' => 'entre 2.5 e 5 segundos (as fotos, 3)', 'energico' => 'entre 0.8 e 2 segundos (as fotos, 1.2): cortes muito rápidos'][$estilo]
+            ?? 'entre 1.5 e 3 segundos (as fotos, 2)';
         $empresa = InstrucoesIa::EMPRESA;
         $cartoes = MontagemVideo::SEGUNDOS_ABERTURA + MontagemVideo::SEGUNDOS_FECHO;
 
@@ -170,14 +172,14 @@ class MontagemIa
         O QUE FAZES
         - Ordem: começa pela imagem mais forte, conta uma história com princípio, meio e fim, e alterna planos diferentes.
         - Cortes: escolhe a parte mais interessante de cada vídeo ("inicio" e "fim" em segundos, dentro da duração dele).
-          Cada cena dura entre 1.5 e 5 segundos. Nas fotos, "inicio" é 0 e "fim" é quanto tempo ficam (2 a 4).
+          Cada cena dura {$ritmo}. Nas fotos, "inicio" é 0 e "fim" é quanto tempo ficam.
         - O vídeo todo deve ter cerca de {$segundos} segundos, já a contar com {$cartoes} segundos de abertura e fecho.
         - Usa todas as cenas, cada uma uma só vez. Deixa de fora só as que estejam estragadas (escuras, tremidas) ou repetidas.
         - Frases: curtas, no máximo 6 palavras, e só em cerca de metade das cenas; nas outras, "frase" fica vazia.
           Fala do que se vê ou do que está na descrição. NUNCA inventes nomes, clientes, locais, números nem datas.
         - "abertura": o título do vídeo, no máximo 5 palavras.
         - "quadro": "centro", "esquerda" ou "direita" (o lado onde está o que interessa, quando a imagem é deitada),
-          ou "inteiro" se cortar os lados estragar a imagem.
+          ou "inteiro" (numa moldura) para as imagens deitadas que perdem o sentido se se cortarem os lados.
         - Escreve em português de Portugal, nunca do Brasil (equipa, ecrã, utilizador). Sem emojis nem hashtags.
         - Se o pedido for só uma alteração à montagem atual, muda só isso e mantém o resto como está.
 

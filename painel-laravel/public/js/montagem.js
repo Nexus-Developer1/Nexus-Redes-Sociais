@@ -25,12 +25,12 @@
   // ---------- as cenas ----------
   function ler() {
     return { cenas: cenas, abertura: $('mt-abertura').value.trim(), fecho: $('mt-fecho').checked,
-      musica: $('mt-musica').value ? Number($('mt-musica').value) : null, som: $('mt-som').checked };
+      musica: $('mt-musica').value ? Number($('mt-musica').value) : null, som: $('mt-som').checked, estilo: estilo(), ritmo: $('mt-ritmo').checked };
   }
 
   function contas() {
     var d = ler();
-    var s = cenas.reduce(function (t, c) { return t + c.duracao; }, 0) + (d.abertura ? M.abertura : 0) + (d.fecho ? M.fecho : 0);
+    var s = window.EnsaioMontagem.linha(M, d, itens, ritmo()).total / 30;
     var demais = s > M.maxSegundos;
     $('mt-total').textContent = cenas.length ? tempo(s) + (demais ? ' · o máximo é ' + tempo(M.maxSegundos) : '') : '';
     $('mt-total').classList.toggle('demais', demais);
@@ -91,9 +91,9 @@
         tempos.appendChild(campo('Começa', inicio, 's'));
         tempos.appendChild(campo('Acaba', fim, 's'));
         var acerta = function (e) {
-          var i = limita(parseFloat(inicio.value), 0, total(item) - 1);
-          var f = limita(parseFloat(fim.value), 1, total(item));
-          if (f - i < 1) { if (e.target === inicio) f = um(i + 1); else i = um(f - 1); }
+          var i = limita(parseFloat(inicio.value), 0, total(item) - M.minCena);
+          var f = limita(parseFloat(fim.value), M.minCena, total(item));
+          if (f - i < M.minCena) { if (e.target === inicio) f = um(i + M.minCena); else i = um(f - M.minCena); }
           c.inicio = i; c.duracao = um(f - i);
           inicio.value = i; fim.value = f;
           contas(); mostra(n);
@@ -104,7 +104,7 @@
       } else {
         var dura = numero(c.duracao, M.maxFoto);
         dura.addEventListener('change', function () {
-          c.duracao = limita(parseFloat(dura.value), 1, M.maxFoto);
+          c.duracao = limita(parseFloat(dura.value), M.minCena, M.maxFoto);
           dura.value = c.duracao;
           contas(); mostra(n);
         });
@@ -126,7 +126,8 @@
       frase.type = 'text'; frase.maxLength = M.maxTexto; frase.placeholder = 'Frase por cima (opcional)'; frase.value = c.texto;
       frase.setAttribute('aria-label', 'Frase da cena ' + (n + 1));
       frase.addEventListener('focus', function () { if (atual !== n) mostra(n); });
-      frase.addEventListener('input', function () { c.texto = frase.value; contas(); poeFrase(c.texto); });
+      frase.addEventListener('input', function () { c.texto = frase.value; contas(); mostra(n, true); });
+      frase.addEventListener('change', function () { mostra(n); });
       corpo.appendChild(frase);
       li.appendChild(corpo);
 
@@ -157,95 +158,64 @@
     Array.prototype.forEach.call(lista.children, function (li, i) { li.classList.toggle('ativa', i === atual); });
   }
 
-  // ---------- o ensaio ----------
-  var palco = $('mt-palco'), video = palco.querySelector('video'), imagem = palco.querySelector(':scope > img');
-  var cartao = palco.querySelector('.mt-cartao'), frase = palco.querySelector('.mt-frase');
-  var atual = -1, corrida = null, relogio = null, musica = new Audio();
+  // ---------- o ensaio (montagem-ensaio.js) ----------
+  var palco = $('mt-palco'), ensaio = window.EnsaioMontagem.palco(palco, M, itens), atual = -1, corrida = false;
 
-  function tamanho(t) { return t.length <= 20 ? 'grande' : t.length <= 45 ? 'media' : 'pequena'; } // como no servidor
-  function poeFrase(t) {
-    frase.hidden = !t.trim();
-    frase.firstElementChild.textContent = t;
-    frase.dataset.tamanho = tamanho(t);
+  function estilo() { return form.querySelector('input[name=mt-estilo]:checked').value; }
+  function ritmo() {
+    var o = $('mt-musica').selectedOptions[0];
+    return $('mt-ritmo').checked && o && o.dataset.ritmo ? JSON.parse(o.dataset.ritmo) : null;
   }
-  function limpaPalco() {
-    clearTimeout(relogio);
-    video.pause();
-    video.hidden = imagem.hidden = cartao.hidden = true;
-    poeFrase('');
-    palco.querySelector('.mt-palco-vazio').hidden = true;
-  }
-  function poeCartao(texto, classe) {
-    limpaPalco();
-    cartao.hidden = false;
-    cartao.className = 'mt-cartao ' + classe;
-    cartao.dataset.tamanho = tamanho(texto);
-    cartao.querySelector('span').textContent = texto;
-  }
-  function poeCena(n) {
-    var c = cenas[n], item = itens[c.id];
-    limpaPalco();
-    atual = n; marca();
-    var m = item.video ? video : imagem;
-    m.hidden = false;
-    m.className = 'q-' + c.enquadramento;
-    poeFrase(c.texto);
-    if (!item.video) { imagem.src = item.url; return; }
-    video.muted = !$('mt-som').checked || !corrida;
-    if (video.dataset.id !== String(item.id)) { video.src = item.url; video.dataset.id = item.id; }
-    video.currentTime = c.inicio;
-    video.play().catch(function () {});
-  }
-  // Uma cena só: repete-se até se escolher outra coisa.
-  function mostra(n) {
+  function vazio(sim) { palco.querySelector('.mt-palco-vazio').hidden = !sim; }
+  // Uma cena só: repete-se até se escolher outra coisa (ou fica parada, enquanto se escreve a frase).
+  function mostra(n, parada) {
     para();
-    if (n < 0 || !cenas[n]) { limpaPalco(); atual = -1; palco.querySelector('.mt-palco-vazio').hidden = false; return; }
-    vista('ensaio');
-    poeCena(n);
+    if (n < 0 || !cenas[n]) { ensaio.vazio(); atual = -1; vazio(true); return; }
+    vista('ensaio'); vazio(false);
+    atual = n; marca();
+    ensaio.parte(ler(), ritmo(), n, parada);
   }
-  video.addEventListener('timeupdate', function () {
-    var c = cenas[atual];
-    if (!corrida && c && !video.hidden && video.currentTime >= c.inicio + c.duracao) video.currentTime = c.inicio;
-  });
-
   function para() {
-    clearTimeout(relogio);
-    musica.pause();
-    corrida = null;
+    ensaio.para();
+    corrida = false;
     $('mt-tocar').textContent = '▶ Ver tudo seguido';
   }
   function toca() {
-    var d = ler(), passos = [];
-    if (d.abertura) passos.push([M.abertura, function () { poeCartao(d.abertura, 'abertura'); }]);
-    cenas.forEach(function (c, n) { passos.push([c.duracao, function () { poeCena(n); }]); });
-    if (d.fecho) passos.push([M.fecho, function () { poeCartao('We make IT for you', 'fecho'); }]);
-    corrida = passos;
+    para(); vista('ensaio'); vazio(false);
+    corrida = true;
     $('mt-tocar').textContent = '■ Parar';
-    var url = $('mt-musica').selectedOptions[0].dataset.url;
-    if (url) { musica.src = url; musica.loop = true; musica.volume = d.som ? 0.35 : 1; musica.play().catch(function () {}); }
-    (function segue(i) {
-      if (corrida !== passos) return;
-      if (i >= passos.length) { para(); video.pause(); return; }
-      passos[i][1]();
-      relogio = setTimeout(function () { segue(i + 1); }, passos[i][0] * 1000);
-    })(0);
+    ensaio.tudo(ler(), ritmo(), $('mt-musica').selectedOptions[0].dataset.url, function (p) {
+      atual = p && p.tipo === 'cena' ? p.cena : -1; marca();
+    }, para);
   }
-  $('mt-tocar').addEventListener('click', function () { if (corrida) { para(); video.pause(); } else toca(); });
+  $('mt-tocar').addEventListener('click', function () { if (corrida) para(); else toca(); });
 
   function vista(qual) {
     document.querySelectorAll('[data-vista]').forEach(function (v) { v.hidden = v.dataset.vista !== qual; });
     document.querySelectorAll('[data-mt-vista]').forEach(function (b) { b.classList.toggle('ativo', b.dataset.mtVista === qual); });
     var final = document.querySelector('.editor-lado .mt-final');
     if (qual !== 'final' && final) final.pause();
-    if (qual === 'final') { para(); video.pause(); }
+    if (qual === 'final') para();
   }
   document.querySelectorAll('[data-mt-vista]').forEach(function (b) { b.addEventListener('click', function () { vista(b.dataset.mtVista); }); });
 
-  ['mt-abertura', 'mt-fecho', 'mt-musica', 'mt-som'].forEach(function (id) { $(id).addEventListener('input', contas); });
-  $('mt-abertura').addEventListener('input', function () {
-    para(); vista('ensaio');
-    if (this.value.trim()) poeCartao(this.value, 'abertura'); else mostra(0);
+  ['mt-abertura', 'mt-fecho', 'mt-musica', 'mt-som', 'mt-ritmo'].forEach(function (id) { $(id).addEventListener('input', contas); });
+  // Mudar de estilo muda também o tempo das fotos em que ninguém mexeu.
+  var estiloAntes = estilo();
+  form.querySelectorAll('input[name=mt-estilo]').forEach(function (r) {
+    r.addEventListener('change', function () {
+      cenas.forEach(function (c) { if (!itens[c.id].video && c.duracao === M.estilos[estiloAntes].foto) c.duracao = M.estilos[r.value].foto; });
+      estiloAntes = r.value;
+      desenha();
+      if (cenas.length) toca();
+    });
   });
+  $('mt-abertura').addEventListener('input', function () {
+    if (!this.value.trim()) return mostra(0);
+    para(); vista('ensaio'); vazio(false);
+    ensaio.parte(ler(), ritmo(), 'abertura', true);
+  });
+  $('mt-abertura').addEventListener('change', function () { if (this.value.trim()) ensaio.parte(ler(), ritmo(), 'abertura'); });
 
   // ---------- escolher da biblioteca ----------
   var dlg = $('mt-dialogo'), grelha = $('mt-escolher'), tipo = 'video', escolhidos = [], tudo = null;
@@ -298,7 +268,7 @@
     }).catch(function () { if (!tudo) grelha.textContent = 'Não consegui abrir a biblioteca. Feche e tente outra vez.'; });
   }
   $('mt-adicionar').addEventListener('click', function () {
-    para(); video.pause();
+    para();
     escolhidos = []; aEspera = [];
     mostraErro('');
     grelha.textContent = 'A abrir a biblioteca…';
@@ -325,7 +295,9 @@
     var primeira = cenas.length;
     escolhidos.forEach(function (id) {
       var i = itens[id];
-      cenas.push({ id: id, inicio: 0, duracao: i.video ? Math.min(4, total(i)) : 3, texto: '', enquadramento: 'centro' });
+      var foto = M.estilos[estilo()].foto;
+      // o que é deitado mostra-se inteiro, numa moldura: cortado para o ecrã ao alto perdia-se quase tudo
+      cenas.push({ id: id, inicio: 0, duracao: i.video ? Math.min(um(foto * 1.5), total(i)) : foto, texto: '', enquadramento: i.razao > 1 ? 'inteiro' : 'centro' });
     });
     dlg.close();
     mudou(); desenha(); mostra(primeira);
@@ -469,6 +441,6 @@
 
   desenha();
   if (perdidas) $('mt-total').textContent += ' · ' + (perdidas === 1 ? '1 cena saiu' : perdidas + ' cenas saíram') + ' porque já não está na biblioteca';
-  if (cenas.length) { poeCena(0); video.pause(); }
+  if (cenas.length) mostra(0, true);
   if (M.final) vista('final');
 })();

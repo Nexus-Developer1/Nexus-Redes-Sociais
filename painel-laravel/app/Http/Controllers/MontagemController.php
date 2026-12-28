@@ -101,13 +101,14 @@ class MontagemController extends Controller
             ->map(self::paraEditor(...))]);
     }
 
-    /** @return array{id: int, video: bool, pronto: bool, descricao: string, url: string, miniatura: string, duracao: float} */
+    /** @return array{id: int, video: bool, pronto: bool, descricao: string, url: string, miniatura: string, duracao: float, razao: float} */
     public static function paraEditor(ImagemBiblioteca $i): array
     {
         $pronto = $i->estado === ImagemBiblioteca::PRONTO;
 
         return ['id' => $i->id, 'video' => $i->eVideo(), 'pronto' => $pronto, 'descricao' => (string) $i->descricao,
-            'url' => $pronto ? $i->url() : '', 'miniatura' => $pronto ? $i->miniaturaUrl() : '', 'duracao' => (float) $i->duracao];
+            'url' => $pronto ? $i->url() : '', 'miniatura' => $pronto ? $i->miniaturaUrl() : '', 'duracao' => (float) $i->duracao,
+            'razao' => $pronto ? round($i->razao(), 3) : 1.0];
     }
 
     private function so(Post $post): void

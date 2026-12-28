@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Musica;
 use App\Models\Post;
 use App\Support\Ffmpeg;
+use Illuminate\Process\Exceptions\ProcessTimedOutException;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Process;
 use Illuminate\Support\Str;
@@ -506,19 +507,31 @@ class PostRenderer
     {
         $browser = $this->browser();
         foreach (array_chunk($paginas, 3, true) as $grupo) {
-            $resultados = Process::pool(function ($pool) use ($grupo, $sessao, $browser, $largura, $altura) {
-                foreach ($grupo as $nome => $pagina) {
-                    File::put("{$sessao}/{$nome}.html", $pagina['html']);
-                    $pool->as($nome)->timeout(90)
-                        ->env(['HOME' => $sessao, 'XDG_CONFIG_HOME' => $sessao, 'XDG_CACHE_HOME' => $sessao])
-                        ->command($this->comando($browser, "{$sessao}/{$nome}.html", "{$sessao}/{$nome}.png", $largura, $altura,
-                            "{$sessao}/perfil-{$nome}", $pagina['transparente']));
+            // De vez em quando um browser encrava: as imagens que faltarem fazem-se outra vez, uma só vez.
+            for ($vez = 1; $vez <= 2; $vez++) {
+                $faltam = array_filter($grupo, fn ($nome) => ! is_file("{$sessao}/{$nome}.png"), ARRAY_FILTER_USE_KEY);
+                if (! $faltam) {
+                    break;
                 }
-            })->start()->wait();
+                $resultados = [];
+                try {
+                    $resultados = Process::pool(function ($pool) use ($faltam, $sessao, $browser, $largura, $altura, $vez) {
+                        foreach ($faltam as $nome => $pagina) {
+                            File::put("{$sessao}/{$nome}.html", $pagina['html']);
+                            $pool->as($nome)->timeout($vez === 1 ? 45 : 90)
+                                ->env(['HOME' => $sessao, 'XDG_CONFIG_HOME' => $sessao, 'XDG_CACHE_HOME' => $sessao])
+                                ->command($this->comando($browser, "{$sessao}/{$nome}.html", "{$sessao}/{$nome}.png", $largura, $altura,
+                                    "{$sessao}/perfil-{$nome}-{$vez}", $pagina['transparente']));
+                        }
+                    })->start()->wait();
+                } catch (ProcessTimedOutException $e) {
+                    report($e);
+                }
+            }
             foreach (array_keys($grupo) as $nome) {
                 if (! is_file("{$sessao}/{$nome}.png")) {
-                    $r = $resultados[$nome];
-                    throw new RuntimeException("O browser não gerou a imagem \"{$nome}\". ".trim(mb_substr($r->output()."\n".$r->errorOutput(), 0, 200)));
+                    $r = $resultados[$nome] ?? null;
+                    throw new RuntimeException("O browser não gerou a imagem \"{$nome}\". ".($r ? trim(mb_substr($r->output()."\n".$r->errorOutput(), 0, 200)) : 'Demorou demasiado.'));
                 }
             }
         }

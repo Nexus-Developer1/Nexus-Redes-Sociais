@@ -43,8 +43,9 @@ class MusicasController extends Controller
         File::ensureDirectoryExists(Musica::pasta());
         $ficheiro->move(Musica::pasta(), $nome);
         $musica = Musica::create(['nome' => $data['nome'], 'origem' => $data['origem'] ?? null, 'ficheiro' => $nome, 'user_id' => $request->user()->id]);
+        $ritmo = $musica->batida();
         if ($request->expectsJson()) {
-            return response()->json(['id' => $musica->id, 'nome' => $musica->nome, 'url' => $musica->url()], 201); // carregada num editor
+            return response()->json(['id' => $musica->id, 'nome' => $musica->nome, 'url' => $musica->url(), 'ritmo' => $ritmo], 201); // carregada num editor
         }
 
         return back()->with('ok', 'Música “'.$data['nome'].'” adicionada. Já pode escolhê-la nos Reels.');

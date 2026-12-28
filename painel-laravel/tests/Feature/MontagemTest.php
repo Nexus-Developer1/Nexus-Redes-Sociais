@@ -126,13 +126,27 @@ class MontagemTest extends TestCase
         ]])->assertSessionHasNoErrors();
 
         $post->refresh();
-        $this->assertEquals(['abertura' => 'O nosso 2026', 'fecho' => false, 'musica' => null, 'som' => false, 'cenas' => [
+        $this->assertEquals(['abertura' => 'O nosso 2026', 'fecho' => false, 'musica' => null, 'som' => false, 'estilo' => 'dinamico', 'ritmo' => true, 'cenas' => [
             ['id' => $video->id, 'inicio' => 6, 'duracao' => 2.4, 'texto' => 'Datacenter', 'enquadramento' => 'inteiro'],
             ['id' => $foto->id, 'inicio' => 0, 'duracao' => 10, 'texto' => '', 'enquadramento' => 'centro'],
         ]], $post->montagem);
         $this->assertSame(Post::MONTAGEM_A_FAZER, $post->montagem_estado);
         $this->assertSame(14.9, MontagemVideo::segundos($post->montagem));
         $this->getJson(route('posts.montagem.estado', $post))->assertExactJson(['estado' => 'a_fazer']);
+    }
+
+    public function test_guarda_o_estilo_e_recusa_um_que_nao_existe(): void
+    {
+        $post = $this->montagem();
+        $cenas = ['cenas' => [['id' => $this->item()->id, 'inicio' => 0, 'duracao' => 0.2]]];
+        $this->guardar($post, ['estilo' => 'energico', 'ritmo' => false] + $cenas);
+        $m = $post->refresh()->montagem;
+        $this->assertSame(['energico', false], [$m['estilo'], $m['ritmo']]);
+        $this->assertEquals(MontagemVideo::MIN_CENA, $m['cenas'][0]['duracao']);
+
+        $this->guardar($post, ['estilo' => ['x']] + $cenas);
+        $this->assertSame('dinamico', $post->refresh()->montagem['estilo']);
+        $this->get(route('posts.edit', $post))->assertOk()->assertSee('Cortar ao ritmo da música')->assertSee('name="mt-estilo" value="energico"', false);
     }
 
     public function test_recusa_um_video_demasiado_comprido(): void

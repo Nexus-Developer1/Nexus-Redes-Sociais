@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use App\Services\PostRenderer;
+use App\Services\VideosBiblioteca;
+use App\Support\Miniatura;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\File;
@@ -51,6 +53,15 @@ class ImagemBiblioteca extends Model
         return intdiv($s, 60).':'.str_pad((string) ($s % 60), 2, '0', STR_PAD_LEFT);
     }
 
+    /** Largura a dividir pela altura, tal como se vê (0.8 é um post 4:5). */
+    public function razao(): float
+    {
+        [$l, $a] = $this->largura && $this->altura ? [$this->largura, $this->altura]
+            : ((@getimagesize($this->eVideo() ? self::pasta().'/'.$this->capa : $this->caminho())) ?: [1, 1]);
+
+        return $l / max(1, $a);
+    }
+
     public static function pasta(): string
     {
         return public_path('imagens-posts/biblioteca');
@@ -70,11 +81,11 @@ class ImagemBiblioteca extends Model
     public function miniaturaUrl(): string
     {
         if ($this->eVideo()) {
-            return $this->capa ? \App\Support\Miniatura::url('imagens-posts/biblioteca/'.$this->capa, 600) : '';
+            return $this->capa ? Miniatura::url('imagens-posts/biblioteca/'.$this->capa, 600) : '';
         }
 
         return $this->tipo === 'foto'
-            ? \App\Support\Miniatura::url('imagens-posts/biblioteca/'.$this->ficheiro, 600)
+            ? Miniatura::url('imagens-posts/biblioteca/'.$this->ficheiro, 600)
             : $this->url();
     }
 
@@ -103,7 +114,7 @@ class ImagemBiblioteca extends Model
                 File::delete(self::pasta().'/'.$img->capa);
             }
             if ($img->enviado) {
-                File::delete(\App\Services\VideosBiblioteca::pasta().'/'.basename($img->enviado));
+                File::delete(VideosBiblioteca::pasta().'/'.basename($img->enviado));
             }
         });
     }
