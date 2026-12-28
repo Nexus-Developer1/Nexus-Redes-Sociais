@@ -52,6 +52,16 @@ class BibliotecaTest extends TestCase
         return ImagemBiblioteca::latest('id')->first();
     }
 
+    public function test_o_editor_dos_videos_carrega_fotos_e_recebe_os_ids(): void
+    {
+        $envio = fn (UploadedFile $f) => $this->actingAs($this->user)->postJson('/biblioteca', ['tipo' => 'foto', 'descricao' => 'Equipa', 'ficheiros' => [$f]]);
+
+        $ids = $envio(UploadedFile::fake()->image('equipa.jpg', 60, 40))->assertCreated()->json('ids');
+
+        $this->assertSame([ImagemBiblioteca::sole()->id], $ids);
+        $envio(UploadedFile::fake()->create('notas.pdf', 5))->assertJsonValidationErrors(['ficheiros.0' => 'Use imagens PNG, JPG ou WEBP.']);
+    }
+
     public function test_carregar_listar_editar_e_remover(): void
     {
         $img = $this->carregar('produto', 'Workstation Pro G3');

@@ -249,15 +249,17 @@
 
   // ---------- escolher da biblioteca ----------
   var dlg = $('mt-dialogo'), grelha = $('mt-escolher'), tipo = 'video', escolhidos = [], tudo = null;
+  var aEnviar = false, aEspera = []; // ficheiros a subir; vídeos carregados agora que ainda estão a ser preparados
   function quantos() {
     var n = escolhidos.length, livres = M.maxCenas - cenas.length;
-    $('mt-quantos').textContent = n ? n + (n === 1 ? ' escolhido' : ' escolhidos') + (n >= livres ? ' (é o máximo)' : '') : 'Clique pela ordem em que devem aparecer.';
-    $('mt-juntar').disabled = !n;
+    $('mt-quantos').textContent = n ? n + (n === 1 ? ' escolhido' : ' escolhidos') + (n >= livres ? ' (é o máximo)' : '') : aEspera.length ? '' : 'Clique pela ordem em que devem aparecer.';
+    if (aEspera.length) $('mt-quantos').textContent += (n ? ' · ' : '') + (aEspera.length === 1 ? '1 vídeo a ser preparado' : aEspera.length + ' vídeos a serem preparados') + ': espere um ou dois minutos.';
+    $('mt-juntar').disabled = !n || aEnviar;
   }
   function desenhaGrelha() {
     grelha.innerHTML = '';
     var doTipo = tudo.filter(function (i) { return i.video === (tipo === 'video'); });
-    if (!doTipo.length) grelha.appendChild(el('p', 'mt-nada', tipo === 'video' ? 'Ainda não há vídeos na biblioteca. Carregue-os na ligação em cima e volte aqui.' : 'Ainda não há fotos na biblioteca.'));
+    if (!doTipo.length) grelha.appendChild(el('p', 'mt-nada', (tipo === 'video' ? 'Ainda não há vídeos.' : 'Ainda não há fotos.') + ' Use “Carregar do computador”.'));
     doTipo.forEach(function (i) {
       var b = el('button', 'mt-opcao'), pos = escolhidos.indexOf(i.id);
       b.type = 'button'; b.disabled = !i.pronto; b.setAttribute('aria-pressed', pos >= 0);
@@ -286,30 +288,40 @@
     }).then(function (j) {
       tudo = j.itens;
       tudo.forEach(function (i) { if (i.pronto) itens[i.id] = i; });
+      // Um vídeo acabado de carregar fica escolhido assim que está pronto.
+      aEspera = aEspera.filter(function (id) {
+        if (!itens[id]) return tudo.some(function (i) { return i.id === id; });
+        if (escolhidos.indexOf(id) < 0 && escolhidos.length < M.maxCenas - cenas.length) escolhidos.push(id);
+        return false;
+      });
       if (dlg.open) desenhaGrelha();
     }).catch(function () { if (!tudo) grelha.textContent = 'Não consegui abrir a biblioteca. Feche e tente outra vez.'; });
   }
   $('mt-adicionar').addEventListener('click', function () {
     para(); video.pause();
-    escolhidos = [];
+    escolhidos = []; aEspera = [];
+    mostraErro('');
     grelha.textContent = 'A abrir a biblioteca…';
     quantos();
     dlg.showModal();
-    carrega();
+    // sem vídeos, mostra logo as fotos
+    carrega().then(function () { if (tudo && tipo === 'video' && !tudo.some(function (i) { return i.video; }) && tudo.length) mudaTipo('foto'); });
   });
   // Ao voltar do separador onde se carregaram vídeos novos (ou enquanto um está a ser preparado), a lista atualiza-se.
   window.addEventListener('focus', function () { if (dlg.open) carrega(); });
   setInterval(function () { if (dlg.open && !document.hidden && tudo && tudo.some(function (i) { return !i.pronto; })) carrega(); }, 6000);
+  function mudaTipo(t) {
+    tipo = t;
+    document.querySelectorAll('[data-mt-tipo]').forEach(function (x) { x.classList.toggle('ativo', x.dataset.mtTipo === t); });
+    if (tudo) desenhaGrelha();
+  }
   document.querySelectorAll('[data-mt-tipo]').forEach(function (b) {
-    b.addEventListener('click', function () {
-      tipo = b.dataset.mtTipo;
-      document.querySelectorAll('[data-mt-tipo]').forEach(function (x) { x.classList.toggle('ativo', x === b); });
-      if (tudo) desenhaGrelha();
-    });
+    b.addEventListener('click', function () { mudaTipo(b.dataset.mtTipo); });
   });
   dlg.querySelector('[data-mt-fechar]').addEventListener('click', function () { dlg.close(); });
-  dlg.addEventListener('click', function (e) { if (e.target === dlg) dlg.close(); });
-  $('mt-juntar').addEventListener('click', function () {
+  dlg.addEventListener('click', function (e) { if (e.target === dlg && !aEnviar) dlg.close(); });
+  dlg.addEventListener('cancel', function (e) { if (aEnviar) e.preventDefault(); });
+  function junta() {
     var primeira = cenas.length;
     escolhidos.forEach(function (id) {
       var i = itens[id];
@@ -317,7 +329,72 @@
     });
     dlg.close();
     mudou(); desenha(); mostra(primeira);
+  }
+  $('mt-juntar').addEventListener('click', junta);
+
+  // ---------- carregar do computador ----------
+  var ficheiros = $('mt-ficheiros'), envio = $('mt-envio');
+  function eVideo(f) { return /^video\//.test(f.type) || /\.(mp4|mov|m4v|webm|3gp)$/i.test(f.name); }
+  function mostraErro(t) { $('mt-envio-erro').textContent = t; $('mt-envio-erro').hidden = !t; }
+  // A descrição vem do nome do ficheiro; os nomes das câmaras ("IMG_2034", "WhatsApp Image…") não dizem nada: fica o nome do post.
+  function descreve(f) {
+    var nome = f.name.replace(/\.[^.]+$/, '').replace(/[_\-.]+/g, ' ').replace(/\s+/g, ' ').trim();
+    var palavras = nome.replace(/\b(img|dsc|dscn|dscf|pxl|vid|mov|mvi|whatsapp|image|imagem|video|photo|foto|screenshot|captura|at)\b/gi, '');
+    return (/[a-zà-ú]{3}/i.test(palavras) ? nome : form.elements.title.value.trim() || 'Post em vídeo').slice(0, 300);
+  }
+  function enviaFoto(f) {
+    var fd = new FormData();
+    fd.append('tipo', 'foto');
+    fd.append('descricao', descreve(f));
+    fd.append('ficheiros[]', f);
+    return fetch(M.enviarFoto, { method: 'POST', body: fd, headers: { 'X-CSRF-TOKEN': window.EDITOR.csrf, 'Accept': 'application/json' } }).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (j) {
+        if (r.ok && j.ids) return j.ids[0];
+        throw new Error(r.status === 419 || r.status === 401 ? 'A sessão terminou. Atualize a página e entre outra vez.' : (j.errors ? j.errors[Object.keys(j.errors)[0]][0] : j.message || 'O servidor respondeu com o erro ' + r.status + '.'));
+      });
+    });
+  }
+  $('mt-carregar').addEventListener('click', function () { ficheiros.click(); });
+  ficheiros.addEventListener('change', function () {
+    var livres = M.maxCenas - cenas.length - escolhidos.length - aEspera.length;
+    var todos = Array.prototype.slice.call(ficheiros.files), lista = todos.slice(0, Math.max(0, livres)), erros = [];
+    ficheiros.value = '';
+    if (!todos.length) return;
+    if (todos.length > lista.length) erros.push('O vídeo leva no máximo ' + M.maxCenas + ' cenas: ' + (lista.length ? 'só entraram os primeiros ' + lista.length + ' ficheiros.' : 'não cabem mais.'));
+    var peso = lista.reduce(function (s, f) { return s + f.size; }, 0) || 1, feito = 0, fotos = 0;
+    var trava = function (sim) {
+      aEnviar = sim;
+      envio.hidden = !sim;
+      $('mt-carregar').disabled = sim;
+      dlg.querySelector('[data-mt-fechar]').disabled = sim;
+      quantos();
+    };
+    mostraErro('');
+    trava(true);
+    lista.reduce(function (antes, f, n) {
+      return antes.then(function () {
+        var avanca = function (bytes) {
+          var pct = Math.min(100, Math.floor((feito + bytes) / peso * 100));
+          envio.querySelector('progress').value = pct;
+          envio.querySelector('span').textContent = 'A carregar ' + (n + 1) + ' de ' + lista.length + ' · ' + pct + '%';
+        };
+        avanca(0);
+        var v = eVideo(f), max = v ? M.maxBytesVideo : 20 * 1024 * 1024;
+        var pedido = f.size > max ? Promise.reject(new Error('tem mais de ' + max / 1024 / 1024 + ' MB.'))
+          : v ? window.enviarVideo({ url: M.enviarVideo, csrf: window.EDITOR.csrf, bocado: M.bocado }, f, descreve(f), avanca) : enviaFoto(f);
+        return pedido.then(function (id) { if (v) aEspera.push(id); else { escolhidos.push(id); fotos++; } })
+          .catch(function (e) { erros.push(f.name + ': ' + e.message); })
+          .then(function () { feito += f.size; });
+      });
+    }, Promise.resolve()).then(carrega).then(function () {
+      escolhidos = escolhidos.filter(function (id) { return itens[id]; });
+      trava(false);
+      mostraErro(erros.join(' '));
+      if (fotos && !aEspera.length && !erros.length) return junta(); // só fotos: entram logo na montagem
+      if (aEspera.length || fotos) mudaTipo(aEspera.length ? 'video' : 'foto');
+    });
   });
+  window.addEventListener('beforeunload', function (e) { if (aEnviar) { e.preventDefault(); e.returnValue = ''; } });
 
   // ---------- a IA monta: preenche o editor com uma proposta; só fica guardada com "Guardar" ----------
   function poe(m) {

@@ -181,5 +181,6 @@ window.BIB = {{ Js::from([
     'maxMb' => $maxMb, 'maxMin' => $maxMin, 'aPreparar' => $aPreparar,
 ]) }};
 </script>
+<script src="{{ asset('js/enviar-video.js') }}?v={{ @filemtime(public_path('js/enviar-video.js')) }}"></script>
 <script src="{{ asset('js/biblioteca.js') }}?v={{ @filemtime(public_path('js/biblioteca.js')) }}"></script>
 @endsection

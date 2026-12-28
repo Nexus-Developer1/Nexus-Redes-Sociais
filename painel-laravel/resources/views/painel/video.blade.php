@@ -73,7 +73,7 @@
 
             <section class="bloco">
                 <h2><span class="passo">1</span> Vídeos e fotos <span class="mt-total" id="mt-total" aria-live="polite"></span></h2>
-                <p class="origem" id="mt-vazio">Escolha os vídeos e as fotos da biblioteca, pela ordem em que devem aparecer.</p>
+                <p class="origem" id="mt-vazio">Escolha os vídeos e as fotos, da biblioteca ou do computador, pela ordem em que devem aparecer.</p>
                 <ol class="mt-cenas" id="mt-cenas"></ol>
                 <button type="button" class="btn btn-contorno" id="mt-adicionar">+ Adicionar vídeos ou fotos</button>
                 @if ($ia)
@@ -184,7 +184,7 @@
 @if ($post->isEditable())
 <dialog id="mt-dialogo" class="mt-dialogo" aria-labelledby="mt-dialogo-titulo">
     <div class="dlg-cabeca">
-        <h2 id="mt-dialogo-titulo">Vídeos e fotos da biblioteca</h2>
+        <h2 id="mt-dialogo-titulo">Vídeos e fotos</h2>
         <button type="button" class="btn pequeno" data-mt-fechar>Fechar</button>
     </div>
     <div class="mt-dialogo-barra">
@@ -192,8 +192,12 @@
             <button type="button" class="chip ativo" data-mt-tipo="video">Vídeos</button>
             <button type="button" class="chip" data-mt-tipo="foto">Fotos</button>
         </div>
-        <a href="{{ route('biblioteca', ['tipo' => 'video']) }}" target="_blank" rel="noopener">Carregar vídeos ou fotos novos ↗</a>
+        {{-- Abre logo o explorador de ficheiros (28 dez, a pedido); os ficheiros ficam também na biblioteca --}}
+        <button type="button" class="btn btn-contorno pequeno" id="mt-carregar">Carregar do computador</button>
+        <input type="file" id="mt-ficheiros" multiple hidden accept="image/png,image/jpeg,image/webp,video/mp4,video/quicktime,video/webm,video/3gpp,.mp4,.mov,.m4v,.webm,.3gp">
     </div>
+    <div class="mt-envio" id="mt-envio" hidden><progress max="100" value="0"></progress><span role="status"></span></div>
+    <p class="mt-envio-erro" id="mt-envio-erro" role="alert" hidden></p>
     <div class="mt-escolher" id="mt-escolher"></div>
     <div class="mt-dialogo-fim">
         <span id="mt-quantos" aria-live="polite"></span>
@@ -206,6 +210,10 @@ window.MONTAGEM = {{ Js::from([
     'dados' => $montagem,
     'itens' => $itens,
     'biblioteca' => route('montagens.biblioteca'),
+    'enviarFoto' => route('biblioteca.store'),
+    'enviarVideo' => route('biblioteca.videos.store'),
+    'bocado' => (int) min(\App\Services\VideosBiblioteca::BOCADO, \Illuminate\Http\UploadedFile::getMaxFilesize()),
+    'maxBytesVideo' => \App\Services\VideosBiblioteca::MAX_BYTES,
     'ia' => $ia ? route('posts.montagem.ia', $post) : null,
     'estado' => $aFazer ? route('posts.montagem.estado', $post) : null,
     'final' => $aFazer || ($video && ! $falhou),
@@ -218,6 +226,7 @@ window.MONTAGEM = {{ Js::from([
     'fecho' => \App\Services\MontagemVideo::SEGUNDOS_FECHO,
 ]) }};
 </script>
+<script src="{{ asset('js/enviar-video.js') }}?v={{ filemtime(public_path('js/enviar-video.js')) }}"></script>
 <script src="{{ asset('js/montagem.js') }}?v={{ filemtime(public_path('js/montagem.js')) }}"></script>
 <script src="{{ asset('js/editor.js') }}?v={{ filemtime(public_path('js/editor.js')) }}"></script>
 @endif
