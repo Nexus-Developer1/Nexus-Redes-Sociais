@@ -82,6 +82,9 @@ class PostWriter
         $anexos = $imagens ? "\nIMAGENS: a pessoa anexou ".count($imagens).' imagem(ns), numeradas pela ordem (1, 2…; se forem várias, vêm lado a lado com o número por cima). São para perceber o pedido: '
             .'um print mostra o que está mal ou como deve ficar. "foto_anexo" é 0, a não ser que o texto do pedido diga para usar a imagem anexada '
             .'como foto do post (ex.: "usa esta foto como fundo"). Não copies texto das imagens para o post sem o pedido o dizer.' : '';
+        if ($imagens && self::pedeUsarAnexo($alteracao)) {
+            $anexos .= ' ESTE PEDIDO MANDA USAR uma imagem anexada como foto: o JSON tem de trazer "foto_anexo" com o número dela (1 a '.count($imagens).').';
+        }
         // As letras: não há tamanho em números, só "tamanho_letra" (o texto ajusta-se sozinho ao espaço).
         $letra = "\nLETRA: se a alteração pedir letras mais pequenas ou maiores, põe \"tamanho_letra\": \"pequena\" ou \"grande\" "
             .'(ou "normal" para voltar ao habitual); encurtar o texto também ajuda. Senão mantém o "tamanho_letra" que o post tem.';

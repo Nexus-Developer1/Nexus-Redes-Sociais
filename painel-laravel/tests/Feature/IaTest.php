@@ -600,7 +600,8 @@ precisa de *renovar*', 'pontos' => []]))
         // a IA recebeu o pedido com as duas imagens, juntas numa só (limite da Groq)
         Http::assertSent(fn ($r) => is_array($r['messages'][1]['content'] ?? null)
             && count(array_filter($r['messages'][1]['content'], fn ($p) => ($p['type'] ?? '') === 'image_url')) === 1
-            && str_contains($r['messages'][1]['content'][0]['text'], 'IMAGENS: a pessoa anexou 2'));
+            && str_contains($r['messages'][1]['content'][0]['text'], 'IMAGENS: a pessoa anexou 2')
+            && str_contains($r['messages'][1]['content'][0]['text'], 'ESTE PEDIDO MANDA USAR'));
     }
 
     public function test_um_print_anexado_nao_vai_para_o_post_e_as_letras_ficam_mais_pequenas(): void
