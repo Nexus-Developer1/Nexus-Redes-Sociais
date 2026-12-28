@@ -178,7 +178,7 @@
             <div class="mt-vista" data-vista="final" hidden>
                 @if ($aFazer)
                     <div class="mt-espera" role="status"><span class="bib-roda" aria-hidden="true"></span><b>A fazer o vídeo…</b>
-                        <small>Costuma demorar dois a cinco minutos. Esta página atualiza-se sozinha e pode sair daqui à vontade.</small></div>
+                        <small>Costuma demorar uns minutos (mais nos vídeos compridos). Esta página atualiza-se sozinha e pode sair daqui à vontade.</small></div>
                 @endif
                 @if ($video)
                     @if ($aFazer || $falhou)<small class="mt-nota">Este é o vídeo anterior.</small>@endif
