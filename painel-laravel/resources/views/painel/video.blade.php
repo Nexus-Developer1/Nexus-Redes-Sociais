@@ -76,6 +76,23 @@
                 <p class="origem" id="mt-vazio">Escolha os vídeos e as fotos da biblioteca, pela ordem em que devem aparecer.</p>
                 <ol class="mt-cenas" id="mt-cenas"></ol>
                 <button type="button" class="btn btn-contorno" id="mt-adicionar">+ Adicionar vídeos ou fotos</button>
+                @if ($ia)
+                    {{-- Fase 2 (28 dez): a IA propõe ordem, cortes, frases e abertura; preenche o editor e pode desfazer-se --}}
+                    <div class="mt-ia" id="mt-ia" hidden>
+                        <b>✨ A IA monta por si</b>
+                        <small>Propõe a ordem, a parte de cada vídeo, as frases e o título. Pode mudar tudo ou desfazer.</small>
+                        <div class="mt-ia-linha">
+                            <input type="text" id="mt-ia-pedido" maxlength="500" aria-label="O que quer do vídeo" placeholder="Ex.: recap de 2026, alegre, a acabar na equipa">
+                            <select id="mt-ia-segundos" aria-label="Duração do vídeo">
+                                @foreach (\App\Services\Ia\MontagemIa::DURACOES as $seg)<option value="{{ $seg }}" @selected($seg === 30)>{{ $seg }} s</option>@endforeach
+                            </select>
+                            <button type="button" class="btn btn-contorno" id="mt-ia-montar">Montar</button>
+                        </div>
+                        <div class="mt-ia-fim"><span id="mt-ia-estado" role="status"></span>
+                            <button type="button" class="chip desfazer" id="mt-ia-desfazer" hidden>↶ Desfazer</button></div>
+                        <small>A IA (Groq) recebe alguns quadros destes vídeos e fotos. A música é escolhida por si.</small>
+                    </div>
+                @endif
             </section>
 
             <section class="bloco">
@@ -189,6 +206,7 @@ window.MONTAGEM = {{ Js::from([
     'dados' => $montagem,
     'itens' => $itens,
     'biblioteca' => route('montagens.biblioteca'),
+    'ia' => $ia ? route('posts.montagem.ia', $post) : null,
     'estado' => $aFazer ? route('posts.montagem.estado', $post) : null,
     'final' => $aFazer || ($video && ! $falhou),
     'enquadramentos' => \App\Services\MontagemVideo::ENQUADRAMENTOS,

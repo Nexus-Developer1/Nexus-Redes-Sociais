@@ -74,6 +74,7 @@ Route::middleware(['auth', 'auth.session'])->group(function () {
     Route::get('/posts/{post}/editar', [PostEditorController::class, 'edit'])->name('posts.edit');
     Route::post('/posts/{post}/editar', [PostEditorController::class, 'update'])->name('posts.update');
     Route::post('/posts/{post}/montagem', [MontagemController::class, 'update'])->name('posts.montagem');
+    Route::post('/posts/{post}/montagem/ia', [MontagemController::class, 'ia'])->name('posts.montagem.ia')->middleware('throttle:ia');
     Route::get('/posts/{post}/montagem/estado', [MontagemController::class, 'estado'])->name('posts.montagem.estado');
     Route::get('/montagens/biblioteca', [MontagemController::class, 'biblioteca'])->name('montagens.biblioteca');
     Route::post('/posts/{post}/modelo', [PostEditorController::class, 'useTemplate'])->name('posts.template');

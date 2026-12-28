@@ -38,10 +38,12 @@
     $('mt-tocar').disabled = !cenas.length;
     $('mt-adicionar').disabled = cenas.length >= M.maxCenas;
     $('mt-adicionar').textContent = cenas.length >= M.maxCenas ? 'Já tem o máximo de ' + M.maxCenas + ' cenas' : '+ Adicionar vídeos ou fotos';
-    $('btn-guardar').disabled = demais;
+    $('btn-guardar').disabled = demais || aMontar;
+    if (M.ia) $('mt-ia').hidden = !cenas.length;
     $('montagem-json').value = JSON.stringify(d);
   }
 
+  var aMontar = false; // a IA está a preparar uma proposta
   function campo(rotulo, input, sufixo) {
     var l = el('label', 'mt-campo', rotulo);
     var caixa = el('span', 'mt-numero');
@@ -316,6 +318,59 @@
     dlg.close();
     mudou(); desenha(); mostra(primeira);
   });
+
+  // ---------- a IA monta: preenche o editor com uma proposta; só fica guardada com "Guardar" ----------
+  function poe(m) {
+    cenas = m.cenas.filter(function (c) { return itens[c.id]; });
+    $('mt-abertura').value = m.abertura;
+    mudou(); desenha(); mostra(0);
+  }
+  if (M.ia) {
+    var montar = $('mt-ia-montar'), estado = $('mt-ia-estado'), voltar = $('mt-ia-desfazer'), anterior = null;
+    var trava = function (sim) {
+      aMontar = sim;
+      montar.disabled = sim;
+      montar.textContent = sim ? 'A montar…' : 'Montar';
+      // enquanto a IA trabalha não se mexe nas cenas: a proposta é sobre as que ela recebeu
+      lista.inert = sim; $('mt-abertura').disabled = sim;
+      contas();
+      if (sim) $('mt-adicionar').disabled = true;
+    };
+    montar.addEventListener('click', function () {
+      var antes = JSON.parse(JSON.stringify(ler()));
+      trava(true);
+      voltar.hidden = true;
+      estado.textContent = 'A IA está a ver os vídeos. Costuma demorar até um minuto.';
+      fetch(M.ia, {
+        method: 'POST',
+        headers: { 'X-CSRF-TOKEN': window.EDITOR.csrf, 'Accept': 'application/json', 'Content-Type': 'application/json' },
+        body: JSON.stringify({ montagem: antes, pedido: $('mt-ia-pedido').value, segundos: Number($('mt-ia-segundos').value), nome: form.elements.title.value })
+      }).then(function (r) {
+        return r.json().catch(function () { return {}; }).then(function (j) {
+          if (!r.ok || !j.montagem) throw new Error(r.status === 419 || r.status === 401 ? 'a sessão terminou. Atualize a página.' : (j.message || 'erro ' + r.status));
+          return j;
+        });
+      }).then(function (j) {
+        trava(false);
+        anterior = antes;
+        poe(j.montagem);
+        voltar.hidden = false;
+        estado.textContent = 'Pronto. Reveja no ensaio e guarde.'
+          + (j.frases ? '' : ' As frases não puderam ser revistas: ficaram as que tinha.')
+          + (j.fora.length ? ' Ficou de fora: ' + j.fora.join('; ') + '.' : '');
+      }).catch(function (e) { trava(false); estado.textContent = 'Não foi possível: ' + e.message; });
+    });
+    voltar.addEventListener('click', function () {
+      poe(anterior);
+      voltar.hidden = true;
+      estado.textContent = 'Montagem anterior reposta.';
+    });
+    $('mt-ia-pedido').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); if (!aMontar) montar.click(); } });
+  }
+  // "Escrever com IA" na legenda (editor.js): o que se vê e se lê no vídeo
+  window.EDITOR.contexto = function () {
+    return { titulo: $('mt-abertura').value, texto: ('Vídeo com: ' + cenas.map(function (c) { return c.texto || itens[c.id].descricao; }).join('; ')).slice(0, 600) };
+  };
 
   // ---------- o vídeo a ser feito no servidor ----------
   var porGuardar = false;

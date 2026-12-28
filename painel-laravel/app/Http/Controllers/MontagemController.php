@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\ImagemBiblioteca;
 use App\Models\Post;
+use App\Services\Ia\MontagemIa;
 use App\Services\MontagemVideo;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -11,6 +12,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use RuntimeException;
 
 /** Editor dos posts em vídeo (montagem com os vídeos e fotos da biblioteca). O vídeo é feito depois, por post:montagens. */
 class MontagemController extends Controller
@@ -60,6 +62,27 @@ class MontagemController extends Controller
         return redirect()->route('posts.edit', $post)->with('ok', $refazer
             ? 'Alterações guardadas. O servidor está a fazer o vídeo.'
             : 'Alterações guardadas.'.($montagem['cenas'] ? '' : ' Escolha vídeos ou fotos para o servidor fazer o vídeo.'));
+    }
+
+    /** "A IA monta": devolve uma proposta para o editor (ordem, cortes, frases e abertura). Não grava nada. */
+    public function ia(Request $request, Post $post, MontagemIa $ia): JsonResponse
+    {
+        $this->so($post);
+        $data = $request->validate([
+            'montagem' => ['required', 'array'],
+            'pedido' => ['nullable', 'string', 'max:500'],
+            'segundos' => ['required', Rule::in(MontagemIa::DURACOES)],
+            'nome' => ['nullable', 'string', 'max:150'],
+        ]);
+
+        try {
+            return response()->json($ia->propor(MontagemVideo::limpar($data['montagem']), trim($data['pedido'] ?? ''),
+                (int) $data['segundos'], trim($data['nome'] ?? '') ?: $post->title));
+        } catch (RuntimeException $e) {
+            report($e);
+
+            return response()->json(['message' => $e->getMessage()], 502);
+        }
     }
 
     /** O editor pergunta de vez em quando se o vídeo já está pronto. */

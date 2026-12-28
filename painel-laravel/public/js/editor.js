@@ -31,6 +31,7 @@
     botao.addEventListener('click', function () {
       var titulo = $('#design [data-campo=titulo]');
       var texto = $('#design [data-campo=texto]');
+      var video = E.contexto ? E.contexto() : null; // post em vídeo (montagem.js)
       var menu = botao.closest('details');
       if (menu) menu.open = false;
       $$('.ia-legenda button').forEach(function (b) { b.disabled = true; });
@@ -41,8 +42,8 @@
         body: JSON.stringify({
           acao: botao.dataset.acao,
           legenda: legenda.value,
-          titulo: titulo ? titulo.value : '',
-          texto: texto ? texto.value : '',
+          titulo: video ? video.titulo : titulo ? titulo.value : '',
+          texto: video ? video.texto : texto ? texto.value : '',
         }),
       })
         .then(function (r) {
