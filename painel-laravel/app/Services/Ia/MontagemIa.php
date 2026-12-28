@@ -29,7 +29,10 @@ class MontagemIa
 
     private const POR_LADO = 4;
 
+    /** Tamanho de cada quadro: menor quando há várias folhas, porque a Groq só aceita 7000 tokens de entrada por minuto. */
     private const QUADRO = [192, 256];
+
+    private const QUADRO_PEQUENO = [144, 192];
 
     /** Na Groq o modelo só escreve ~1000 tokens por minuto (ver ResumoNoticias::MAX_TOKENS). */
     private const MAX_TOKENS = 900;
@@ -65,6 +68,9 @@ class MontagemIa
         ]);
         if ($resposta->status() === 429) {
             throw new RuntimeException('A IA atingiu o limite de pedidos. Tente daqui a um minuto.');
+        }
+        if ($resposta->status() === 413) {
+            throw new RuntimeException('São cenas a mais para a IA ver de uma vez. Tire algumas e tente outra vez.');
         }
         if ($resposta->failed()) {
             throw ClienteIa::erro($resposta);
@@ -227,10 +233,10 @@ class MontagemIa
      */
     protected function folhas(array $cenas, Collection $itens): array
     {
-        [$l, $a] = self::QUADRO;
+        $momentos = self::momentos($cenas, $itens);
+        [$l, $a] = count($momentos) > self::POR_LADO ** 2 ? self::QUADRO_PEQUENO : self::QUADRO;
         $sessao = $this->renderer->pastaDeTrabalho();
         try {
-            $momentos = self::momentos($cenas, $itens);
             $calma = PHP_OS_FAMILY === 'Windows' ? [] : ['nice', '-n', '10'];
             $ffmpeg = Ffmpeg::caminho();
             foreach (array_chunk($momentos, 4, true) as $grupo) {
@@ -257,7 +263,7 @@ class MontagemIa
                         imagecopy($folha, $quadro, $x + intdiv($l - imagesx($quadro), 2), $y + intdiv($a - imagesy($quadro), 2), 0, 0, imagesx($quadro), imagesy($quadro));
                     }
                     imagefilledrectangle($folha, $x, $y, $x + $l - 1, $y + 17, 0);
-                    imagestring($folha, 5, $x + 4, $y + 1, 'cena '.$m['cena'].($m['segundo'] !== null ? ' - '.$m['segundo'].' s' : ' (foto)'), 0xFFFFFF);
+                    imagestring($folha, 4, $x + 4, $y + 1, 'cena '.$m['cena'].($m['segundo'] !== null ? ' - '.$m['segundo'].' s' : ' (foto)'), 0xFFFFFF);
                 }
                 ob_start();
                 imagejpeg($folha, null, 80);
