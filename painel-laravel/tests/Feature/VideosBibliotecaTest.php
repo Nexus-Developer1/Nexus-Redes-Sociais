@@ -150,11 +150,6 @@ class VideosBibliotecaTest extends TestCase
         $this->get('/biblioteca')->assertOk()->assertSee('Não foi possível preparar')->assertSee('Invalid data');
     }
 
-    public function test_a_biblioteca_esta_no_menu(): void
-    {
-        $this->actingAs($this->user)->get('/')->assertOk()->assertSee('href="'.route('biblioteca').'"', false);
-    }
-
     public function test_videos_nao_vao_para_os_campos_dos_posts(): void
     {
         $v = ImagemBiblioteca::create(['tipo' => 'video', 'descricao' => 'Obra', 'ficheiro' => 'video-x.mp4']);

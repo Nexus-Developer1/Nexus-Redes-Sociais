@@ -36,13 +36,8 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>
             <span>Calendário</span>
         </a>
-        {{-- A Biblioteca voltou ao menu a 28 dez, com os vídeos. Parceiros continua fora (24 nov, a pedido): a página está
-             em /parceiros e abre-se pelo editor (a ligação "lista" no passo 4). --}}
-        @php $naBiblioteca = request()->routeIs('biblioteca', 'musicas'); @endphp
-        <a class="nav-item {{ $naBiblioteca ? 'nav-item--activo' : '' }}" href="{{ route('biblioteca') }}" @if ($naBiblioteca) aria-current="page" @endif>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M10.5 10.5v5l4-2.5z"/></svg>
-            <span>Biblioteca</span>
-        </a>
+        {{-- Biblioteca e Parceiros saíram do menu a 24 nov (a pedido): as páginas continuam em /biblioteca e /parceiros
+             e abrem-se pelo editor ("Da biblioteca…" e a ligação "lista" no passo 4). --}}
 
         <p class="lateral__grupo">Acompanhar</p>
         <a class="nav-item {{ request()->routeIs('noticias*') ? 'nav-item--activo' : '' }}" href="{{ route('noticias') }}">
