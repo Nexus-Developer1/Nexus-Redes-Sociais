@@ -346,6 +346,30 @@ body.ecra-editor .area { flex: 1; }
 .bib-etiqueta { position: absolute; top: 8px; left: 8px; display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px 3px 7px; border-radius: 999px;
   background: rgba(11,26,16,.78); color: #fff; font-size: 12px; font-weight: 600; }
 .bib-etiqueta svg { width: 13px; height: 13px; }
+/* Vídeos da biblioteca (28 dez) */
+button.bib-imagem { width: 100%; padding: 0; border: 0; cursor: pointer; font: inherit; background: #0B1A10; }
+button.bib-imagem img { object-fit: contain; }
+button.bib-imagem:focus-visible { outline: 3px solid var(--verde); outline-offset: -3px; }
+.bib-play { position: absolute; inset: 0; margin: auto; width: 52px; height: 52px; border-radius: 50%; background: rgba(11,26,16,.7); color: #fff; display: flex; align-items: center; justify-content: center; transition: background .15s; }
+.bib-play svg { width: 28px; height: 28px; }
+button.bib-imagem:hover .bib-play { background: var(--verde); }
+.bib-duracao { position: absolute; right: 8px; bottom: 8px; padding: 2px 7px; border-radius: 6px; background: rgba(11,26,16,.78); color: #fff; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.bib-espera { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 14px; text-align: center; font-size: 14px; color: #1F2937; }
+.bib-espera small { color: var(--texto-2); font-size: 12.5px; overflow-wrap: anywhere; }
+.bib-falhou { background: #FEF2F2; } .bib-falhou b { color: #B91C1C; }
+.bib-roda { width: 26px; height: 26px; border: 3px solid var(--borda); border-top-color: var(--verde); border-radius: 50%; animation: roda-ia 1s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .bib-roda { animation-duration: 4s; } }
+.bib-escolhidas video { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 6px; border: 1px solid var(--borda); display: block; background: #0B1A10; }
+.bib-progresso { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: #374151; }
+.bib-progresso[hidden], .bib-adicionar .aviso[hidden] { display: none; }
+.bib-progresso progress { width: 100%; height: 10px; accent-color: var(--verde); }
+.bib-video { border: 0; border-radius: var(--raio-g); padding: 0; background: #0B1A10; color: #fff; width: fit-content; max-width: 94vw; }
+.bib-video::backdrop { background: rgba(0,0,0,.7); }
+.bib-video-topo { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 8px 8px 8px 16px; font-size: 14px; }
+.bib-video-topo b { font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bib-video-topo button { flex: none; width: 40px; height: 40px; border: 0; border-radius: 8px; background: transparent; color: #fff; font-size: 24px; cursor: pointer; }
+.bib-video-topo button:hover { background: rgba(255,255,255,.12); }
+.bib-video video { display: block; max-width: 94vw; max-height: 80vh; }
 .bib-corpo { padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 6px; }
 .bib-descricao { margin: 0; font-size: 14px; color: #1F2937; line-height: 1.35; }
 .bib-editar summary { cursor: pointer; font-size: 13px; font-weight: 600; color: var(--verde); list-style: none; }

@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\File;
 
-/** Uma imagem da biblioteca da NEXUS (foto própria, foto oficial de produto ou logótipo de parceiro). */
+/** Uma imagem da biblioteca da NEXUS (foto própria, foto oficial de produto ou logótipo de parceiro) ou, desde 28 dez, um vídeo. */
 class ImagemBiblioteca extends Model
 {
     protected $table = 'imagens_biblioteca';
@@ -18,10 +18,38 @@ class ImagemBiblioteca extends Model
         'logo' => 'Logótipos de parceiros',
     ];
 
+    /** Os vídeos entram por outro caminho (VideosBiblioteca) e não servem para os campos dos posts. */
+    public const VIDEO = 'video';
+
+    /** Tudo o que há na biblioteca, para os filtros da página. */
+    public const SECCOES = self::TIPOS + [self::VIDEO => 'Vídeos'];
+
+    /** Estados de um vídeo (as imagens estão sempre prontas). */
+    public const PRONTO = 'pronto';
+
+    public const A_PREPARAR = 'a_preparar';
+
+    public const FALHOU = 'falhou';
+
     /** Que tipo de imagem serve para cada campo do post. */
     public const PARA_CAMPO = ['foto' => 'foto', 'produto' => 'produto', 'parceiro' => 'logo'];
 
-    protected $fillable = ['tipo', 'descricao', 'ficheiro', 'user_id'];
+    protected $fillable = ['tipo', 'descricao', 'ficheiro', 'user_id', 'estado', 'erro', 'enviado', 'capa', 'duracao', 'largura', 'altura'];
+
+    protected $attributes = ['estado' => self::PRONTO];
+
+    public function eVideo(): bool
+    {
+        return $this->tipo === self::VIDEO;
+    }
+
+    /** "0:08", "1:25" */
+    public function duracaoTexto(): string
+    {
+        $s = max(1, (int) round((float) $this->duracao));
+
+        return intdiv($s, 60).':'.str_pad((string) ($s % 60), 2, '0', STR_PAD_LEFT);
+    }
 
     public static function pasta(): string
     {
@@ -41,6 +69,10 @@ class ImagemBiblioteca extends Model
     /** Para a grelha da biblioteca: as fotos em miniatura; logótipos e produtos (PNG transparentes) como estão. */
     public function miniaturaUrl(): string
     {
+        if ($this->eVideo()) {
+            return $this->capa ? \App\Support\Miniatura::url('imagens-posts/biblioteca/'.$this->capa, 600) : '';
+        }
+
         return $this->tipo === 'foto'
             ? \App\Support\Miniatura::url('imagens-posts/biblioteca/'.$this->ficheiro, 600)
             : $this->url();
@@ -65,6 +97,14 @@ class ImagemBiblioteca extends Model
     protected static function booted(): void
     {
         // Ao remover da biblioteca, o ficheiro sai também (os posts já feitos têm a sua cópia).
-        static::deleted(fn (self $img) => File::delete($img->caminho()));
+        static::deleted(function (self $img) {
+            File::delete($img->caminho());
+            if ($img->capa) {
+                File::delete(self::pasta().'/'.$img->capa);
+            }
+            if ($img->enviado) {
+                File::delete(\App\Services\VideosBiblioteca::pasta().'/'.basename($img->enviado));
+            }
+        });
     }
 }

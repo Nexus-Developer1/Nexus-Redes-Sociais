@@ -9,7 +9,7 @@
     <x-cabecalho titulo="Músicas dos Reels" sub="Músicas livres de direitos para o fundo dos Reels. Escolhe-se uma em cada post, no passo “Publicação” do editor." />
     <div class="bib-barra">
         <nav class="filtros-bib" aria-label="Biblioteca">
-            <a href="{{ route('biblioteca') }}">Imagens</a>
+            <a href="{{ route('biblioteca') }}">Imagens e vídeos</a>
             <a href="{{ route('musicas') }}" class="ativo" aria-current="page">Músicas <b>{{ $musicas->count() }}</b></a>
         </nav>
     </div>

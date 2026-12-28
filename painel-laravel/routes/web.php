@@ -15,6 +15,7 @@ use App\Http\Controllers\PostEditorController;
 use App\Http\Controllers\PostImagensController;
 use App\Http\Controllers\PostParceirosController;
 use App\Http\Controllers\PostRequestController;
+use App\Http\Controllers\VideosBibliotecaController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest')->group(function () {
@@ -52,7 +53,9 @@ Route::middleware(['auth', 'auth.session'])->group(function () {
     Route::get('/biblioteca', [BibliotecaController::class, 'index'])->name('biblioteca');
     Route::post('/biblioteca', [BibliotecaController::class, 'store'])->name('biblioteca.store');
     Route::get('/biblioteca/lista', [BibliotecaController::class, 'lista'])->name('biblioteca.lista');
-    Route::post('/biblioteca/{imagem}', [BibliotecaController::class, 'update'])->name('biblioteca.update');
+    Route::post('/biblioteca/videos', [VideosBibliotecaController::class, 'store'])->name('biblioteca.videos.store');
+    Route::get('/biblioteca/videos/estado', [VideosBibliotecaController::class, 'estado'])->name('biblioteca.videos.estado');
+    Route::post('/biblioteca/{imagem}', [BibliotecaController::class, 'update'])->name('biblioteca.update')->whereNumber('imagem');
     Route::post('/biblioteca/{imagem}/remover', [BibliotecaController::class, 'destroy'])->name('biblioteca.destroy');
     Route::get('/musicas', [MusicasController::class, 'index'])->name('musicas');
     Route::post('/musicas', [MusicasController::class, 'store'])->name('musicas.store');

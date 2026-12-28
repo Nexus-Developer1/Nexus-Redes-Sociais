@@ -27,3 +27,6 @@ Schedule::command('post:enviar-parceiros')->everyFiveMinutes()->withoutOverlappi
 
 // Lembrete por email dos posts ainda por aprovar a menos de 48 h da data (de hora a hora, em horário de expediente).
 Schedule::command('post:lembrar')->hourly()->between('8:00', '20:00')->withoutOverlapping(30)->runInBackground();
+
+// Vídeos novos da biblioteca: converte-os para MP4 e faz-lhes a capa (sem vídeos novos, não faz nada).
+Schedule::command('biblioteca:videos')->everyMinute()->withoutOverlapping(120)->runInBackground();

@@ -240,7 +240,7 @@ class PostRenderer
      */
     public function reel(Post $post): string
     {
-        $ffmpeg = $this->ffmpeg();
+        $ffmpeg = \App\Support\Ffmpeg::caminho();
         $design = array_diff_key($post->design ?? [], array_flip(['carrossel', 'slides', 'fecho']));
         $design['formato'] = '9:16';
         [$w, $h] = self::FORMATOS['9:16'];
@@ -334,24 +334,6 @@ class PostRenderer
         }
 
         return "imagens-posts/design/{$post->id}/{$nome}";
-    }
-
-    /** O ffmpeg (no servidor, /usr/bin/ffmpeg; outro em RENDER_FFMPEG). */
-    private function ffmpeg(): string
-    {
-        $configurado = config('services.render.ffmpeg');
-        foreach (array_filter([$configurado, '/usr/bin/ffmpeg', '/usr/local/bin/ffmpeg']) as $c) {
-            if (is_file($c)) {
-                return $c;
-            }
-        }
-        $r = Process::run(PHP_OS_FAMILY === 'Windows' ? ['where', 'ffmpeg'] : ['which', 'ffmpeg']);
-        $achado = trim(strtok($r->output(), "\r\n") ?: '');
-        if ($r->successful() && $achado !== '') {
-            return $achado;
-        }
-
-        throw new RuntimeException('Falta o ffmpeg neste servidor (é o programa que faz o vídeo dos Reels).');
     }
 
     /** Muda quando o desenho da capa do email muda: as capas antigas são refeitas. */

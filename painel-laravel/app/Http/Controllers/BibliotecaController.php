@@ -17,12 +17,13 @@ class BibliotecaController extends Controller
 {
     public function index(Request $request): View
     {
-        $tipo = array_key_exists($request->query('tipo'), ImagemBiblioteca::TIPOS) ? $request->query('tipo') : null;
+        $tipo = array_key_exists((string) $request->query('tipo'), ImagemBiblioteca::SECCOES) ? $request->query('tipo') : null;
 
         return view('painel.biblioteca', [
             'tipo' => $tipo,
             'imagens' => ImagemBiblioteca::when($tipo, fn ($q) => $q->where('tipo', $tipo))->latest()->get(),
             'contagem' => ImagemBiblioteca::selectRaw('tipo, count(*) as n')->groupBy('tipo')->pluck('n', 'tipo'),
+            'aPreparar' => ImagemBiblioteca::where('estado', ImagemBiblioteca::A_PREPARAR)->count(),
         ]);
     }
 
@@ -61,8 +62,9 @@ class BibliotecaController extends Controller
 
     public function update(Request $request, ImagemBiblioteca $imagem): RedirectResponse
     {
+        // Uma imagem pode mudar de tipo; um vídeo é sempre um vídeo.
         $data = $request->validate([
-            'tipo' => ['required', Rule::in(array_keys(ImagemBiblioteca::TIPOS))],
+            ...($imagem->eVideo() ? [] : ['tipo' => ['required', Rule::in(array_keys(ImagemBiblioteca::TIPOS))]]),
             'descricao' => ['required', 'string', 'max:300'],
         ]);
         $imagem->update($data);
@@ -74,14 +76,15 @@ class BibliotecaController extends Controller
     {
         $imagem->delete();
 
-        return back()->with('ok', 'Imagem removida da biblioteca. Os posts que já a usavam ficam iguais.');
+        return back()->with('ok', $imagem->eVideo() ? 'Vídeo removido da biblioteca.'
+            : 'Imagem removida da biblioteca. Os posts que já a usavam ficam iguais.');
     }
 
     /** Lista para o editor ("Da biblioteca…"). */
     public function lista(Request $request): JsonResponse
     {
         $tipo = $request->query('tipo');
-        abort_unless(array_key_exists($tipo, ImagemBiblioteca::TIPOS), 422);
+        abort_unless(array_key_exists((string) $tipo, ImagemBiblioteca::TIPOS), 422);
 
         return response()->json(['imagens' => ImagemBiblioteca::where('tipo', $tipo)->latest()->get()
             ->map(fn ($i) => ['id' => $i->id, 'url' => $i->url(), 'descricao' => $i->descricao])]);
