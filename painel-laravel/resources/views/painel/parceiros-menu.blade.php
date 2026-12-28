@@ -11,7 +11,7 @@
             <button type="submit" class="mais-item">Enviar-me um teste do email</button>
         </form>
     @endif
-    @if ($post->isEditable() && ! $post->aRefazer())
+    @if ($post->isEditable() && ! $post->aRefazer() && ! $post->eMontagem())
         <form method="POST" action="{{ route('posts.partners', $post) }}">
             @csrf
             <input type="hidden" name="enviar" value="{{ $post->enviar_parceiros ? 0 : 1 }}">

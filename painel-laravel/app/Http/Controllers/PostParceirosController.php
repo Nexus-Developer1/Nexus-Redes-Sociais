@@ -23,6 +23,7 @@ class PostParceirosController extends Controller
         $this->mustBeEditable($post);
         abort_if($post->parceiros_enviado_em !== null, 409, 'Este post já foi enviado aos parceiros.');
         $quer = $request->boolean('enviar');
+        abort_if($quer && $post->eMontagem(), 409, 'Um post em vídeo não vai por email aos parceiros.');
         if ($quer !== $post->enviar_parceiros) {
             $post->update(['enviar_parceiros' => $quer]);
             $post->reviews()->create(['user_id' => $request->user()->id, 'action' => $quer ? 'partners_on' : 'partners_off']);

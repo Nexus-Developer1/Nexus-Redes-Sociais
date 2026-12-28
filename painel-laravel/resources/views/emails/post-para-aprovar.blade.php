@@ -83,7 +83,7 @@
                  style="display:block;width:400px;max-width:100%;height:auto;border:1px solid #dfe7e1;border-radius:8px;">
         </td></tr>
         <tr><td align="center" style="padding:8px 32px 0;font-family:{{ $fonte }};font-size:12px;color:{{ $cinza }};">
-            {{ $anexos === 1 ? 'A imagem vai em anexo, em tamanho real.' : 'As '.$anexos.' imagens vão em anexo, em tamanho real e por ordem.' }}
+            {{ $post->eMontagem() ? 'Este post é um vídeo: esta é só a capa. Veja o vídeo no painel antes de aprovar.' : ($anexos === 1 ? 'A imagem vai em anexo, em tamanho real.' : 'As '.$anexos.' imagens vão em anexo, em tamanho real e por ordem.') }}
         </td></tr>
     @endif
 

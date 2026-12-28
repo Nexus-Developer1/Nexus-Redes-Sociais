@@ -2,7 +2,9 @@
 
 namespace App\Services;
 
+use App\Models\Musica;
 use App\Models\Post;
+use App\Support\Ffmpeg;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Process;
 use Illuminate\Support\Str;
@@ -240,7 +242,7 @@ class PostRenderer
      */
     public function reel(Post $post): string
     {
-        $ffmpeg = \App\Support\Ffmpeg::caminho();
+        $ffmpeg = Ffmpeg::caminho();
         $design = array_diff_key($post->design ?? [], array_flip(['carrossel', 'slides', 'fecho']));
         $design['formato'] = '9:16';
         [$w, $h] = self::FORMATOS['9:16'];
@@ -305,7 +307,7 @@ class PostRenderer
                 array_push($comando, '-loop', '1', '-framerate', (string) $fps, '-t', (string) $s, '-i', "{$sessao}/reel-{$camada}.png");
             }
             // Som: a música escolhida (repete-se se for curta; entra e sai devagar) ou silêncio.
-            $musica = $opcoes['musica'] ? \App\Models\Musica::find($opcoes['musica']) : null;
+            $musica = $opcoes['musica'] ? Musica::find($opcoes['musica']) : null;
             $somFicheiro = $musica && is_file($musica->caminho()) ? $musica->caminho() : null;
             if ($somFicheiro) {
                 array_push($comando, ...$musica->opcoesFfmpeg(), ...['-stream_loop', '-1', '-i', $somFicheiro]);
@@ -473,7 +475,8 @@ class PostRenderer
      * No servidor fica em RENDER_PASTA, partilhada com o utilizador que corre o browser (RENDER_UTILIZADOR),
      * que não consegue ler o .env nem o resto da aplicação. Cada render tem a sua: dois ao mesmo tempo não se atrapalham.
      */
-    private function pastaDeTrabalho(): string
+    /** Pasta só deste trabalho, onde o browser pode ler e escrever. Quem a pede apaga-a no fim. */
+    public function pastaDeTrabalho(): string
     {
         $base = config('services.render.pasta') ?: storage_path('app/render');
         File::ensureDirectoryExists($base);
@@ -490,6 +493,35 @@ class PostRenderer
         }
 
         return $sessao;
+    }
+
+    /**
+     * Tira a "fotografia" de várias páginas (3 de cada vez) para "{$sessao}/<nome>.png".
+     *
+     * @param  array<string, array{html: string, transparente: bool}>  $paginas
+     *
+     * @throws RuntimeException se o browser não gerar alguma
+     */
+    public function fotografar(string $sessao, array $paginas, int $largura, int $altura): void
+    {
+        $browser = $this->browser();
+        foreach (array_chunk($paginas, 3, true) as $grupo) {
+            $resultados = Process::pool(function ($pool) use ($grupo, $sessao, $browser, $largura, $altura) {
+                foreach ($grupo as $nome => $pagina) {
+                    File::put("{$sessao}/{$nome}.html", $pagina['html']);
+                    $pool->as($nome)->timeout(90)
+                        ->env(['HOME' => $sessao, 'XDG_CONFIG_HOME' => $sessao, 'XDG_CACHE_HOME' => $sessao])
+                        ->command($this->comando($browser, "{$sessao}/{$nome}.html", "{$sessao}/{$nome}.png", $largura, $altura,
+                            "{$sessao}/perfil-{$nome}", $pagina['transparente']));
+                }
+            })->start()->wait();
+            foreach (array_keys($grupo) as $nome) {
+                if (! is_file("{$sessao}/{$nome}.png")) {
+                    $r = $resultados[$nome];
+                    throw new RuntimeException("O browser não gerou a imagem \"{$nome}\". ".trim(mb_substr($r->output()."\n".$r->errorOutput(), 0, 200)));
+                }
+            }
+        }
     }
 
     private function comando(string $browser, string $html, string $png, int $largura, int $altura, string $perfil, bool $transparente = false): array
@@ -651,7 +683,7 @@ class PostRenderer
         throw new RuntimeException('Não encontrei o browser para gerar imagens (RENDER_BROWSER no .env).');
     }
 
-    private function fileUrl(string $caminho): string
+    public function fileUrl(string $caminho): string
     {
         $caminho = str_replace('\\', '/', $caminho);
 

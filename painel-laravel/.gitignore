@@ -34,3 +34,6 @@ Thumbs.db
 
 # Miniaturas dos cartões (feitas sozinhas a partir das imagens; ver App\Support\Miniatura)
 /public/imagens-posts/mini/
+
+# Músicas dos Reels e das montagens carregadas no painel
+/public/imagens-posts/musicas/

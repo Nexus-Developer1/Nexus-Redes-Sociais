@@ -3,10 +3,11 @@
 use App\Http\Controllers\BibliotecaController;
 use App\Http\Controllers\CalendarioController;
 use App\Http\Controllers\ContaController;
-use App\Http\Controllers\MusicasController;
 use App\Http\Controllers\EmailDecisionController;
-use App\Http\Controllers\LoginController;
 use App\Http\Controllers\FontesNoticiasController;
+use App\Http\Controllers\LoginController;
+use App\Http\Controllers\MontagemController;
+use App\Http\Controllers\MusicasController;
 use App\Http\Controllers\NoticiasIaController;
 use App\Http\Controllers\PainelController;
 use App\Http\Controllers\ParceirosController;
@@ -72,6 +73,9 @@ Route::middleware(['auth', 'auth.session'])->group(function () {
     Route::post('/posts', [PostEditorController::class, 'store'])->name('posts.store');
     Route::get('/posts/{post}/editar', [PostEditorController::class, 'edit'])->name('posts.edit');
     Route::post('/posts/{post}/editar', [PostEditorController::class, 'update'])->name('posts.update');
+    Route::post('/posts/{post}/montagem', [MontagemController::class, 'update'])->name('posts.montagem');
+    Route::get('/posts/{post}/montagem/estado', [MontagemController::class, 'estado'])->name('posts.montagem.estado');
+    Route::get('/montagens/biblioteca', [MontagemController::class, 'biblioteca'])->name('montagens.biblioteca');
     Route::post('/posts/{post}/modelo', [PostEditorController::class, 'useTemplate'])->name('posts.template');
     Route::post('/posts/{post}/imagens', [PostImagensController::class, 'upload'])->name('posts.upload');
     Route::post('/posts/{post}/enviar', [PostEditorController::class, 'submit'])->name('posts.submit');

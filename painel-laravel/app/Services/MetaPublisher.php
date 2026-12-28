@@ -32,6 +32,9 @@ class MetaPublisher
     /** Publica no Facebook (num carrossel, um post com as várias fotos, pela ordem). Devolve o ID do post. */
     public function publishFacebook(Post $post): string
     {
+        if ($post->eMontagem()) {
+            return $this->publishFacebookVideo($post);
+        }
         $files = $this->files($post);
         if (count($files) === 1) {
             $res = $this->uploadPhoto($files[0], published: true, message: (string) $post->caption);
@@ -49,6 +52,17 @@ class MetaPublisher
             'message' => (string) $post->caption,
             'attached_media' => $media,
         ]))['id'];
+    }
+
+    /** Post em vídeo (28 dez): a montagem vai para a página como vídeo, com a legenda. Devolve o ID do vídeo. */
+    private function publishFacebookVideo(Post $post): string
+    {
+        // Aberto e não lido para a memória: pode ter mais de 100 MB (o cliente HTTP fecha-o no fim).
+        $video = fopen($this->ficheiroDoReel($post), 'rb');
+
+        return (string) $this->check($this->api()->timeout(600)
+            ->attach('source', $video, 'video.mp4', ['Content-Type' => 'video/mp4'])
+            ->post(config('services.meta.page_id').'/videos', ['description' => (string) $post->caption]))['id'];
     }
 
     /** Publica no Instagram (num carrossel, com todas as imagens). Devolve o ID da publicação. */
@@ -143,7 +157,7 @@ class MetaPublisher
     /**
      * Reels (16 dez): o vídeo do post (PostRenderer::reel) vai por envio direto ("resumable upload"), sem precisar de
      * um endereço público (o servidor é interno). Só no separador Reels (share_to_feed=false): a imagem do post já
-     * vai para o feed e assim não aparece duas vezes na grelha.
+     * vai para o feed e assim não aparece duas vezes na grelha. Uma montagem não tem imagem no feed: aí o vídeo aparece nos dois.
      */
     public function publishReel(Post $post): string
     {
@@ -151,18 +165,16 @@ class MetaPublisher
             throw new RuntimeException('Falta META_IG_USER_ID no .env.');
         }
         $ig = config('services.meta.instagram_user_id');
-        $file = $post->video_reel ? public_path($post->video_reel) : null;
-        if (! $file || ! is_file($file)) {
-            throw new RuntimeException('Falta o vídeo do Reel. Gere a imagem outra vez no editor.');
-        }
+        $file = $this->ficheiroDoReel($post);
+        // Capa: o fim do vídeo, com o post completo, ou a abertura da montagem (sem isto o Instagram escolhe um quadro qualquer)
+        $capa = $post->eMontagem() ? MontagemVideo::segundoDaCapa($post->montagem) : PostRenderer::opcoesReel($post)['segundos'] - 0.5;
 
         $res = $this->check($this->api()->asForm()->post("{$ig}/media", [
             'media_type' => 'REELS',
             'upload_type' => 'resumable',
             'caption' => (string) $post->caption,
-            'share_to_feed' => 'false',
-            // Capa: o fim do vídeo, com o post completo (sem isto o Instagram escolhe um quadro qualquer)
-            'thumb_offset' => (string) ((\App\Services\PostRenderer::opcoesReel($post)['segundos'] - 0.5) * 1000),
+            'share_to_feed' => $post->eMontagem() ? 'true' : 'false',
+            'thumb_offset' => (string) ($capa * 1000),
         ]));
         $container = $res['id'] ?? throw new RuntimeException('A Meta não devolveu o contentor do Reel.');
         $uri = $res['uri'] ?? 'https://rupload.facebook.com/ig-api-upload/'.config('services.meta.graph_version').'/'.$container;
@@ -180,6 +192,16 @@ class MetaPublisher
         return (string) $this->check($this->api()->asForm()->post("{$ig}/media_publish", [
             'creation_id' => $container,
         ]))['id'];
+    }
+
+    private function ficheiroDoReel(Post $post): string
+    {
+        $file = $post->video_reel ? public_path($post->video_reel) : null;
+        if (! $file || ! is_file($file)) {
+            throw new RuntimeException('Falta o vídeo do Reel. '.($post->eMontagem() ? 'Guarde a montagem outra vez no editor.' : 'Gere a imagem outra vez no editor.'));
+        }
+
+        return $file;
     }
 
     /** As imagens do post (num carrossel, todas, por ordem), que têm de existir no disco. */

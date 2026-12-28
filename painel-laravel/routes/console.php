@@ -30,3 +30,6 @@ Schedule::command('post:lembrar')->hourly()->between('8:00', '20:00')->withoutOv
 
 // Vídeos novos da biblioteca: converte-os para MP4 e faz-lhes a capa (sem vídeos novos, não faz nada).
 Schedule::command('biblioteca:videos')->everyMinute()->withoutOverlapping(120)->runInBackground();
+
+// Posts em vídeo: faz as montagens guardadas no editor (sem nenhuma por fazer, não faz nada).
+Schedule::command('post:montagens')->everyMinute()->withoutOverlapping(60)->runInBackground();

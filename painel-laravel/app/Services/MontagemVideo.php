@@ -1,0 +1,383 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\ImagemBiblioteca;
+use App\Models\Musica;
+use App\Models\Post;
+use App\Support\Ffmpeg;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Process;
+use Illuminate\Support\Str;
+use RuntimeException;
+
+/**
+ * Montagens (28 dez): um post em vídeo feito com os vídeos e fotos da biblioteca que a equipa escolhe (ex.: o recap do
+ * ano). 1080×1920, 30 fps, para os Reels e o Facebook. Tudo no servidor e sem custos: o browser desenha os textos, o
+ * logótipo, a abertura e o fecho (os textos nunca são feitos por IA) e o ffmpeg corta, junta e põe a música.
+ *
+ * Cada cena é gravada à parte, com as mesmas medidas, e no fim juntam-se sem voltar a comprimir a imagem.
+ */
+class MontagemVideo
+{
+    public const MAX_CENAS = 20;
+
+    /** Mais do que isto e o Instagram mostra menos o Reel (e o servidor demora mais a fazê-lo). */
+    public const MAX_SEGUNDOS = 90;
+
+    public const MIN_CENA = 1.0;
+
+    public const MAX_FOTO = 10.0;
+
+    public const MAX_TEXTO = 80;
+
+    public const SEGUNDOS_ABERTURA = 2.5;
+
+    public const SEGUNDOS_FECHO = 3.0;
+
+    /** Como um vídeo deitado (ou uma foto) entra no ecrã ao alto. */
+    public const ENQUADRAMENTOS = [
+        'centro' => 'Encher o ecrã (centro)',
+        'esquerda' => 'Encher o ecrã (lado esquerdo)',
+        'direita' => 'Encher o ecrã (lado direito)',
+        'inteiro' => 'Mostrar tudo, sem cortar',
+    ];
+
+    private const LARGURA = 1080;
+
+    private const ALTURA = 1920;
+
+    private const FPS = 30;
+
+    /** Fundo à volta de uma cena que não enche o ecrã: o verde escuro dos posts. */
+    private const COR_FUNDO = '0x03180C';
+
+    private const MAX_TENTATIVAS = 3;
+
+    public function __construct(private PostRenderer $renderer, private VideosBiblioteca $videos) {}
+
+    /** @return array{cenas: list<array<string, mixed>>, abertura: string, fecho: bool, musica: ?int, som: bool} */
+    public static function vazia(): array
+    {
+        return ['cenas' => [], 'abertura' => '', 'fecho' => true, 'musica' => null, 'som' => false];
+    }
+
+    /** O que o editor manda, só com o que existe na biblioteca e com os tempos dentro do que cada vídeo tem. */
+    public static function limpar(array $m): array
+    {
+        $texto = fn (mixed $v): string => is_scalar($v) ? mb_substr(trim((string) preg_replace('/\s+/u', ' ', (string) $v)), 0, self::MAX_TEXTO) : '';
+        $numero = fn (mixed $v, float $defeito): float => is_numeric($v) ? round((float) $v, 1) : $defeito;
+        $recebidas = array_slice(array_values(array_filter((array) ($m['cenas'] ?? []), is_array(...))), 0, self::MAX_CENAS);
+        $itens = self::itens($recebidas);
+
+        $cenas = [];
+        foreach ($recebidas as $c) {
+            $item = $itens->get((int) ($c['id'] ?? 0));
+            if (! $item) {
+                continue; // foi removido da biblioteca, ou não serve para montagens
+            }
+            if ($item->eVideo()) {
+                $total = max(self::MIN_CENA, floor((float) $item->duracao * 10) / 10);
+                $inicio = min(max(0.0, $numero($c['inicio'] ?? 0, 0.0)), $total - self::MIN_CENA);
+                $duracao = min(max(self::MIN_CENA, $numero($c['duracao'] ?? 3, 3.0)), $total - $inicio);
+            } else {
+                $inicio = 0.0;
+                $duracao = min(max(self::MIN_CENA, $numero($c['duracao'] ?? 3, 3.0)), self::MAX_FOTO);
+            }
+            $cenas[] = [
+                'id' => $item->id,
+                'inicio' => round($inicio, 1),
+                'duracao' => round($duracao, 1),
+                'texto' => $texto($c['texto'] ?? ''),
+                'enquadramento' => isset(self::ENQUADRAMENTOS[$c['enquadramento'] ?? '']) ? $c['enquadramento'] : 'centro',
+            ];
+        }
+
+        return [
+            'cenas' => $cenas,
+            'abertura' => $texto($m['abertura'] ?? ''),
+            'fecho' => (bool) ($m['fecho'] ?? true),
+            'musica' => Musica::whereKey((int) ($m['musica'] ?? 0))->value('id'),
+            'som' => (bool) ($m['som'] ?? false),
+        ];
+    }
+
+    /** Duração do vídeo todo, com a abertura e o fecho. */
+    public static function segundos(array $m): float
+    {
+        return round(array_sum(array_column($m['cenas'] ?? [], 'duracao'))
+            + (($m['abertura'] ?? '') !== '' ? self::SEGUNDOS_ABERTURA : 0)
+            + (! empty($m['fecho']) ? self::SEGUNDOS_FECHO : 0), 1);
+    }
+
+    /** O momento que serve de capa: a abertura com o título ou a primeira cena, já com a frase à vista. */
+    public static function segundoDaCapa(array $m): float
+    {
+        return ($m['abertura'] ?? '') !== '' ? 1.5 : round(min(1.0, (float) ($m['cenas'][0]['duracao'] ?? 1) * 0.7), 1);
+    }
+
+    /** Vídeos e fotos da biblioteca usados nestas cenas (só os que servem para montagens). */
+    public static function itens(array $cenas): Collection
+    {
+        return ImagemBiblioteca::whereIn('id', array_map(fn ($c) => (int) ($c['id'] ?? 0), $cenas))
+            ->whereIn('tipo', [ImagemBiblioteca::VIDEO, 'foto'])->where('estado', ImagemBiblioteca::PRONTO)
+            ->get()->keyBy('id');
+    }
+
+    /**
+     * Faz o vídeo de um post e guarda-o. Demora um ou dois minutos: se entretanto alguém mudou a montagem, este vídeo
+     * já não serve e apaga-se (o post continua "a fazer", com a versão nova).
+     */
+    public function fazer(Post $post): void
+    {
+        $pedido = $post->montagem_pedido;
+        Post::withoutTimestamps(fn () => $post->increment('montagem_tentativas'));
+        try {
+            if ($post->montagem_tentativas > self::MAX_TENTATIVAS) {
+                throw new RuntimeException('O vídeo parou a meio várias vezes. Tente com menos cenas.');
+            }
+            $novo = $this->gerar($post);
+        } catch (\Throwable $e) {
+            report($e);
+            Post::whereKey($post->id)->where('montagem_pedido', $pedido)->update([
+                'montagem_estado' => Post::MONTAGEM_FALHOU,
+                'montagem_erro' => mb_substr($e instanceof RuntimeException ? $e->getMessage() : 'Não consegui fazer o vídeo.', 0, 300),
+            ]);
+
+            return;
+        }
+
+        $guardado = DB::transaction(function () use ($post, $pedido, $novo): bool {
+            $atual = Post::whereKey($post->id)->lockForUpdate()->first();
+            if (! $atual || $atual->montagem_pedido !== $pedido || ! $atual->isEditable()) {
+                return false;
+            }
+
+            return $atual->update([
+                'image_path' => $novo['path'], 'video_reel' => $novo['reel'], 'image_alt' => $post->title,
+                'montagem_estado' => Post::MONTAGEM_PRONTA, 'montagem_erro' => null,
+            ]);
+        });
+        if ($guardado) {
+            PostRenderer::limparGeradas($post, [$novo['path'], $novo['reel']]);
+        } else {
+            File::delete([public_path($novo['path']), public_path($novo['reel'])]);
+            if (! Post::whereKey($post->id)->exists()) {
+                File::deleteDirectory(PostRenderer::pasta($post)); // o post foi eliminado enquanto o vídeo era feito
+            }
+        }
+        $post->refresh();
+    }
+
+    /**
+     * Gera o vídeo e a capa na pasta do post.
+     *
+     * @return array{path: string, reel: string}
+     *
+     * @throws RuntimeException com um motivo que se pode mostrar no painel
+     */
+    protected function gerar(Post $post): array
+    {
+        $m = ($post->montagem ?? []) + self::vazia();
+        $itens = self::itens($m['cenas']);
+        if (! $m['cenas']) {
+            throw new RuntimeException('A montagem ainda não tem vídeos nem fotos.');
+        }
+        foreach ($m['cenas'] as $i => $c) {
+            $item = $itens->get($c['id']);
+            if (! $item || ! is_file($item->caminho())) {
+                throw new RuntimeException('O vídeo ou a foto da cena '.($i + 1).' já não está na biblioteca. Tire essa cena e guarde outra vez.');
+            }
+        }
+        if (! $this->videos->haEspaco(200 * 1024 * 1024)) {
+            throw new RuntimeException('O servidor está quase sem espaço. Apague vídeos antigos da biblioteca.');
+        }
+
+        $sessao = $this->renderer->pastaDeTrabalho();
+        try {
+            $this->renderer->fotografar($sessao, $this->paginas($m, $itens, $sessao), self::LARGURA, self::ALTURA);
+
+            $partes = [];
+            if ($m['abertura'] !== '') {
+                $partes[] = $this->cena($sessao, count($partes), ['imagem' => 'abertura', 'duracao' => self::SEGUNDOS_ABERTURA]);
+            }
+            foreach ($m['cenas'] as $i => $c) {
+                $item = $itens->get($c['id']);
+                $partes[] = $this->cena($sessao, count($partes), $c + [
+                    ...($item->eVideo() ? ['video' => $item->caminho()] : ['imagem' => "foto-{$i}"]),
+                    'frase' => $c['texto'] !== '' ? "texto-{$i}" : null,
+                    'logo' => true,
+                    'com_som' => $m['som'],
+                ]);
+            }
+            if ($m['fecho']) {
+                $partes[] = $this->cena($sessao, count($partes), ['imagem' => 'fecho', 'duracao' => self::SEGUNDOS_FECHO]);
+            }
+            $this->juntar($sessao, $partes, $m);
+
+            // Nomes com parte aleatória, como nos outros posts (os antigos saem em limparGeradas).
+            $pasta = PostRenderer::pasta($post);
+            File::ensureDirectoryExists($pasta);
+            $marca = now()->format('YmdHis').'-'.Str::lower(Str::random(8));
+            File::copy("{$sessao}/montagem.mp4", "{$pasta}/reel-{$marca}.mp4");
+            File::copy("{$sessao}/capa.png", "{$pasta}/post-{$marca}.png");
+        } finally {
+            File::deleteDirectory($sessao);
+        }
+        $base = "imagens-posts/design/{$post->id}";
+
+        return ['path' => "{$base}/post-{$marca}.png", 'reel' => "{$base}/reel-{$marca}.mp4"];
+    }
+
+    /**
+     * As páginas que o browser desenha: o logótipo, as frases, as fotos, a abertura e o fecho.
+     *
+     * @return array<string, array{html: string, transparente: bool}>
+     */
+    private function paginas(array $m, Collection $itens, string $sessao): array
+    {
+        $modelos = $this->renderer->fileUrl(public_path('modelos')).'/';
+        $pagina = fn (string $classe, string $corpo, bool $transparente = false): array => [
+            'html' => '<!doctype html><html lang="pt"><head><meta charset="utf-8"><link href="'.$modelos.'montagem.css" rel="stylesheet"></head>'
+                .'<body class="'.$classe.'">'.$corpo.'</body></html>',
+            'transparente' => $transparente,
+        ];
+        $logo = '<div class="logo"><img src="'.$modelos.'logo-nexus.png" alt=""><span>IT SOLUTIONS</span></div>';
+        $frase = fn (string $texto): string => '<p class="frase '.self::tamanhoDaFrase($texto).'"><span>'.e($texto).'</span></p>';
+
+        $paginas = ['logo' => $pagina('cena', $logo, true)];
+        if ($m['abertura'] !== '') {
+            $paginas['abertura'] = $pagina('cartao abertura', $logo.$frase($m['abertura']));
+        }
+        foreach ($m['cenas'] as $i => $c) {
+            if ($c['texto'] !== '') {
+                $paginas["texto-{$i}"] = $pagina('cena', $frase($c['texto']), true);
+            }
+            $item = $itens->get($c['id']);
+            if (! $item->eVideo()) {
+                // O browser só lê a pasta de trabalho, por isso leva uma cópia da foto.
+                $copia = "original-{$i}.".pathinfo($item->ficheiro, PATHINFO_EXTENSION);
+                File::copy($item->caminho(), "{$sessao}/{$copia}");
+                $paginas["foto-{$i}"] = $pagina('foto '.$c['enquadramento'], '<img src="'.$copia.'" alt="">');
+            }
+        }
+        if ($m['fecho']) {
+            $paginas['fecho'] = $pagina('cartao fecho', $logo.'<p class="lema">We make IT for you</p><p class="site">nexus-solutions.pt</p>');
+        }
+
+        return $paginas;
+    }
+
+    private static function tamanhoDaFrase(string $texto): string
+    {
+        return match (true) {
+            mb_strlen($texto) <= 20 => 'grande',
+            mb_strlen($texto) <= 45 => 'media',
+            default => 'pequena',
+        };
+    }
+
+    /** Grava uma cena (um bocado de vídeo ou uma imagem com movimento) com as medidas e o som iguais aos das outras. */
+    private function cena(string $sessao, int $n, array $c): string
+    {
+        [$w, $h, $fps] = [self::LARGURA, self::ALTURA, self::FPS];
+        $quadros = (int) round($c['duracao'] * $fps);
+        $s = sprintf('%.3F', $quadros / $fps);
+        $temSom = false;
+
+        if (isset($c['video'])) {
+            $temSom = ! empty($c['com_som']) && $this->videos->analisar($c['video'])['som'];
+            $entradas = ['-ss', sprintf('%.2F', $c['inicio']), '-t', sprintf('%.2F', $c['duracao'] + 1),
+                '-protocol_whitelist', 'file', '-f', 'mov', '-i', $c['video']];
+            $medida = match ($c['enquadramento']) {
+                'inteiro' => "scale={$w}:{$h}:force_original_aspect_ratio=decrease:force_divisible_by=2,pad={$w}:{$h}:(ow-iw)/2:(oh-ih)/2:color=".self::COR_FUNDO,
+                'esquerda' => "scale={$w}:{$h}:force_original_aspect_ratio=increase,crop={$w}:{$h}:0:(ih-oh)/2",
+                'direita' => "scale={$w}:{$h}:force_original_aspect_ratio=increase,crop={$w}:{$h}:iw-ow:(ih-oh)/2",
+                default => "scale={$w}:{$h}:force_original_aspect_ratio=increase,crop={$w}:{$h}",
+            };
+            // tpad: se o vídeo acabar uns quadros antes, o último fica parado em vez de a cena encolher
+            $filtro = "[0:v:0]setpts=PTS-STARTPTS,fps={$fps},{$medida},setsar=1,format=yuv420p,tpad=stop_mode=clone:stop_duration=2[v0]";
+        } else {
+            $entradas = ['-i', "{$sessao}/{$c['imagem']}.png"];
+            // Aproxima e afasta à vez; ampliada para o dobro, para o movimento ser suave.
+            $zoom = $n % 2 ? "1.08-0.08*on/{$quadros}" : "1+0.08*on/{$quadros}";
+            $filtro = "[0:v]scale=2160:3840,zoompan=z='{$zoom}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d={$quadros}:s={$w}x{$h}:fps={$fps},"
+                .'setsar=1,scale=out_color_matrix=bt709:out_range=tv,format=yuv420p[v0]';
+        }
+
+        $anterior = 'v0';
+        $i = 1;
+        foreach (['logo' => ! empty($c['logo']) ? 'logo' : null, 'frase' => $c['frase'] ?? null] as $tipo => $imagem) {
+            if (! $imagem) {
+                continue;
+            }
+            array_push($entradas, '-loop', '1', '-framerate', (string) $fps, '-t', $s, '-i', "{$sessao}/{$imagem}.png");
+            $filtro .= ";[{$i}:v]scale=out_color_matrix=bt709:out_range=tv,format=yuva420p";
+            if ($tipo === 'frase') {
+                // A frase entra a subir e sai mesmo antes do corte.
+                $filtro .= ',fade=in:st=0.15:d=0.35:alpha=1,fade=out:st='.sprintf('%.2F', $quadros / $fps - 0.2).':d=0.2:alpha=1'
+                    ."[c{$i}];[{$anterior}][c{$i}]overlay=x=0:y='50*pow(min(1,max(0,1-(t-0.15)/0.45)),2)':eval=frame[v{$i}]";
+            } else {
+                $filtro .= "[c{$i}];[{$anterior}][c{$i}]overlay=0:0[v{$i}]";
+            }
+            $anterior = "v{$i}";
+            $i++;
+        }
+
+        if ($temSom) {
+            $filtro .= ';[0:a:0]asetpts=PTS-STARTPTS,aresample=48000,aformat=sample_fmts=s16:channel_layouts=stereo,apad,atrim=0:'.$s
+                .',afade=t=in:d=0.08,afade=t=out:st='.sprintf('%.2F', $quadros / $fps - 0.1).':d=0.1[som]';
+            $som = '[som]';
+        } else {
+            array_push($entradas, '-f', 'lavfi', '-t', $s, '-i', 'anullsrc=channel_layout=stereo:sample_rate=48000');
+            $som = "{$i}:a";
+        }
+
+        $ficheiro = "cena-{$n}.mkv";
+        $this->ffmpeg([...$entradas, '-filter_complex', $filtro, '-map', "[{$anterior}]", '-map', $som,
+            '-frames:v', (string) $quadros, '-t', $s, '-r', (string) $fps, '-threads', '2',
+            '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '19', '-maxrate', '12M', '-bufsize', '24M', '-g', '60', '-bf', '0', '-pix_fmt', 'yuv420p',
+            '-color_primaries', 'bt709', '-color_trc', 'bt709', '-colorspace', 'bt709', '-c:a', 'pcm_s16le', "{$sessao}/{$ficheiro}"],
+            "{$sessao}/{$ficheiro}", 'Não consegui preparar a parte '.($n + 1).' do vídeo.');
+
+        return $ficheiro;
+    }
+
+    /** Junta as cenas, põe a música e tira a capa. */
+    private function juntar(string $sessao, array $partes, array $m): void
+    {
+        File::put("{$sessao}/lista.txt", implode("\n", array_map(fn ($p) => "file '{$p}'", $partes))."\n");
+        $entradas = ['-protocol_whitelist', 'file', '-f', 'concat', '-i', "{$sessao}/lista.txt"];
+        $s = sprintf('%.3F', self::segundos($m));
+        $musica = $m['musica'] ? Musica::find($m['musica']) : null;
+        $som = ['-map', '0:a'];
+        if ($musica && is_file($musica->caminho())) {
+            array_push($entradas, ...$musica->opcoesFfmpeg(), ...['-stream_loop', '-1', '-i', $musica->caminho()]);
+            // Com o som dos vídeos, a música fica mais baixa, por trás.
+            $filtro = "[1:a:0]atrim=0:{$s},asetpts=PTS-STARTPTS,aresample=48000,aformat=channel_layouts=stereo,volume=".($m['som'] ? '0.35' : '1')
+                .',afade=t=in:d=0.4,afade=t=out:st='.sprintf('%.2F', max(0, (float) $s - 2)).':d=2';
+            $filtro .= $m['som'] ? '[musica];[0:a][musica]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.95[som]' : '[som]';
+            $som = ['-filter_complex', $filtro, '-map', '[som]'];
+        }
+        $video = "{$sessao}/montagem.mp4";
+        $this->ffmpeg([...$entradas, ...$som, '-map', '0:v', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '160k', '-ar', '48000',
+            '-t', $s, '-movflags', '+faststart', $video], $video, 'Não consegui juntar as partes do vídeo.');
+        $capa = "{$sessao}/capa.png";
+        $this->ffmpeg(['-ss', sprintf('%.2F', self::segundoDaCapa($m)), '-i', $video, '-frames:v', '1', '-update', '1', $capa],
+            $capa, 'Não consegui tirar a capa do vídeo.');
+    }
+
+    private function ffmpeg(array $argumentos, string $resultado, string $erro): void
+    {
+        // Com menos prioridade: o servidor é partilhado com as outras apps.
+        $calma = PHP_OS_FAMILY === 'Windows' ? [] : ['nice', '-n', '15'];
+        $r = Process::timeout(600)->run([...$calma, Ffmpeg::caminho(), '-y', '-nostdin', '-hide_banner', '-loglevel', 'error', '-filter_threads', '2', ...$argumentos]);
+        if (! $r->successful() || ! is_file($resultado) || filesize($resultado) === 0) {
+            Log::error('Montagem: '.$erro, ['ffmpeg' => mb_substr($r->errorOutput(), 0, 2000)]);
+            throw new RuntimeException($erro);
+        }
+    }
+}

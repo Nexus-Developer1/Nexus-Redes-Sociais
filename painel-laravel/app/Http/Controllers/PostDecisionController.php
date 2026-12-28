@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Console\Commands\PublicarPosts;
 use App\Models\Post;
 use App\Models\PostRequest;
+use App\Services\Ia\ClienteIa;
 use App\Services\PostRenderer;
 use App\Support\AnexosPedido;
 use Illuminate\Http\RedirectResponse;
@@ -25,13 +27,16 @@ class PostDecisionController extends Controller
         if ($request->filled('versao') && $request->input('versao') !== (string) $post->updated_at?->timestamp) {
             return back()->with('erro', "“{$post->title}” foi alterado entretanto. Reveja a versão nova antes de aprovar.");
         }
+        if (! $post->videoPronto()) {
+            return back()->with('erro', "O vídeo de “{$post->title}” ainda não está pronto. Espere que acabe antes de aprovar.");
+        }
         if (! $post->image_path) {
             return back()->with('erro', "“{$post->title}” ainda não tem imagem. Gere a imagem em “Editar” antes de aprovar.");
         }
         if (! $post->scheduled_at) {
             return back()->with('erro', "“{$post->title}” não tem data de publicação. Escolha a data antes de aprovar.");
         }
-        if ($post->scheduled_at->lt(now()->subHours(\App\Console\Commands\PublicarPosts::MAX_ATRASO_HORAS))) {
+        if ($post->scheduled_at->lt(now()->subHours(PublicarPosts::MAX_ATRASO_HORAS))) {
             return back()->with('erro', "A data de “{$post->title}” já passou ({$post->whenLabel()}). Mude a data antes de aprovar.");
         }
         $this->decidir($post, [Post::PENDING], 'approved', Post::APPROVED, $request);
@@ -75,9 +80,9 @@ class PostDecisionController extends Controller
             abort(409, 'Este post mudou entretanto (a IA ou outra pessoa mexeu nele). Atualize a página.');
         }
 
-        return back()->with('ok', app(\App\Services\Ia\ClienteIa::class)->configurado() && $post->design
+        return back()->with('ok', app(ClienteIa::class)->configurado() && $post->design
             ? 'Pedido de alteração enviado: a IA refaz o post dentro de 1 a 2 minutos.'
-            : 'Pedido de alteração registado. Este post não é refeito pela IA: faça a alteração em “Editar”.');
+            : 'Pedido de alteração registado. Este '.($post->eMontagem() ? 'vídeo' : 'post').' não é refeito pela IA: faça a alteração em “Editar”.');
     }
 
     public function undo(Request $request, Post $post): RedirectResponse
@@ -107,6 +112,7 @@ class PostDecisionController extends Controller
     public function swapIdea(Request $request, Post $post): RedirectResponse
     {
         $this->mustBeIdea($post);
+        $this->semMontagem($post);
         $data = $request->validate([
             'comment' => ['required', 'string', 'max:2000'],
         ], [
@@ -115,7 +121,7 @@ class PostDecisionController extends Controller
 
         $this->decidir($post, [Post::IDEA, Post::CREATING], 'idea_swap', Post::IDEA, $request, $data['comment']);
 
-        return back()->with('ok', app(\App\Services\Ia\ClienteIa::class)->configurado()
+        return back()->with('ok', app(ClienteIa::class)->configurado()
             ? 'A IA vai propor outro tema para esta data dentro de 1 a 2 minutos.'
             : 'Pedido de troca registado. A IA não está ligada: descarte a ideia ou faça o post em “Editar”.');
     }
@@ -132,6 +138,7 @@ class PostDecisionController extends Controller
     public function aiMake(Request $request, Post $post): RedirectResponse
     {
         $this->mustBeIdea($post);
+        $this->semMontagem($post);
         if (PostRequest::where('post_id', $post->id)->whereIn('status', ['new', 'in_progress'])->exists()) {
             return back()->with('ok', 'A IA já está a fazer este post.');
         }
@@ -155,6 +162,12 @@ class PostDecisionController extends Controller
     {
         $this->mustBe($post, [Post::IDEA, Post::CREATING]);
         abort_if($post->aRefazer(), 409, 'A IA está a refazer este post. Atualize a página daqui a um minuto.');
+    }
+
+    /** Um post em vídeo é feito à mão, com os vídeos da biblioteca: a IA não o faz nem lhe troca o tema. */
+    private function semMontagem(Post $post): void
+    {
+        abort_if($post->eMontagem(), 409, 'Este post é um vídeo: faça-o em “Editar”.');
     }
 
     private function mustBe(Post $post, array $statuses): void

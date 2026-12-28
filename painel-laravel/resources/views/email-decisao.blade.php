@@ -24,6 +24,7 @@
         <div class="decisao-chips">
             <span><b>{{ $post->whenLabel() }}</b></span>
             <span>{{ implode(' · ', $post->networks ?? []) }}</span>
+            @if ($post->eMontagem() && $post->video_reel)<span class="forte"><a href="{{ asset($post->video_reel) }}" target="_blank" rel="noopener" style="color:inherit">▶ Ver o vídeo</a></span>@endif
             @if ($post->imagens_carrossel)<span class="forte">Carrossel · {{ count($post->imagens_carrossel) }} imagens</span>@endif
         </div>
 

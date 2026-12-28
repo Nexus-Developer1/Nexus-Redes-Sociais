@@ -39,6 +39,13 @@
             <button type="button" class="carrossel-seta seg" aria-label="Imagem seguinte">›</button>
             <span class="carrossel-conta">Carrossel · 1 / {{ $totalImagens }}</span>
             </div>
+        @elseif ($post->eMontagem() && $post->image_path && $post->video_reel)
+            {{-- Post em vídeo: clicar na capa abre o vídeo --}}
+            <a class="post-video" href="{{ asset($post->video_reel) }}" target="_blank" rel="noopener" title="Ver o vídeo">
+                <img src="{{ \App\Support\Miniatura::url($post->image_path) }}" alt="{{ $post->image_alt ?? $post->title }}" loading="lazy" decoding="async">
+                <span class="bib-play" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></span>
+                <span class="bib-duracao">{{ \App\Services\MontagemVideo::segundos($post->montagem) }} s</span>
+            </a>
         @elseif ($temIg)
             {{-- Clicar na imagem mostra o post como fica no Instagram (imagem grande + legenda) --}}
             <button type="button" class="post-foto" data-ig-abrir="{{ $post->id }}" title="Ver como fica no Instagram">
@@ -53,7 +60,7 @@
             {{-- Ideia: ainda não há imagem; mostra só o tipo de post --}}
             <div class="sem-imagem sem-imagem--ideia" aria-hidden="true">
                 <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.4 1 1.1 1 1.8V16h5v-.3c0-.7.4-1.4 1-1.8A6 6 0 0 0 12 3z"/></svg>
-                <span>{{ $tipo ? ucfirst($tipo) : 'Ideia' }}</span>
+                <span>{{ $post->eMontagem() ? 'Vídeo' : ($tipo ? ucfirst($tipo) : 'Ideia') }}</span>
             </div>
         @else
             <div class="sem-imagem">Sem imagem</div>
@@ -79,7 +86,7 @@
                             <a class="mais-item" href="{{ asset($post->imagemStory()) }}" target="_blank" rel="noopener">Ver a versão dos Stories (9:16) ↗</a>
                         @endif
                         @if ($post->temReels() && $post->video_reel)
-                            <a class="mais-item" href="{{ asset($post->video_reel) }}" target="_blank" rel="noopener">▶ Ver o vídeo dos Reels ↗</a>
+                            <a class="mais-item" href="{{ asset($post->video_reel) }}" target="_blank" rel="noopener">▶ Ver o vídeo{{ $post->eMontagem() ? '' : ' dos Reels' }} ↗</a>
                         @endif
                         @if ($post->image_path)
                             <a class="mais-item" href="{{ asset($post->image_path) }}" target="_blank" rel="noopener">Abrir a imagem em tamanho real ↗</a>
@@ -188,6 +195,13 @@
             </div>
         @endif
 
+        {{-- Post em vídeo: o servidor ainda o está a fazer, ou não conseguiu --}}
+        @if ($post->isEditable() && $post->montagem_estado === \App\Models\Post::MONTAGEM_A_FAZER)
+            <p class="nota-video"><span class="bib-roda" aria-hidden="true"></span> A fazer o vídeo novo. Só se pode aprovar quando acabar.</p>
+        @elseif ($post->isEditable() && $post->montagem_estado === \App\Models\Post::MONTAGEM_FALHOU)
+            <div class="pedido-alteracao erro"><strong>O vídeo não foi feito.</strong> {{ $post->montagem_erro }}</div>
+        @endif
+
         {{-- Dois avisos para o mesmo fecho (ex.: pedidos repetidos): avisa antes de aprovar os dois --}}
         @if (! in_array($post->status, [\App\Models\Post::PUBLISHED, \App\Models\Post::REJECTED], true) && ($repetidos = $post->avisosRepetidos())->isNotEmpty())
             <p class="nota-atraso nota-repetido">
@@ -207,7 +221,7 @@
                     @csrf
                     {{-- a versão que a pessoa está a ver: se o post mudar entretanto, a aprovação é recusada --}}
                     <input type="hidden" name="versao" value="{{ $post->updated_at?->timestamp }}">
-                    <button type="submit" class="btn btn-principal" title="Aprovar e agendar para a data marcada">Aprovar</button>
+                    <button type="submit" class="btn btn-principal" title="Aprovar e agendar para a data marcada" @disabled(! $post->videoPronto())>Aprovar</button>
                 </form>
                 <details class="alterar">
                     <summary class="btn btn-contorno">Pedir alteração</summary>
@@ -215,9 +229,9 @@
                     <form class="form-alterar" method="POST" action="{{ route('posts.change', $post) }}" enctype="multipart/form-data"
                           data-anexos="{{ \App\Support\AnexosPedido::MAXIMO }}" data-a-enviar="A enviar…">
                         @csrf
-                        <label for="alt-{{ $post->id }}">O que quer mudar? A nova versão chega à fila sozinha.</label>
+                        <label for="alt-{{ $post->id }}">O que quer mudar?{{ $post->eMontagem() ? '' : ' A nova versão chega à fila sozinha.' }}</label>
                         <textarea id="alt-{{ $post->id }}" name="comment" rows="3" required maxlength="2000"
-                                  placeholder="Ex.: título mais curto e acrescenta o LinkedIn"></textarea>
+                                  placeholder="{{ $post->eMontagem() ? 'Ex.: tira o segundo vídeo e muda a música' : 'Ex.: título mais curto e acrescenta o LinkedIn' }}"></textarea>
                         <ul class="anexos-lista" hidden></ul>
                         <input type="file" name="imagens[]" accept="image/png,image/jpeg,image/webp,image/gif" multiple hidden>
                         <div class="acoes">
@@ -228,7 +242,7 @@
                                 Anexar imagem
                             </button>
                         </div>
-                        <small class="anexos-ajuda">Pode colar prints (Ctrl+V) ou arrastar imagens para a caixa (até {{ \App\Support\AnexosPedido::MAXIMO }}). A IA vê-as ao refazer o post.</small>
+                        <small class="anexos-ajuda">Pode colar prints (Ctrl+V) ou arrastar imagens para a caixa (até {{ \App\Support\AnexosPedido::MAXIMO }}). {{ $post->eMontagem() ? 'O vídeo é alterado à mão, em “Editar”.' : 'A IA vê-as ao refazer o post.' }}</small>
                     </form>
                 </details>
                 <a class="btn" href="{{ route('posts.edit', $post) }}">Editar</a>
@@ -254,16 +268,16 @@
                     <span class="ia-a-fazer">⏳ A IA está a fazer este post… <small>(a página atualiza-se sozinha)</small></span>
                 @elseif ($iaLigada && $post->status === \App\Models\Post::IDEA && $post->change_request)
                     <span class="ia-a-fazer">⏳ A IA está a escolher outro tema…</span>
-                @elseif ($iaLigada)
+                @elseif ($iaLigada && ! $post->eMontagem())
                     {{-- A IA faz o post a partir desta ideia (tema, notas e data) --}}
                     <form method="POST" action="{{ route('posts.aiMake', $post) }}" data-a-enviar="A pedir…">
                         @csrf
                         <button type="submit" class="btn btn-principal">✨ A IA faz este post</button>
                     </form>
                 @endif
-                <a class="btn {{ $iaAFazer || $iaLigada ? 'btn-contorno' : 'btn-principal' }}"
-                   href="{{ route('posts.edit', $post) }}">{{ $post->design ? 'Continuar a editar' : 'Fazer à mão' }}</a>
-                @unless ($post->change_request)
+                <a class="btn {{ $iaAFazer || ($iaLigada && ! $post->eMontagem()) ? 'btn-contorno' : 'btn-principal' }}"
+                   href="{{ route('posts.edit', $post) }}">{{ $post->design || $post->eMontagem() ? 'Continuar a editar' : 'Fazer à mão' }}</a>
+                @unless ($post->change_request || $post->eMontagem())
                     <details class="alterar">
                         <summary class="btn btn-contorno">Trocar tema</summary>
                         <form class="form-alterar" method="POST" action="{{ route('posts.swap', $post) }}">
@@ -279,7 +293,7 @@
                     </details>
                 @endunless
                 <form method="POST" action="{{ route('posts.discard', $post) }}" class="direita"
-                      data-confirm="Descartar a ideia “{{ $post->title }}”?">
+                      data-confirm="Descartar {{ $post->eMontagem() ? 'o vídeo' : 'a ideia' }} “{{ $post->title }}”?">
                     @csrf
                     <button type="submit" class="btn btn-perigo">Descartar</button>
                 </form>
@@ -292,6 +306,8 @@
                         @if (in_array('LinkedIn', $post->networks, true)) O LinkedIn é publicado à mão. @endif
                     @elseif ($post->status === \App\Models\Post::REJECTED)
                         Não vai ser publicado.
+                    @elseif ($post->eMontagem())
+                        Faça a alteração em “Editar” e envie outra vez para aprovação.
                     @else
                         {{ $esperaIa ? '⏳ A IA está a refazer o post. Esta página atualiza-se sozinha quando estiver pronto.' : 'A nova versão está a ser preparada e volta à fila sozinha.' }}
                     @endif

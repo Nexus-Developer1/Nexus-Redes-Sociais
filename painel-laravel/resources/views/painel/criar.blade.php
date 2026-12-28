@@ -54,7 +54,7 @@
             }
             $escolhido = old('modelo', 'dica');
         @endphp
-        <fieldset class="tipos-post">
+        <fieldset class="tipos-post criar-tipos">
             <legend>Tipo de post</legend>
             {{-- largura toda (16 dez): em ecrãs largos os grupos ficam lado a lado e cada tipo é um cartão com a miniatura em cima --}}
             <div class="tipos-grupos" style="--total: {{ count($modelos) }}; --meio: {{ (int) ceil(count($modelos) / 2) }}">
@@ -83,6 +83,19 @@
             </div>
         </fieldset>
 
+        {{-- Vídeo (28 dez, a pedido): não tem tipo de post; no lugar dos tipos fica como se faz (painel.css mostra um ou outro) --}}
+        <div class="criar-video">
+            <h2>Um vídeo com as vossas imagens</h2>
+            <ol>
+                <li><span class="passo">1</span><div><b>Escolha</b><small>Os vídeos e as fotos da biblioteca, pela ordem que quiser.</small></div></li>
+                <li><span class="passo">2</span><div><b>Corte e escreva</b><small>A parte de cada vídeo que interessa e uma frase por cima, se fizer falta.</small></div></li>
+                <li><span class="passo">3</span><div><b>Junte a música</b><small>Mais um título na abertura e o logótipo no fim.</small></div></li>
+                <li><span class="passo">4</span><div><b>O servidor faz o vídeo</b><small>Ao alto, até {{ \App\Services\MontagemVideo::MAX_SEGUNDOS }} segundos, para o Instagram e o Facebook.</small></div></li>
+            </ol>
+            <p>A biblioteca tem {{ $videos }} {{ $videos === 1 ? 'vídeo' : 'vídeos' }} e {{ $fotos }} {{ $fotos === 1 ? 'foto' : 'fotos' }}.
+                <a href="{{ route('biblioteca', ['tipo' => 'video']) }}" target="_blank" rel="noopener">Carregar mais ↗</a></p>
+        </div>
+
         {{-- o formato à esquerda; o nome e o botão à direita --}}
         <div class="criar-baixo">
 
@@ -101,11 +114,11 @@
                     <span class="tipo-texto"><b>Carrossel</b><small>Capa, um slide por ponto e os contactos. Não há para avisos e eventos.</small></span>
                     <svg class="tipo-visto" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>
                 </label>
-                {{-- Vídeo (28 dez, a pedido): o post animado, com a rede "Reels" já marcada --}}
+                {{-- Vídeo (28 dez, a pedido): montagem com os vídeos e fotos da biblioteca, sem tipo de post --}}
                 <label class="tipo-cartao tipo-cartao--formato">
                     <input type="radio" name="formato" value="video" @checked(old('formato') === 'video')>
                     <span class="formato-desenho formato-desenho--video" aria-hidden="true"><i><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></i></span>
-                    <span class="tipo-texto"><b>Vídeo</b><small>O post animado, com 10 ou 15 segundos e música, para os Reels.</small></span>
+                    <span class="tipo-texto"><b>Vídeo</b><small>Uma montagem com os vossos vídeos e fotos, com música.</small></span>
                     <svg class="tipo-visto" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>
                 </label>
             </div>

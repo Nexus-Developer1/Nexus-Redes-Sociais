@@ -2,11 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\ImagemBiblioteca;
+use App\Models\Musica;
 use App\Models\Post;
 use App\Notifications\PostParaAprovar;
 use App\Services\BancoFotos;
 use App\Services\Ia\ClienteIa;
 use App\Services\Ia\PostWriter;
+use App\Services\MontagemVideo;
 use App\Services\PostRenderer;
 use App\Support\AvisoDatas;
 use Illuminate\Http\JsonResponse;
@@ -14,6 +17,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use RuntimeException;
@@ -30,17 +34,27 @@ class PostEditorController extends Controller
         // ?data=AAAA-MM-DD vem do "+" do calendário.
         $data = preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $request->query('data')) ? $request->query('data') : null;
 
-        return view('painel.criar', ['modelos' => PostRenderer::MODELOS, 'data' => $data]);
+        return view('painel.criar', [
+            'modelos' => PostRenderer::MODELOS,
+            'data' => $data,
+            'videos' => ImagemBiblioteca::where('tipo', ImagemBiblioteca::VIDEO)->where('estado', ImagemBiblioteca::PRONTO)->count(),
+            'fotos' => ImagemBiblioteca::where('tipo', 'foto')->count(),
+        ]);
     }
 
     public function store(Request $request): RedirectResponse
     {
         $data = $request->validate([
-            'modelo' => ['required', Rule::in(PostRenderer::MODELOS)],
+            'modelo' => ['required_unless:formato,video', Rule::in(PostRenderer::MODELOS)],
             'title' => ['required', 'string', 'max:150'],
             'data' => ['nullable', 'date_format:Y-m-d'],
             'formato' => ['nullable', 'in:imagem,carrossel,video'],
         ], ['title.required' => 'Dê um nome ao post (só aparece no painel).']);
+
+        $quando = ! empty($data['data']) ? Carbon::parse($data['data'].' 10:00') : null;
+        if (($data['formato'] ?? '') === 'video') {
+            return $this->criarMontagem($request, $data['title'], $quando);
+        }
 
         $design = PostRenderer::exemplo($data['modelo']);
         if (($data['formato'] ?? 'imagem') === 'carrossel') {
@@ -49,9 +63,6 @@ class PostEditorController extends Controller
             }
             $design = self::comoCarrossel($design);
         }
-        // Vídeo: o post de sempre, com os Reels já marcados (o servidor faz o vídeo ao gerar a imagem).
-        $video = ($data['formato'] ?? '') === 'video';
-        $quando = ! empty($data['data']) ? Carbon::parse($data['data'].' 10:00') : null;
         if ($quando && $data['modelo'] === 'aviso') {
             $design = AvisoDatas::para($quando) + $design; // data e "Voltamos na…" do dia do post, não os do exemplo
         }
@@ -59,7 +70,7 @@ class PostEditorController extends Controller
         $post = Post::create([
             'title' => $data['title'],
             'design' => $design,
-            'networks' => $video ? Post::NETWORKS : ['Instagram', 'Stories', 'Facebook', 'LinkedIn'],
+            'networks' => ['Instagram', 'Stories', 'Facebook', 'LinkedIn'],
             'scheduled_at' => $quando,
             'status' => Post::CREATING,
             'source' => 'Criado no painel por '.$request->user()->name,
@@ -67,9 +78,24 @@ class PostEditorController extends Controller
         $post->reviews()->create(['user_id' => $request->user()->id, 'action' => 'created']);
 
         return redirect()->route('posts.edit', $post)
-            ->with('ok', $video
-                ? 'Post com vídeo criado. Mude os textos, escolha a animação e a música no passo “Publicação” e carregue em “Guardar e gerar imagem”.'
-                : 'Post criado a partir do modelo. Mude os textos e carregue em “Guardar e gerar imagem”.');
+            ->with('ok', 'Post criado a partir do modelo. Mude os textos e carregue em “Guardar e gerar imagem”.');
+    }
+
+    /** Formato "Vídeo" (28 dez): sem tipo de post nem modelo, é uma montagem com os vídeos e fotos da biblioteca. */
+    private function criarMontagem(Request $request, string $titulo, ?Carbon $quando): RedirectResponse
+    {
+        $post = Post::create([
+            'title' => $titulo,
+            'montagem' => MontagemVideo::vazia(),
+            'networks' => Post::REDES_VIDEO,
+            'enviar_parceiros' => false, // o email não leva vídeos
+            'scheduled_at' => $quando,
+            'status' => Post::CREATING,
+            'source' => 'Vídeo criado no painel por '.$request->user()->name,
+        ]);
+        $post->reviews()->create(['user_id' => $request->user()->id, 'action' => 'created']);
+
+        return redirect()->route('posts.edit', $post);
     }
 
     /** Exemplo de um modelo em carrossel: os pontos do exemplo (ou 3 slides de exemplo) passam a slides. */
@@ -98,6 +124,16 @@ class PostEditorController extends Controller
 
     public function edit(Post $post): View
     {
+        if ($post->eMontagem()) {
+            return view('painel.video', [
+                'post' => $post,
+                'montagem' => $post->montagem + MontagemVideo::vazia(),
+                'itens' => MontagemVideo::itens($post->montagem['cenas'] ?? [])->map(MontagemController::paraEditor(...))->values(),
+                'musicas' => Musica::orderBy('nome')->get(),
+                'ia' => app(ClienteIa::class)->configurado(),
+            ]);
+        }
+
         return view('painel.editar', [
             'post' => $post,
             'modelos' => PostRenderer::MODELOS,
@@ -113,6 +149,7 @@ class PostEditorController extends Controller
     public function useTemplate(Request $request, Post $post): RedirectResponse
     {
         $this->mustBeEditable($post);
+        abort_if($post->eMontagem(), 409, 'Este post é um vídeo: não usa os modelos.');
         $data = $request->validate(['modelo' => ['required', Rule::in(PostRenderer::MODELOS)]]);
 
         $design = PostRenderer::exemplo($data['modelo']);
@@ -128,6 +165,7 @@ class PostEditorController extends Controller
     public function update(Request $request, Post $post, PostRenderer $renderer): RedirectResponse
     {
         $this->mustBeEditable($post);
+        abort_if($post->eMontagem(), 409, 'Este post é um vídeo: atualize a página para o editar.');
         $data = $request->validate([
             'title' => ['required', 'string', 'max:150'],
             'caption' => ['nullable', 'string', 'max:2200'],
@@ -241,6 +279,9 @@ class PostEditorController extends Controller
     {
         $this->mustBeEditable($post);
         abort_if($post->status === Post::PENDING, 409, 'Este post já está à espera de aprovação.');
+        if (! $post->videoPronto()) {
+            return back()->with('erro', 'O vídeo ainda não está pronto. Espere que acabe antes de enviar para aprovação.');
+        }
         if (! $post->image_path) {
             return back()->with('erro', 'Gere a imagem antes de enviar para aprovação.');
         }
@@ -292,7 +333,7 @@ class PostEditorController extends Controller
         if (preg_match('#^imagens-posts/[^/]+$#', $solta) && ! Post::where('image_path', $solta)->exists()) {
             File::delete(public_path($solta));
         }
-        \Illuminate\Support\Facades\Log::info('Post eliminado no painel', [
+        Log::info('Post eliminado no painel', [
             'post' => $post->id, 'titulo' => $post->title, 'estado' => $post->status, 'por' => $request->user()->id,
         ]);
 
