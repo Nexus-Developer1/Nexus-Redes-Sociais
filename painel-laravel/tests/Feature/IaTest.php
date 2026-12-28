@@ -597,9 +597,9 @@ precisa de *renovar*', 'pontos' => []]))
         $this->assertSame(Post::PENDING, $post->status);
         $this->assertMatchesRegularExpression('/^foto-[a-z0-9]{16}\.jpg$/', $post->design['foto']);
         $this->assertFileEquals(PostRenderer::pasta($post).'/'.$anexos[1], PostRenderer::pasta($post).'/'.$post->design['foto']);
-        // a IA recebeu o pedido com as duas imagens
+        // a IA recebeu o pedido com as duas imagens, juntas numa só (limite da Groq)
         Http::assertSent(fn ($r) => is_array($r['messages'][1]['content'] ?? null)
-            && count(array_filter($r['messages'][1]['content'], fn ($p) => ($p['type'] ?? '') === 'image_url')) === 2
+            && count(array_filter($r['messages'][1]['content'], fn ($p) => ($p['type'] ?? '') === 'image_url')) === 1
             && str_contains($r['messages'][1]['content'][0]['text'], 'IMAGENS: a pessoa anexou 2'));
     }
 

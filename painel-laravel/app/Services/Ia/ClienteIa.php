@@ -13,9 +13,6 @@ use RuntimeException;
  */
 class ClienteIa
 {
-    /** O modelo da Groq recusa (erro 400) os pedidos com mais imagens do que isto. */
-    public const MAX_IMAGENS = 3;
-
     public function configurado(): bool
     {
         return filled(config('ia.chave'));

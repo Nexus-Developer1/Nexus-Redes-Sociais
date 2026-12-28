@@ -4,6 +4,7 @@ namespace App\Services\Ia;
 
 use App\Models\Post;
 use App\Services\PostRenderer;
+use App\Support\AnexosPedido;
 use App\Support\AvisoDatas;
 use App\Support\PortuguesPt;
 use Illuminate\Support\Carbon;
@@ -78,7 +79,7 @@ class PostWriter
 
         // Imagens anexadas ao pedido (17 dez): prints com o que mudar ou fotos para usar.
         // Um print é só para mostrar o problema: só passa a foto se o texto do pedido o disser (TratarPedidos confirma).
-        $anexos = $imagens ? "\nIMAGENS: a pessoa anexou ".count($imagens).' imagem(ns), numeradas pela ordem (1, 2…). São para perceber o pedido: '
+        $anexos = $imagens ? "\nIMAGENS: a pessoa anexou ".count($imagens).' imagem(ns), numeradas pela ordem (1, 2…; se forem várias, vêm lado a lado com o número por cima). São para perceber o pedido: '
             .'um print mostra o que está mal ou como deve ficar. "foto_anexo" é 0, a não ser que o texto do pedido diga para usar a imagem anexada '
             .'como foto do post (ex.: "usa esta foto como fundo"). Não copies texto das imagens para o post sem o pedido o dizer.' : '';
         // As letras: não há tamanho em números, só "tamanho_letra" (o texto ajusta-se sozinho ao espaço).
@@ -88,7 +89,7 @@ class PostWriter
         $r = $this->pedir(
             "Post atual:\n{$atual}\n\nO aprovador pediu esta alteração: \"{$alteracao}\"\n{$formato}{$reais}{$foto}{$anexos}{$letra}\n\n"
             .'Devolve o post completo com a alteração feita. Mantém tudo o resto igual, a não ser que a alteração o obrigue a mudar.',
-            $imagens
+            AnexosPedido::juntas($imagens)
         );
         $r['foto_anexo'] = $imagens ? max(0, min(count($imagens), $r['foto_anexo'])) : 0;
         // Caso de cliente, testemunho e equipa: o tipo mantém-se e os nomes ficam os que a equipa escreveu.
@@ -149,17 +150,17 @@ class PostWriter
         $pedido = self::ACOES_LEGENDA[$acao] ?? throw new RuntimeException('Ação desconhecida.');
 
         $resposta = $this->ia->chamar(60, [
-                'messages' => [
-                    ['role' => 'system', 'content' => "És o redator das redes sociais da NEXUS IT Solutions, empresa portuguesa de informática "
-                        ."(servidores, workstations, redes, UPS, backup, cibersegurança). Site: nexus-solutions.pt, email: info@nexus-solutions.pt.\n"
-                        ."Escreves SEMPRE em português de Portugal, nunca do Brasil (equipa, ecrã, utilizador, contacto, \"a fazer\").\n"
-                        ."Nunca inventes preços, promoções, números ou características que não estejam no texto.\n"
-                        ."Legendas: parágrafos curtos, no máximo 2200 caracteres, 1 ou 2 emojis no máximo, hashtags no fim.\n"
-                        ."Usa hífens e espaços normais. Responde SÓ com a legenda final, sem aspas nem comentários."],
-                    ['role' => 'user', 'content' => "Post: {$contexto}\n\nLegenda atual:\n".($legenda !== '' ? $legenda : '(vazia)')."\n\nPedido: {$pedido}"],
-                ],
-                'temperature' => $acao === 'corrigir' ? 0 : 0.7,
-            ]);
+            'messages' => [
+                ['role' => 'system', 'content' => 'És o redator das redes sociais da NEXUS IT Solutions, empresa portuguesa de informática '
+                    ."(servidores, workstations, redes, UPS, backup, cibersegurança). Site: nexus-solutions.pt, email: info@nexus-solutions.pt.\n"
+                    ."Escreves SEMPRE em português de Portugal, nunca do Brasil (equipa, ecrã, utilizador, contacto, \"a fazer\").\n"
+                    ."Nunca inventes preços, promoções, números ou características que não estejam no texto.\n"
+                    ."Legendas: parágrafos curtos, no máximo 2200 caracteres, 1 ou 2 emojis no máximo, hashtags no fim.\n"
+                    .'Usa hífens e espaços normais. Responde SÓ com a legenda final, sem aspas nem comentários.'],
+                ['role' => 'user', 'content' => "Post: {$contexto}\n\nLegenda atual:\n".($legenda !== '' ? $legenda : '(vazia)')."\n\nPedido: {$pedido}"],
+            ],
+            'temperature' => $acao === 'corrigir' ? 0 : 0.7,
+        ]);
 
         if ($resposta->failed()) {
             throw new RuntimeException('A IA respondeu com erro '.$resposta->status().'.');
@@ -186,14 +187,14 @@ class PostWriter
         $erro = null;
         for ($tentativa = 1; $tentativa <= 2; $tentativa++) {
             $resposta = $this->ia->chamar(config('ia.timeout'), [
-                        'messages' => [
-                        ['role' => 'system', 'content' => InstrucoesIa::post()],
-                        ['role' => 'user', 'content' => $imagens ? array_merge([['type' => 'text', 'text' => $mensagem]],
-                            array_map(fn ($url) => ['type' => 'image_url', 'image_url' => ['url' => $url]], $imagens)) : $mensagem],
-                    ],
-                    'response_format' => ['type' => 'json_object'],
-                    'temperature' => 0.7,
-                ]);
+                'messages' => [
+                    ['role' => 'system', 'content' => InstrucoesIa::post()],
+                    ['role' => 'user', 'content' => $imagens ? array_merge([['type' => 'text', 'text' => $mensagem]],
+                        array_map(fn ($url) => ['type' => 'image_url', 'image_url' => ['url' => $url]], $imagens)) : $mensagem],
+                ],
+                'response_format' => ['type' => 'json_object'],
+                'temperature' => 0.7,
+            ]);
 
             if ($resposta->failed()) {
                 // 429 = limite de pedidos da IA; o comando volta a tentar mais tarde.

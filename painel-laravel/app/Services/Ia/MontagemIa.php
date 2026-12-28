@@ -24,15 +24,15 @@ class MontagemIa
     /** Durações que se podem pedir, em segundos. */
     public const DURACOES = [15, 30, 45, 60];
 
-    /** Cada folha tem 4×4 quadros. */
-    private const FOLHAS = ClienteIa::MAX_IMAGENS;
+    /**
+     * Até 2 folhas de 5×5 quadros: a Groq conta ~2000 tokens por imagem, seja qual for o tamanho, e só aceita 7000 de
+     * entrada por minuto (e 3 imagens por pedido).
+     */
+    public const FOLHAS = 2;
 
-    private const POR_LADO = 4;
+    private const POR_LADO = 5;
 
-    /** Tamanho de cada quadro: menor quando há várias folhas, porque a Groq só aceita 7000 tokens de entrada por minuto. */
     private const QUADRO = [192, 256];
-
-    private const QUADRO_PEQUENO = [144, 192];
 
     /** Na Groq o modelo só escreve ~1000 tokens por minuto (ver ResumoNoticias::MAX_TOKENS). */
     private const MAX_TOKENS = 900;
@@ -234,7 +234,7 @@ class MontagemIa
     protected function folhas(array $cenas, Collection $itens): array
     {
         $momentos = self::momentos($cenas, $itens);
-        [$l, $a] = count($momentos) > self::POR_LADO ** 2 ? self::QUADRO_PEQUENO : self::QUADRO;
+        [$l, $a] = self::QUADRO;
         $sessao = $this->renderer->pastaDeTrabalho();
         try {
             $calma = PHP_OS_FAMILY === 'Windows' ? [] : ['nice', '-n', '10'];
@@ -263,7 +263,7 @@ class MontagemIa
                         imagecopy($folha, $quadro, $x + intdiv($l - imagesx($quadro), 2), $y + intdiv($a - imagesy($quadro), 2), 0, 0, imagesx($quadro), imagesy($quadro));
                     }
                     imagefilledrectangle($folha, $x, $y, $x + $l - 1, $y + 17, 0);
-                    imagestring($folha, 4, $x + 4, $y + 1, 'cena '.$m['cena'].($m['segundo'] !== null ? ' - '.$m['segundo'].' s' : ' (foto)'), 0xFFFFFF);
+                    imagestring($folha, 5, $x + 4, $y + 1, 'cena '.$m['cena'].($m['segundo'] !== null ? ' - '.$m['segundo'].' s' : ' (foto)'), 0xFFFFFF);
                 }
                 ob_start();
                 imagejpeg($folha, null, 80);

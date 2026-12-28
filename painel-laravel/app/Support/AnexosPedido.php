@@ -3,7 +3,6 @@
 namespace App\Support;
 
 use App\Models\Post;
-use App\Services\Ia\ClienteIa;
 use App\Services\ImagensSeguras;
 use App\Services\PostRenderer;
 use Illuminate\Http\UploadedFile;
@@ -18,7 +17,7 @@ use RuntimeException;
  */
 final class AnexosPedido
 {
-    public const MAXIMO = ClienteIa::MAX_IMAGENS;
+    public const MAXIMO = 4;
 
     public const LADO = 1600;
 
@@ -91,6 +90,32 @@ final class AnexosPedido
         }
 
         return $urls;
+    }
+
+    /**
+     * Várias imagens numa só, lado a lado e com o número por cima. A Groq conta ~2000 tokens por imagem, seja qual for
+     * o tamanho, e só aceita 7000 por minuto: com duas imagens separadas o pedido já era recusado (28 dez).
+     *
+     * @param  list<string>  $urls  as imagens de paraIa()
+     * @return list<string>
+     */
+    public static function juntas(array $urls): array
+    {
+        if (count($urls) < 2) {
+            return $urls;
+        }
+        $imgs = array_map(fn ($u) => imagecreatefromstring((string) base64_decode(Str::after($u, 'base64,'))), $urls);
+        $folha = imagecreatetruecolor(array_sum(array_map(imagesx(...), $imgs)) + 12 * (count($imgs) - 1), max(array_map(imagesy(...), $imgs)) + 20);
+        $x = 0;
+        foreach ($imgs as $i => $img) {
+            imagestring($folha, 5, $x + 4, 2, 'imagem '.($i + 1), 0xFFFFFF);
+            imagecopy($folha, $img, $x, 20, 0, 0, imagesx($img), imagesy($img));
+            $x += imagesx($img) + 12;
+        }
+        ob_start();
+        imagejpeg($folha, null, 85);
+
+        return ['data:image/jpeg;base64,'.base64_encode((string) ob_get_clean())];
     }
 
     /** Grava como JPEG, com fundo branco (prints em PNG com transparência), no máximo $lado px. */

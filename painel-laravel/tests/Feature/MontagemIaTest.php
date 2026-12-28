@@ -5,7 +5,7 @@ namespace Tests\Feature;
 use App\Models\ImagemBiblioteca;
 use App\Models\Post;
 use App\Models\User;
-use App\Services\Ia\ClienteIa;
+use App\Services\Ia\MontagemIa;
 use App\Services\MontagemVideo;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
@@ -135,7 +135,7 @@ class MontagemIaTest extends TestCase
         $this->pedir($this->montagem(), ['montagem' => ['cenas' => array_fill(0, MontagemVideo::MAX_CENAS, $cena)] + MontagemVideo::vazia()])->assertOk();
 
         Http::assertSent(fn (Request $r) => is_array($r['messages'][1]['content'])
-            && count($r['messages'][1]['content']) === 1 + ClienteIa::MAX_IMAGENS);
+            && count($r['messages'][1]['content']) === 1 + MontagemIa::FOLHAS);
     }
 
     public function test_sem_revisor_ficam_as_frases_que_a_pessoa_tinha(): void
