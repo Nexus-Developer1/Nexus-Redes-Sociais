@@ -97,15 +97,16 @@
 
             <section class="bloco">
                 <h2><span class="passo">2</span> Estilo, abertura e música</h2>
-                {{-- 28 dez ("mais dinâmica"): o ritmo dos cortes, os movimentos e as transições (App\Support\LinhaMontagem) --}}
+                {{-- Os estilos estão em App\Support\LinhaMontagem e no motor (modelos/montagem-motor.js); a miniatura mexe-se ao passar o rato --}}
                 <div class="reel-estilos mt-estilos" role="radiogroup" aria-label="Estilo do vídeo">
                     @foreach (\App\Support\LinhaMontagem::ESTILOS as $chave => $e)
                         <label class="reel-estilo"><input type="radio" name="mt-estilo" value="{{ $chave }}" @checked($montagem['estilo'] === $chave)>
-                            <b>{{ $e['nome'] }}</b><small>{{ $e['descricao'] }}</small></label>
+                            <i class="mt-amostra" style="background-image:url('{{ asset("img/estilos/{$chave}.jpg") }}?v={{ filemtime(public_path("img/estilos/{$chave}.jpg")) }}')"></i>
+                            <span><b>{{ $e['nome'] }}</b><small>{{ $e['descricao'] }}</small></span></label>
                     @endforeach
                 </div>
                 <div class="mt-baralhar"><button type="button" class="chip" id="mt-baralhar">🎲 Baralhar efeitos</button>
-                    <small>O mesmo estilo com outra ordem de transições e movimentos.</small></div>
+                    <small>O mesmo estilo com outra ordem de composições e movimentos.</small></div>
                 <label>Título da abertura <small>aparece sozinho no início; vazio = começa logo no primeiro vídeo</small>
                     <input id="mt-abertura" maxlength="{{ \App\Services\MontagemVideo::MAX_TEXTO }}" placeholder="Ex.: O nosso 2026" value="{{ $montagem['abertura'] }}">
                 </label>
@@ -167,22 +168,17 @@
             </div>
             <div class="mt-vista" data-vista="ensaio">
                 <div class="mt-palco" id="mt-palco">
-                    {{-- As telas são as do vídeo final (modelos/montagem.css), em 1080×1920, encolhidas para caber aqui --}}
-                    <div class="mt-tela">
-                        <div class="tela mt-cheia mt-logotipo"><div class="logo"><img src="{{ asset('modelos/logo-nexus.png') }}" alt=""><span>IT SOLUTIONS</span></div></div>
-                        <div class="faixa" hidden><i></i><i></i><i></i><i></i></div>
-                        <div class="mt-cheia mt-clarao"></div>
-                    </div>
-                    <svg width="0" height="0" aria-hidden="true"><filter id="mt-borra-x"><feGaussianBlur stdDeviation="26 0"/></filter><filter id="mt-borra-y"><feGaussianBlur stdDeviation="0 26"/></filter></svg>
+                    {{-- Desenhado pelo motor do vídeo final (modelos/montagem-motor.js), em 1080×1920, encolhido para caber aqui --}}
+                    <div class="mt-tela"></div>
                     <p class="mt-palco-vazio">Aqui vê a montagem à medida que a faz.</p>
                 </div>
                 <button type="button" class="btn" id="mt-tocar" disabled>▶ Ver tudo seguido</button>
-                <small class="mt-nota">Quase igual ao vídeo final, que é feito pelo servidor.</small>
+                <small class="mt-nota">Igual ao vídeo final, que é feito pelo servidor.</small>
             </div>
             <div class="mt-vista" data-vista="final" hidden>
                 @if ($aFazer)
                     <div class="mt-espera" role="status"><span class="bib-roda" aria-hidden="true"></span><b>A fazer o vídeo…</b>
-                        <small>Costuma demorar um a três minutos. Esta página atualiza-se sozinha e pode sair daqui à vontade.</small></div>
+                        <small>Costuma demorar dois a cinco minutos. Esta página atualiza-se sozinha e pode sair daqui à vontade.</small></div>
                 @endif
                 @if ($video)
                     @if ($aFazer || $falhou)<small class="mt-nota">Este é o vídeo anterior.</small>@endif
@@ -237,9 +233,8 @@ window.MONTAGEM = {{ Js::from([
     'maxFoto' => \App\Services\MontagemVideo::MAX_FOTO,
     'maxTexto' => \App\Services\MontagemVideo::MAX_TEXTO,
     'estilos' => \App\Support\LinhaMontagem::ESTILOS,
-    'transicoes' => \App\Support\LinhaMontagem::TRANSICOES,
-    'movimentos' => \App\Support\LinhaMontagem::MOVIMENTOS,
-    'entradas' => \App\Support\LinhaMontagem::ENTRADAS,
+    'logo' => asset('modelos/logo-nexus.png'),
+    'folga' => \App\Services\MontagemVideo::FOLGA,
     'ler' => \App\Support\LinhaMontagem::LER,
     'variacoes' => \App\Services\MontagemVideo::VARIACOES,
     'minCena' => \App\Services\MontagemVideo::MIN_CENA,
@@ -248,6 +243,7 @@ window.MONTAGEM = {{ Js::from([
 ]) }};
 </script>
 <script src="{{ asset('js/enviar-video.js') }}?v={{ filemtime(public_path('js/enviar-video.js')) }}"></script>
+<script src="{{ asset('modelos/montagem-motor.js') }}?v={{ filemtime(public_path('modelos/montagem-motor.js')) }}"></script>
 <script src="{{ asset('js/montagem-ensaio.js') }}?v={{ filemtime(public_path('js/montagem-ensaio.js')) }}"></script>
 <script src="{{ asset('js/montagem.js') }}?v={{ filemtime(public_path('js/montagem.js')) }}"></script>
 <script src="{{ asset('js/editor.js') }}?v={{ filemtime(public_path('js/editor.js')) }}"></script>

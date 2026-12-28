@@ -497,31 +497,33 @@ class PostRenderer
     }
 
     /**
-     * Tira a "fotografia" de várias páginas (3 de cada vez) para "{$sessao}/<nome>.png".
+     * Tira a "fotografia" de várias páginas (3 de cada vez) para "{$sessao}/<nome>.png" (ou jpeg, três vezes mais rápido:
+     * é o das montagens, que têm centenas e por isso correm com menos prioridade do que o resto do servidor).
      *
      * @param  array<string, array{html: string, transparente: bool}>  $paginas
      *
      * @throws RuntimeException se o browser não gerar alguma
      */
-    public function fotografar(string $sessao, array $paginas, int $largura, int $altura): void
+    public function fotografar(string $sessao, array $paginas, int $largura, int $altura, string $extensao = 'png'): void
     {
         $browser = $this->browser();
         foreach (array_chunk($paginas, 3, true) as $grupo) {
             // De vez em quando um browser encrava: as imagens que faltarem fazem-se outra vez, uma só vez.
             for ($vez = 1; $vez <= 2; $vez++) {
-                $faltam = array_filter($grupo, fn ($nome) => ! is_file("{$sessao}/{$nome}.png"), ARRAY_FILTER_USE_KEY);
+                $faltam = array_filter($grupo, fn ($nome) => ! is_file("{$sessao}/{$nome}.{$extensao}"), ARRAY_FILTER_USE_KEY);
                 if (! $faltam) {
                     break;
                 }
                 $resultados = [];
                 try {
-                    $resultados = Process::pool(function ($pool) use ($faltam, $sessao, $browser, $largura, $altura, $vez) {
+                    $resultados = Process::pool(function ($pool) use ($faltam, $sessao, $browser, $largura, $altura, $vez, $extensao) {
                         foreach ($faltam as $nome => $pagina) {
                             File::put("{$sessao}/{$nome}.html", $pagina['html']);
                             $pool->as($nome)->timeout($vez === 1 ? 45 : 90)
                                 ->env(['HOME' => $sessao, 'XDG_CONFIG_HOME' => $sessao, 'XDG_CACHE_HOME' => $sessao])
-                                ->command($this->comando($browser, "{$sessao}/{$nome}.html", "{$sessao}/{$nome}.png", $largura, $altura,
-                                    "{$sessao}/perfil-{$nome}-{$vez}", $pagina['transparente']));
+                                ->command([...($extensao === 'jpeg' && PHP_OS_FAMILY !== 'Windows' ? ['nice', '-n', '15'] : []),
+                                    ...$this->comando($browser, "{$sessao}/{$nome}.html", "{$sessao}/{$nome}.{$extensao}", $largura, $altura,
+                                        "{$sessao}/perfil-{$nome}-{$vez}", $pagina['transparente'])]);
                         }
                     })->start()->wait();
                 } catch (ProcessTimedOutException $e) {
@@ -529,7 +531,7 @@ class PostRenderer
                 }
             }
             foreach (array_keys($grupo) as $nome) {
-                if (! is_file("{$sessao}/{$nome}.png")) {
+                if (! is_file("{$sessao}/{$nome}.{$extensao}")) {
                     $r = $resultados[$nome] ?? null;
                     throw new RuntimeException("O browser não gerou a imagem \"{$nome}\". ".($r ? trim(mb_substr($r->output()."\n".$r->errorOutput(), 0, 200)) : 'Demorou demasiado.'));
                 }

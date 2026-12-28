@@ -126,7 +126,7 @@ class MontagemTest extends TestCase
         ]])->assertSessionHasNoErrors();
 
         $post->refresh();
-        $this->assertEquals(['abertura' => 'O nosso 2026', 'fecho' => false, 'musica' => null, 'som' => false, 'estilo' => 'dinamico', 'ritmo' => true, 'variacao' => 0, 'cenas' => [
+        $this->assertEquals(['abertura' => 'O nosso 2026', 'fecho' => false, 'musica' => null, 'som' => false, 'estilo' => 'batida', 'ritmo' => true, 'variacao' => 0, 'cenas' => [
             ['id' => $video->id, 'inicio' => 6, 'duracao' => 2.4, 'texto' => 'Datacenter', 'enquadramento' => 'inteiro'],
             ['id' => $foto->id, 'inicio' => 0, 'duracao' => 10, 'texto' => '', 'enquadramento' => 'centro'],
         ]], $post->montagem);
@@ -139,14 +139,14 @@ class MontagemTest extends TestCase
     {
         $post = $this->montagem();
         $cenas = ['cenas' => [['id' => $this->item()->id, 'inicio' => 0, 'duracao' => 0.2]]];
-        $this->guardar($post, ['estilo' => 'energico', 'ritmo' => false] + $cenas);
+        $this->guardar($post, ['estilo' => 'glitch', 'ritmo' => false] + $cenas);
         $m = $post->refresh()->montagem;
-        $this->assertSame(['energico', false], [$m['estilo'], $m['ritmo']]);
+        $this->assertSame(['glitch', false], [$m['estilo'], $m['ritmo']]);
         $this->assertEquals(MontagemVideo::MIN_CENA, $m['cenas'][0]['duracao']);
 
         $this->guardar($post, ['estilo' => ['x'], 'variacao' => 1007] + $cenas);
-        $this->assertSame(['dinamico', 7], [$post->refresh()->montagem['estilo'], $post->montagem['variacao']]);
-        $this->get(route('posts.edit', $post))->assertOk()->assertSee('Cortar ao ritmo da música')->assertSee('name="mt-estilo" value="energico"', false);
+        $this->assertSame(['batida', 7], [$post->refresh()->montagem['estilo'], $post->montagem['variacao']]);
+        $this->get(route('posts.edit', $post))->assertOk()->assertSee('Cortar ao ritmo da música')->assertSee('name="mt-estilo" value="glitch"', false);
     }
 
     public function test_recusa_um_video_demasiado_comprido(): void
@@ -277,7 +277,7 @@ class MontagemTest extends TestCase
 
         $post->refresh();
         $this->assertSame([Post::PUBLISHED, 'VIDEO1', 'REEL1'], [$post->status, $post->facebook_post_id, $post->instagram_reel_id]);
-        Http::assertSent(fn ($r) => str_ends_with($r->url(), '/IG/media') && $r['share_to_feed'] === 'true' && $r['thumb_offset'] === '1500');
+        Http::assertSent(fn ($r) => str_ends_with($r->url(), '/IG/media') && $r['share_to_feed'] === 'true' && $r['thumb_offset'] === '2000');
         Http::assertSent(fn ($r) => str_ends_with($r->url(), '/PAGE/videos') && str_contains($r->body(), 'video-falso') && str_contains($r->body(), 'Legenda'));
         Http::assertNotSent(fn ($r) => str_ends_with($r->url(), '/PAGE/photos'));
     }

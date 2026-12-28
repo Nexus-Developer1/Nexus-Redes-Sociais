@@ -1351,23 +1351,23 @@ a.nivel:hover { text-decoration: underline; filter: brightness(.96); }
 .mt-botao:disabled { opacity: .35; cursor: default; }
 @media (max-width: 560px) { .mt-cena { flex-wrap: wrap; } .mt-corpo { flex: 1 1 calc(100% - 100px); } .mt-acoes { flex-direction: row; width: 100%; justify-content: flex-end; } }
 
-/* O ensaio: as telas do vídeo final (public/modelos/montagem.css), à escala do palco. */
+/* O ensaio: o que o motor desenha (public/modelos/montagem-motor.js), à escala do palco. */
 .mt-lado { align-items: center; }
 .mt-lado .vista-previa[hidden], .mt-vista[hidden] { display: none; }
 .mt-vista { flex: 1; min-height: 0; width: 100%; display: flex; flex-direction: column; align-items: center; gap: 10px; }
 .mt-palco { container-type: size; position: relative; height: min(100%, 72vh); flex: 0 1 auto; aspect-ratio: 9 / 16; max-width: 100%; border-radius: 12px; overflow: hidden; background: #03180C; box-shadow: 0 6px 24px rgba(0,0,0,.18); color: #fff; }
 .mt-vista[data-vista=ensaio] .mt-palco { height: calc(100% - 80px); }
 .mt-tela { position: absolute; top: 0; left: 0; width: 1080px; height: 1920px; transform-origin: 0 0; overflow: hidden; }
-.mt-camada, .mt-cheia, .tela.mt-cheia { position: absolute; inset: 0; width: 1080px; height: 1920px; }
-.mt-camada { overflow: hidden; }
-.mt-move { transform-origin: 0 0; will-change: transform; }
-.mt-cheia.moldura { background: none; border-radius: 0; box-shadow: none; } /* a .moldura do editor dos posts e o .cartao do suite.css são outros */
-.mt-cheia.cartao { border: 0; border-radius: 0; box-shadow: none; padding: 0; margin: 0; }
-.mt-estilos { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+.mt-estilos { grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); }
+.mt-estilos .reel-estilo { padding: 6px 6px 9px; gap: 7px; }
+.mt-estilos span { display: flex; flex-direction: column; gap: 2px; padding: 0 4px; }
+/* oito momentos do estilo, lado a lado; o escolhido e o que está debaixo do rato mexem-se */
+.mt-amostra { display: block; aspect-ratio: 9 / 11; border-radius: 7px; background: #0B1A10 14.2857% 78% / 800% auto no-repeat; }
+.mt-estilos .reel-estilo:hover .mt-amostra, .mt-estilos .reel-estilo:has(input:checked) .mt-amostra { animation: mt-amostra 4.8s steps(8, jump-none) infinite; }
+@keyframes mt-amostra { from { background-position-x: 0%; } to { background-position-x: 100%; } }
+@media (prefers-reduced-motion: reduce) { .mt-estilos .reel-estilo .mt-amostra { animation: none !important; } }
 .mt-baralhar { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; }
 .mt-baralhar small { color: var(--texto-medio); font-size: .8125rem; }
-.mt-logotipo { z-index: 50; } .mt-tela > .faixa { position: absolute; top: 0; left: 0; z-index: 51; } .mt-clarao { z-index: 40; background: #fff; opacity: 0; pointer-events: none; }
-.mt-tela [hidden] { display: none; }
 .mt-palco-vazio { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; padding: 20px; text-align: center; font-size: 14px; color: #A7C4B2; }
 .mt-nota { color: var(--texto-medio); font-size: 12.5px; }
 .mt-final { display: block; max-width: 100%; max-height: 100%; min-height: 0; border-radius: 12px; background: #0B1A10; box-shadow: 0 6px 24px rgba(0,0,0,.18); }

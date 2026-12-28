@@ -31,7 +31,7 @@
 
   function contas() {
     var d = ler();
-    var s = window.EnsaioMontagem.linha(M, d, itens, ritmo()).total / 30;
+    var s = window.MontagemMotor.linha(M, d, itens, ritmo()).total / 30;
     var demais = s > M.maxSegundos;
     $('mt-total').textContent = cenas.length ? tempo(s) + (demais ? ' · o máximo é ' + tempo(M.maxSegundos) : '') : '';
     $('mt-total').classList.toggle('demais', demais);
@@ -117,7 +117,7 @@
         o.value = k; o.selected = k === c.enquadramento;
         quadro.appendChild(o);
       });
-      if (M.estilos[estilo()].moldura) { quadro.disabled = true; quadro.value = 'inteiro'; quadro.title = 'Neste estilo tudo aparece em molduras'; }
+      if (!M.estilos[estilo()].quadro) { quadro.disabled = true; quadro.title = 'Neste estilo é o próprio estilo que recorta as imagens'; }
       quadro.addEventListener('change', function () { c.enquadramento = quadro.value; contas(); mostra(n); });
       var enq = campo('Enquadramento', quadro);
       enq.classList.add('mt-enquadramento');

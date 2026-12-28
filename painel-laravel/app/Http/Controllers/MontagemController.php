@@ -107,7 +107,7 @@ class MontagemController extends Controller
         $pronto = $i->estado === ImagemBiblioteca::PRONTO;
 
         return ['id' => $i->id, 'video' => $i->eVideo(), 'pronto' => $pronto, 'descricao' => (string) $i->descricao,
-            'url' => $pronto ? $i->url() : '', 'miniatura' => $pronto ? $i->miniaturaUrl() : '', 'duracao' => (float) $i->duracao,
+            'url' => $pronto ? $i->url() : '', 'miniatura' => $pronto ? $i->miniaturaUrl() : '', 'capa' => $pronto ? $i->capaUrl() : '', 'duracao' => (float) $i->duracao,
             'razao' => $pronto ? round($i->razao(), 3) : 1.0];
     }
 

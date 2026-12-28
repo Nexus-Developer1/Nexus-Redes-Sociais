@@ -3,15 +3,19 @@
 namespace Tests\Feature;
 
 use App\Models\ImagemBiblioteca;
+use App\Models\Post;
 use App\Services\MontagemVideo;
 use App\Services\RitmoMusica;
 use App\Support\LinhaMontagem;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Collection;
 use Tests\TestCase;
 
-/** Os cortes das montagens (28 dez, "mais dinâmica"): os tempos, as transições e a batida da música. */
+/** Os cortes das montagens (28 dez, "mais dinâmica"): os tempos e a batida da música. */
 class LinhaMontagemTest extends TestCase
 {
+    use RefreshDatabase;
+
     /** Três cenas de 2 s: as duas primeiras são fotos, a última é um vídeo com 5 s. */
     private function linha(array $resto = [], ?array $ritmo = null, array $ultima = []): array
     {
@@ -28,9 +32,6 @@ class LinhaMontagemTest extends TestCase
 
         $this->assertSame([0, 60, 120, 180, 240], array_column($l['partes'], 'de'));
         $this->assertSame([330, null, 2.0, 0.0], [$l['total'], $l['batida'], $l['compasso'], $l['musica']]);
-        $this->assertSame([null, 'flash', 'zoom', 'cima', 'faixas'], array_column($l['partes'], 'transicao'));
-        // as duas partes de uma transição veem-se ao mesmo tempo, metade para cada lado do corte
-        $this->assertSame([55, 65], [$l['partes'][2]['entra'] - 60, $l['partes'][1]['sai'] - 60]);
     }
 
     public function test_com_musica_os_cortes_caem_na_batida(): void
@@ -56,58 +57,32 @@ class LinhaMontagemTest extends TestCase
         $this->assertEqualsWithDelta(1.0, $fim($this->linha([], null, ['inicio' => 4.0, 'duracao' => 1.0, 'texto' => 'uma frase com dez palavras para se ler com calma'])), 0.04);
     }
 
-    public function test_as_transicoes_encolhem_nas_cenas_muito_curtas(): void
+    public function test_os_estilos_sao_os_do_motor_e_tem_amostra(): void
     {
-        $l = $this->linha([], null, ['duracao' => 0.5]);
-        $p = $l['partes'][2];
+        // O motor desenha o ensaio e o vídeo: um estilo que ele não conheça não dava vídeo nenhum.
+        $motor = file_get_contents(public_path('modelos/montagem-motor.js'));
+        $estilos = substr($motor, strpos($motor, 'var ESTILOS = {'));
+        preg_match_all('/^    (\w+): function \(g, x\)/m', $estilos, $m);
 
-        $this->assertSame(3, $p['de'] - $p['entra']);
-    }
-
-    public function test_a_frase_entra_aos_bocados(): void
-    {
-        $this->assertSame(['Um ano', 'cheio', 'de projetos'], LinhaMontagem::blocos('Um ano cheio de projetos', 3));
-        $this->assertSame(['Um ano cheio de projetos'], LinhaMontagem::blocos('Um ano cheio de projetos', 1));
-        $this->assertSame([[], []], [LinhaMontagem::blocos(' ', 1), LinhaMontagem::blocos('', 3)]);
-    }
-
-    public function test_cada_estilo_so_usa_efeitos_que_existem(): void
-    {
+        $this->assertSame(array_keys(LinhaMontagem::ESTILOS), $m[1]);
         $this->assertArrayHasKey(MontagemVideo::vazia()['estilo'], LinhaMontagem::ESTILOS);
-        $campos = array_keys(LinhaMontagem::ESTILOS['dinamico']);
-        foreach (LinhaMontagem::ESTILOS as $estilo) {
-            $this->assertSame($campos, array_keys($estilo));
-            $this->assertContains($estilo['frases'], ['bocados', 'suave', 'corte']);
-            $this->assertContains($estilo['abertura'], ['rajada', 'mosaico', 'cartao']);
-            foreach ([$estilo['primeira'], ...$estilo['transicoes']] as $t) {
-                $this->assertArrayHasKey($t, LinhaMontagem::TRANSICOES);
-            }
-            foreach ($estilo['movimentos'] as $m) {
-                $this->assertArrayHasKey($m, LinhaMontagem::MOVIMENTOS);
-            }
+        foreach (array_keys(LinhaMontagem::ESTILOS) as $estilo) {
+            $this->assertFileExists(public_path("img/estilos/{$estilo}.jpg"));
         }
     }
 
-    public function test_baralhar_muda_a_ordem_dos_efeitos_mas_nao_os_tempos(): void
+    public function test_as_montagens_antigas_ficam_com_o_estilo_mais_parecido(): void
     {
-        $l = array_map(fn (int $v) => $this->linha(['variacao' => $v]), [0, 1, 2]);
-
-        $this->assertSame(['esquerda', 'zoom', 'cima'], array_slice(array_column($l[0]['partes'], 'transicao'), -3));
-        $this->assertNotSame(array_column($l[0]['partes'], 'transicao'), array_column($l[1]['partes'], 'transicao'));
-        $this->assertNotSame(array_column($l[0]['partes'], 'movimento'), array_column($l[2]['partes'], 'movimento'));
-        $this->assertSame(array_column($l[0]['partes'], 'de'), array_column($l[1]['partes'], 'de'));
-        // em qualquer variação, a lista é toda usada antes de se repetir
-        foreach (range(0, 20) as $v) {
-            $this->assertCount(7, array_unique(array_map(fn (int $i) => LinhaMontagem::vez($i, 7, $v), range(0, 6))));
+        $ids = [];
+        foreach (['energico' => 'batida', 'neon' => 'tres', 'calmo' => 'cinema', 'album' => 'album'] as $antigo => $novo) {
+            $post = Post::create(['title' => $antigo, 'networks' => ['Reels'], 'status' => Post::CREATING, 'montagem' => ['estilo' => $antigo, 'variacao' => 7] + MontagemVideo::vazia()]);
+            $ids[$post->id] = $novo;
         }
-    }
+        (require database_path('migrations/2026_12_28_000004_estilos_novos_das_montagens.php'))->up();
 
-    public function test_no_estilo_album_tudo_aparece_em_molduras(): void
-    {
-        $cena = ['enquadramento' => 'centro'];
-        $this->assertTrue(LinhaMontagem::inteiro(['estilo' => 'album'], $cena));
-        $this->assertFalse(LinhaMontagem::inteiro(['estilo' => 'dinamico'], $cena));
-        $this->assertTrue(LinhaMontagem::inteiro(['estilo' => 'dinamico'], ['enquadramento' => 'inteiro']));
+        foreach ($ids as $id => $novo) {
+            $this->assertSame([$novo, 7], [Post::find($id)->montagem['estilo'], Post::find($id)->montagem['variacao']]);
+        }
     }
 
     public function test_descobre_a_batida_e_a_parte_forte_de_uma_musica(): void

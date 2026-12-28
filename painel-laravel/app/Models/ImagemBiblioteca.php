@@ -77,6 +77,12 @@ class ImagemBiblioteca extends Model
         return asset('imagens-posts/biblioteca/'.$this->ficheiro);
     }
 
+    /** A imagem de capa de um vídeo, em tamanho grande ("" nas fotos). */
+    public function capaUrl(): string
+    {
+        return $this->eVideo() && $this->capa ? asset('imagens-posts/biblioteca/'.$this->capa) : '';
+    }
+
     /** Para a grelha da biblioteca: as fotos em miniatura; logótipos e produtos (PNG transparentes) como estão. */
     public function miniaturaUrl(): string
     {
