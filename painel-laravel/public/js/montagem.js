@@ -23,9 +23,10 @@
   function mudou() { form.dispatchEvent(new Event('input', { bubbles: true })); }
 
   // ---------- as cenas ----------
+  var variacao = M.dados.variacao || 0;
   function ler() {
     return { cenas: cenas, abertura: $('mt-abertura').value.trim(), fecho: $('mt-fecho').checked,
-      musica: $('mt-musica').value ? Number($('mt-musica').value) : null, som: $('mt-som').checked, estilo: estilo(), ritmo: $('mt-ritmo').checked };
+      musica: $('mt-musica').value ? Number($('mt-musica').value) : null, som: $('mt-som').checked, estilo: estilo(), ritmo: $('mt-ritmo').checked, variacao: variacao };
   }
 
   function contas() {
@@ -116,6 +117,7 @@
         o.value = k; o.selected = k === c.enquadramento;
         quadro.appendChild(o);
       });
+      if (M.estilos[estilo()].moldura) { quadro.disabled = true; quadro.value = 'inteiro'; quadro.title = 'Neste estilo tudo aparece em molduras'; }
       quadro.addEventListener('change', function () { c.enquadramento = quadro.value; contas(); mostra(n); });
       var enq = campo('Enquadramento', quadro);
       enq.classList.add('mt-enquadramento');
@@ -209,6 +211,11 @@
       desenha();
       if (cenas.length) toca();
     });
+  });
+  $('mt-baralhar').addEventListener('click', function () {
+    variacao = (variacao + 1) % M.variacoes;
+    mudou(); contas();
+    if (cenas.length) toca();
   });
   $('mt-abertura').addEventListener('input', function () {
     if (!this.value.trim()) return mostra(0);

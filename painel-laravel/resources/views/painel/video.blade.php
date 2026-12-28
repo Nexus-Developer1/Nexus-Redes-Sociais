@@ -98,12 +98,14 @@
             <section class="bloco">
                 <h2><span class="passo">2</span> Estilo, abertura e música</h2>
                 {{-- 28 dez ("mais dinâmica"): o ritmo dos cortes, os movimentos e as transições (App\Support\LinhaMontagem) --}}
-                <div class="reel-estilos" role="radiogroup" aria-label="Estilo do vídeo">
+                <div class="reel-estilos mt-estilos" role="radiogroup" aria-label="Estilo do vídeo">
                     @foreach (\App\Support\LinhaMontagem::ESTILOS as $chave => $e)
                         <label class="reel-estilo"><input type="radio" name="mt-estilo" value="{{ $chave }}" @checked($montagem['estilo'] === $chave)>
                             <b>{{ $e['nome'] }}</b><small>{{ $e['descricao'] }}</small></label>
                     @endforeach
                 </div>
+                <div class="mt-baralhar"><button type="button" class="chip" id="mt-baralhar">🎲 Baralhar efeitos</button>
+                    <small>O mesmo estilo com outra ordem de transições e movimentos.</small></div>
                 <label>Título da abertura <small>aparece sozinho no início; vazio = começa logo no primeiro vídeo</small>
                     <input id="mt-abertura" maxlength="{{ \App\Services\MontagemVideo::MAX_TEXTO }}" placeholder="Ex.: O nosso 2026" value="{{ $montagem['abertura'] }}">
                 </label>
@@ -239,6 +241,7 @@ window.MONTAGEM = {{ Js::from([
     'movimentos' => \App\Support\LinhaMontagem::MOVIMENTOS,
     'entradas' => \App\Support\LinhaMontagem::ENTRADAS,
     'ler' => \App\Support\LinhaMontagem::LER,
+    'variacoes' => \App\Services\MontagemVideo::VARIACOES,
     'minCena' => \App\Services\MontagemVideo::MIN_CENA,
     'abertura' => \App\Services\MontagemVideo::SEGUNDOS_ABERTURA,
     'fecho' => \App\Services\MontagemVideo::SEGUNDOS_FECHO,

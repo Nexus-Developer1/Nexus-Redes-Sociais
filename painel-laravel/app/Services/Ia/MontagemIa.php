@@ -6,6 +6,7 @@ use App\Models\ImagemBiblioteca;
 use App\Services\MontagemVideo;
 use App\Services\PostRenderer;
 use App\Support\Ffmpeg;
+use App\Support\LinhaMontagem;
 use App\Support\PortuguesPt;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\File;
@@ -153,8 +154,8 @@ class MontagemIa
 
     private function instrucoes(int $segundos, string $estilo): string
     {
-        $ritmo = ['calmo' => 'entre 2.5 e 5 segundos (as fotos, 3)', 'energico' => 'entre 0.8 e 2 segundos (as fotos, 1.2): cortes muito rápidos'][$estilo]
-            ?? 'entre 1.5 e 3 segundos (as fotos, 2)';
+        $foto = LinhaMontagem::ESTILOS[$estilo]['foto'];
+        $ritmo = 'entre '.round(max(0.7, $foto * 0.7), 1).' e '.round($foto * 1.6, 1)." segundos (as fotos, {$foto})";
         $empresa = InstrucoesIa::EMPRESA;
         $cartoes = MontagemVideo::SEGUNDOS_ABERTURA + MontagemVideo::SEGUNDOS_FECHO;
 

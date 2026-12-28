@@ -66,15 +66,19 @@ class LinhaMontagemTest extends TestCase
 
     public function test_a_frase_entra_aos_bocados(): void
     {
-        $this->assertSame(['Um ano', 'cheio', 'de projetos'], LinhaMontagem::blocos('Um ano cheio de projetos', 'dinamico'));
-        $this->assertSame(['Um ano cheio de projetos'], LinhaMontagem::blocos('Um ano cheio de projetos', 'calmo'));
-        $this->assertSame([[], []], [LinhaMontagem::blocos(' ', 'calmo'), LinhaMontagem::blocos('', 'energico')]);
+        $this->assertSame(['Um ano', 'cheio', 'de projetos'], LinhaMontagem::blocos('Um ano cheio de projetos', 3));
+        $this->assertSame(['Um ano cheio de projetos'], LinhaMontagem::blocos('Um ano cheio de projetos', 1));
+        $this->assertSame([[], []], [LinhaMontagem::blocos(' ', 1), LinhaMontagem::blocos('', 3)]);
     }
 
-    public function test_um_estilo_que_nao_existe_passa_a_dinamico(): void
+    public function test_cada_estilo_so_usa_efeitos_que_existem(): void
     {
-        $this->assertSame('dinamico', MontagemVideo::vazia()['estilo']);
+        $this->assertArrayHasKey(MontagemVideo::vazia()['estilo'], LinhaMontagem::ESTILOS);
+        $campos = array_keys(LinhaMontagem::ESTILOS['dinamico']);
         foreach (LinhaMontagem::ESTILOS as $estilo) {
+            $this->assertSame($campos, array_keys($estilo));
+            $this->assertContains($estilo['frases'], ['bocados', 'suave', 'corte']);
+            $this->assertContains($estilo['abertura'], ['rajada', 'mosaico', 'cartao']);
             foreach ([$estilo['primeira'], ...$estilo['transicoes']] as $t) {
                 $this->assertArrayHasKey($t, LinhaMontagem::TRANSICOES);
             }
@@ -82,6 +86,28 @@ class LinhaMontagemTest extends TestCase
                 $this->assertArrayHasKey($m, LinhaMontagem::MOVIMENTOS);
             }
         }
+    }
+
+    public function test_baralhar_muda_a_ordem_dos_efeitos_mas_nao_os_tempos(): void
+    {
+        $l = array_map(fn (int $v) => $this->linha(['variacao' => $v]), [0, 1, 2]);
+
+        $this->assertSame(['esquerda', 'zoom', 'cima'], array_slice(array_column($l[0]['partes'], 'transicao'), -3));
+        $this->assertNotSame(array_column($l[0]['partes'], 'transicao'), array_column($l[1]['partes'], 'transicao'));
+        $this->assertNotSame(array_column($l[0]['partes'], 'movimento'), array_column($l[2]['partes'], 'movimento'));
+        $this->assertSame(array_column($l[0]['partes'], 'de'), array_column($l[1]['partes'], 'de'));
+        // em qualquer variação, a lista é toda usada antes de se repetir
+        foreach (range(0, 20) as $v) {
+            $this->assertCount(7, array_unique(array_map(fn (int $i) => LinhaMontagem::vez($i, 7, $v), range(0, 6))));
+        }
+    }
+
+    public function test_no_estilo_album_tudo_aparece_em_molduras(): void
+    {
+        $cena = ['enquadramento' => 'centro'];
+        $this->assertTrue(LinhaMontagem::inteiro(['estilo' => 'album'], $cena));
+        $this->assertFalse(LinhaMontagem::inteiro(['estilo' => 'dinamico'], $cena));
+        $this->assertTrue(LinhaMontagem::inteiro(['estilo' => 'dinamico'], ['enquadramento' => 'inteiro']));
     }
 
     public function test_descobre_a_batida_e_a_parte_forte_de_uma_musica(): void

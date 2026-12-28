@@ -1363,7 +1363,9 @@ a.nivel:hover { text-decoration: underline; filter: brightness(.96); }
 .mt-move { transform-origin: 0 0; will-change: transform; }
 .mt-cheia.moldura { background: none; border-radius: 0; box-shadow: none; } /* a .moldura do editor dos posts e o .cartao do suite.css são outros */
 .mt-cheia.cartao { border: 0; border-radius: 0; box-shadow: none; padding: 0; margin: 0; }
-.mt-viva { filter: contrast(1.06) saturate(1.18); }
+.mt-estilos { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+.mt-baralhar { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; }
+.mt-baralhar small { color: var(--texto-medio); font-size: .8125rem; }
 .mt-logotipo { z-index: 50; } .mt-tela > .faixa { position: absolute; top: 0; left: 0; z-index: 51; } .mt-clarao { z-index: 40; background: #fff; opacity: 0; pointer-events: none; }
 .mt-tela [hidden] { display: none; }
 .mt-palco-vazio { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; padding: 20px; text-align: center; font-size: 14px; color: #A7C4B2; }

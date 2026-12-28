@@ -86,7 +86,7 @@ class PostEditorController extends Controller
     {
         $post = Post::create([
             'title' => $titulo,
-            'montagem' => MontagemVideo::vazia(),
+            'montagem' => ['variacao' => random_int(0, MontagemVideo::VARIACOES - 1)] + MontagemVideo::vazia(), // cada vídeo com a sua ordem de efeitos
             'networks' => Post::REDES_VIDEO,
             'enviar_parceiros' => false, // o email não leva vídeos
             'scheduled_at' => $quando,
