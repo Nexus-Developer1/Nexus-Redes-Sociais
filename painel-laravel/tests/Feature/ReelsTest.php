@@ -91,6 +91,18 @@ class ReelsTest extends TestCase
         $this->assertSame(0, Musica::count());
     }
 
+    public function test_os_editores_carregam_uma_musica_e_recebem_na_para_a_escolher(): void
+    {
+        $this->actingAs($this->user)->get(route('posts.edit', $this->novoPost()))->assertOk()->assertSee('data-musica-para="[name=reel_musica]"', false);
+
+        $r = $this->postJson(route('musicas.store'), ['nome' => 'Ritmo alegre', 'ficheiro' => $this->mp3()])->assertCreated();
+
+        $m = Musica::sole();
+        $r->assertExactJson(['id' => $m->id, 'nome' => 'Ritmo alegre', 'url' => $m->url()]);
+        $this->postJson(route('musicas.store'), ['nome' => 'Falsa', 'ficheiro' => UploadedFile::fake()->create('x.txt', 1)])
+            ->assertJsonValidationErrors('ficheiro');
+    }
+
     public function test_o_editor_guarda_a_animacao_a_duracao_e_a_musica(): void
     {
         $this->actingAs($this->user)->post(route('musicas.store'), ['nome' => 'Ritmo', 'ficheiro' => $this->mp3()]);

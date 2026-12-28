@@ -101,7 +101,7 @@
                     <input id="mt-abertura" maxlength="{{ \App\Services\MontagemVideo::MAX_TEXTO }}" placeholder="Ex.: O nosso 2026" value="{{ $montagem['abertura'] }}">
                 </label>
                 <label class="check"><input type="checkbox" id="mt-fecho" @checked($montagem['fecho'])> Acabar com o logótipo e o site da NEXUS</label>
-                <label>Música <small><a href="{{ route('musicas') }}" target="_blank" rel="noopener">ouvir e adicionar músicas</a></small>
+                <label>Música
                     <select id="mt-musica">
                         <option value="">Sem música</option>
                         @foreach ($musicas as $m)
@@ -109,6 +109,7 @@
                         @endforeach
                     </select>
                 </label>
+                <x-carregar-musica para="#mt-musica" />
                 <label class="check"><input type="checkbox" id="mt-som" @checked($montagem['som'])> Manter o som dos vídeos <small>(a música fica mais baixa)</small></label>
             </section>
 

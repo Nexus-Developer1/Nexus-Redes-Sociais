@@ -316,7 +316,7 @@
                                     @endforeach
                                 </select>
                             </label>
-                            <label>Música <small><a href="{{ route('musicas') }}" target="_blank" rel="noopener">ouvir e adicionar músicas</a></small>
+                            <label>Música
                                 <select name="reel_musica">
                                     <option value="">Sem música</option>
                                     @foreach (\App\Models\Musica::orderBy('nome')->get() as $m)
@@ -325,6 +325,7 @@
                                 </select>
                             </label>
                         </div>
+                        <x-carregar-musica para="[name=reel_musica]" />
                         <p class="origem">A capa do Reel é o post completo (o fim do vídeo). O vídeo refaz-se ao carregar em “Guardar e gerar imagem”.</p>
                     </fieldset>
                 @endif

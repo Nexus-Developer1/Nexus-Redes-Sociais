@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Musica;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\File;
@@ -24,7 +25,7 @@ class MusicasController extends Controller
         return view('painel.musicas', ['musicas' => Musica::with('user')->latest()->get()]);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request): RedirectResponse|JsonResponse
     {
         $data = $request->validate([
             'nome' => ['required', 'string', 'max:120'],
@@ -41,7 +42,10 @@ class MusicasController extends Controller
         $nome = Str::random(24).'.'.self::TIPOS[$ficheiro->getMimeType()];
         File::ensureDirectoryExists(Musica::pasta());
         $ficheiro->move(Musica::pasta(), $nome);
-        Musica::create(['nome' => $data['nome'], 'origem' => $data['origem'] ?? null, 'ficheiro' => $nome, 'user_id' => $request->user()->id]);
+        $musica = Musica::create(['nome' => $data['nome'], 'origem' => $data['origem'] ?? null, 'ficheiro' => $nome, 'user_id' => $request->user()->id]);
+        if ($request->expectsJson()) {
+            return response()->json(['id' => $musica->id, 'nome' => $musica->nome, 'url' => $musica->url()], 201); // carregada num editor
+        }
 
         return back()->with('ok', 'Música “'.$data['nome'].'” adicionada. Já pode escolhê-la nos Reels.');
     }

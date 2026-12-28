@@ -1260,8 +1260,8 @@ a.nivel:hover { text-decoration: underline; filter: brightness(.96); }
 .reel-opcoes legend { font-weight: 600; font-size: .875rem; padding: 0 6px; }
 .reel-opcoes .origem { margin: 0; }
 .reel-estilos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.reel-estilo { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border: 1px solid var(--borda); border-radius: 10px; cursor: pointer; font-size: .875rem; }
-.reel-estilo input { position: absolute; opacity: 0; pointer-events: none; }
+.reel-estilo { position: relative; display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border: 1px solid var(--borda); border-radius: 10px; cursor: pointer; font-size: .875rem; }
+.reel-estilo input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; pointer-events: none; }
 .reel-estilo small { color: var(--texto-medio); font-size: .75rem; line-height: 1.3; }
 .reel-estilo:has(input:checked) { border-color: var(--verde-600); background: var(--verde-50); box-shadow: 0 0 0 1px var(--verde-600); }
 .reel-estilo:has(input:focus-visible) { outline: 2px solid var(--verde-600); outline-offset: 2px; }
@@ -1418,3 +1418,10 @@ a.nivel:hover { text-decoration: underline; filter: brightness(.96); }
 .mt-ia-fim .chip { flex: none; }
 .mt-cenas[inert] { opacity: .55; }
 @media (max-width: 560px) { .mt-ia-linha { flex-wrap: wrap; } .editor-campos .mt-ia-linha input { flex: 1 1 100%; } }
+
+/* Carregar uma música do computador, por baixo da lista das músicas */
+.musica-carregar { display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+.musica-carregar > div { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.musica-carregar > input[hidden] { display: none !important; }
+.musica-carregar small { color: var(--texto-medio); font-size: 12.5px; }
+.musica-carregar small.erro { color: var(--perigo-600); }
