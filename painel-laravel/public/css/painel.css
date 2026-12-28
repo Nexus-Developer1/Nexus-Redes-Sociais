@@ -1232,7 +1232,7 @@ a.nivel:hover { text-decoration: underline; filter: brightness(.96); }
   .pagina-criar .tipos-grupos .tipo-cartao { container-type: size; flex-direction: row; gap: 14px; padding: 12px; min-height: 0; }
   .pagina-criar .tipos-grupos .tipo-miniatura { flex: none; width: min(55cqw, (100cqh - 24px) * .8); height: auto; aspect-ratio: 4 / 5; border-radius: 8px; }
   .pagina-criar .tipos-grupos .tipo-texto { flex: 1; padding: 2px 0 0; gap: 6px; }
-  .pagina-criar .tipos-grupos .tipo-texto b { font-size: 1.1rem; line-height: 1.25; }
+  .pagina-criar .tipos-grupos .tipo-texto b { font-size: 1rem; line-height: 1.25; }
   .pagina-criar .tipos-grupos .tipo-texto small { font-size: .875rem; line-height: 1.45; }
 }
 /* o visto fica no canto da miniatura (está dentro dela) */
@@ -1247,6 +1247,13 @@ a.nivel:hover { text-decoration: underline; filter: brightness(.96); }
   .pagina-criar .tipos-grupos .tipo-miniatura { width: min(100cqw - 24px, (100cqh - 24px - 112px) * .8); }
   .pagina-criar .tipos-grupos .tipo-texto { flex: none; width: 100%; min-height: 100px; text-align: center; }
 }
+
+/* Formato "Vídeo" (28 dez): três formatos lado a lado; o nome e o botão ficam com menos largura */
+.formato-desenho--video i { display: flex; align-items: center; justify-content: center; color: #fff; }
+.formato-desenho--video svg { width: 16px; height: 16px; }
+.pagina-criar .tipos-grelha--formato { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 900px) { .pagina-criar .tipos-grelha--formato { grid-template-columns: minmax(0, 1fr); } }
+@media (min-width: 1500px) { .criar-baixo { grid-template-columns: minmax(0, 5fr) minmax(0, 3fr); } }
 
 /* ---------- Reels (17 dez): opções no editor e página das músicas ---------- */
 .reel-opcoes { border: 1px solid var(--borda); border-radius: 12px; padding: 12px 14px 10px; margin: 12px 0 0; display: flex; flex-direction: column; gap: 10px; }

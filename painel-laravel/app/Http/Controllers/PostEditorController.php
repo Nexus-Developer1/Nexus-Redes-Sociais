@@ -39,7 +39,7 @@ class PostEditorController extends Controller
             'modelo' => ['required', Rule::in(PostRenderer::MODELOS)],
             'title' => ['required', 'string', 'max:150'],
             'data' => ['nullable', 'date_format:Y-m-d'],
-            'formato' => ['nullable', 'in:imagem,carrossel'],
+            'formato' => ['nullable', 'in:imagem,carrossel,video'],
         ], ['title.required' => 'Dê um nome ao post (só aparece no painel).']);
 
         $design = PostRenderer::exemplo($data['modelo']);
@@ -49,6 +49,8 @@ class PostEditorController extends Controller
             }
             $design = self::comoCarrossel($design);
         }
+        // Vídeo: o post de sempre, com os Reels já marcados (o servidor faz o vídeo ao gerar a imagem).
+        $video = ($data['formato'] ?? '') === 'video';
         $quando = ! empty($data['data']) ? Carbon::parse($data['data'].' 10:00') : null;
         if ($quando && $data['modelo'] === 'aviso') {
             $design = AvisoDatas::para($quando) + $design; // data e "Voltamos na…" do dia do post, não os do exemplo
@@ -57,7 +59,7 @@ class PostEditorController extends Controller
         $post = Post::create([
             'title' => $data['title'],
             'design' => $design,
-            'networks' => ['Instagram', 'Stories', 'Facebook', 'LinkedIn'],
+            'networks' => $video ? Post::NETWORKS : ['Instagram', 'Stories', 'Facebook', 'LinkedIn'],
             'scheduled_at' => $quando,
             'status' => Post::CREATING,
             'source' => 'Criado no painel por '.$request->user()->name,
@@ -65,7 +67,9 @@ class PostEditorController extends Controller
         $post->reviews()->create(['user_id' => $request->user()->id, 'action' => 'created']);
 
         return redirect()->route('posts.edit', $post)
-            ->with('ok', 'Post criado a partir do modelo. Mude os textos e carregue em “Guardar e gerar imagem”.');
+            ->with('ok', $video
+                ? 'Post com vídeo criado. Mude os textos, escolha a animação e a música no passo “Publicação” e carregue em “Guardar e gerar imagem”.'
+                : 'Post criado a partir do modelo. Mude os textos e carregue em “Guardar e gerar imagem”.');
     }
 
     /** Exemplo de um modelo em carrossel: os pontos do exemplo (ou 3 slides de exemplo) passam a slides. */

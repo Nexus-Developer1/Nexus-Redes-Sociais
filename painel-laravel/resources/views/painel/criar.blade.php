@@ -95,10 +95,17 @@
                     <span class="tipo-texto"><b>Imagem única</b><small>Uma só imagem, no tipo escolhido.</small></span>
                     <svg class="tipo-visto" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>
                 </label>
-                <label class="tipo-cartao tipo-cartao--formato" data-carrossel>
+                <label class="tipo-cartao tipo-cartao--formato" data-formato-carrossel>
                     <input type="radio" name="formato" value="carrossel" @checked(old('formato') === 'carrossel')>
                     <span class="formato-desenho formato-desenho--carrossel" aria-hidden="true"><i></i><i></i><i></i></span>
                     <span class="tipo-texto"><b>Carrossel</b><small>Capa, um slide por ponto e os contactos. Não há para avisos e eventos.</small></span>
+                    <svg class="tipo-visto" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>
+                </label>
+                {{-- Vídeo (28 dez, a pedido): o post animado, com a rede "Reels" já marcada --}}
+                <label class="tipo-cartao tipo-cartao--formato">
+                    <input type="radio" name="formato" value="video" @checked(old('formato') === 'video')>
+                    <span class="formato-desenho formato-desenho--video" aria-hidden="true"><i><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></i></span>
+                    <span class="tipo-texto"><b>Vídeo</b><small>O post animado, com 10 ou 15 segundos e música, para os Reels.</small></span>
                     <svg class="tipo-visto" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>
                 </label>
             </div>
@@ -121,7 +128,7 @@
 <script>
 // Avisos e eventos não têm carrossel: a opção fica desligada para esses tipos.
 (function () {
-    var opcao = document.querySelector('[data-carrossel] input');
+    var opcao = document.querySelector('[data-formato-carrossel] input');
     function atualiza() {
         var tipo = (document.querySelector('input[name=modelo]:checked') || {}).value;
         var semCarrossel = tipo === 'aviso' || tipo === 'evento';

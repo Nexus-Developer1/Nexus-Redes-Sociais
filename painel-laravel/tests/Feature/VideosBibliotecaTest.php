@@ -150,6 +150,15 @@ class VideosBibliotecaTest extends TestCase
         $this->get('/biblioteca')->assertOk()->assertSee('Não foi possível preparar')->assertSee('Invalid data');
     }
 
+    public function test_criar_post_em_video_marca_os_reels(): void
+    {
+        $this->actingAs($this->user)->get(route('posts.create'))->assertOk()->assertSee('value="video"', false);
+        $this->post(route('posts.store'), ['modelo' => 'aviso', 'title' => 'Feriado', 'formato' => 'video'])->assertRedirect();
+        $this->assertTrue(\App\Models\Post::sole()->temReels());
+        $this->post(route('posts.store'), ['modelo' => 'dica', 'title' => 'Dica', 'formato' => 'imagem'])->assertRedirect();
+        $this->assertFalse(\App\Models\Post::latest('id')->first()->temReels());
+    }
+
     public function test_videos_nao_vao_para_os_campos_dos_posts(): void
     {
         $v = ImagemBiblioteca::create(['tipo' => 'video', 'descricao' => 'Obra', 'ficheiro' => 'video-x.mp4']);
