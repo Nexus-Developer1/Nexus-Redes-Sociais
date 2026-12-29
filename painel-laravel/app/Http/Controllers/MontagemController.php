@@ -34,8 +34,8 @@ class MontagemController extends Controller
         ]);
         $montagem = MontagemVideo::limpar((array) json_decode($data['montagem'], true));
         if (($segundos = MontagemVideo::segundos($montagem)) > MontagemVideo::MAX_SEGUNDOS) {
-            throw ValidationException::withMessages(['montagem' => 'O vídeo tem '.round($segundos)
-                .' segundos e o máximo são '.MontagemVideo::MAX_SEGUNDOS.'. Encurte ou tire algumas cenas.']);
+            throw ValidationException::withMessages(['montagem' => 'O vídeo tem '.gmdate('i:s', (int) ceil($segundos))
+                .' e o máximo são '.(MontagemVideo::MAX_SEGUNDOS / 60).' minutos. Encurte ou tire algumas cenas.']);
         }
 
         $post->fill([

@@ -179,8 +179,12 @@ class MontagemTest extends TestCase
         $foto = $this->item(['tipo' => 'foto', 'ficheiro' => 'foto.jpg', 'duracao' => null]);
         $post = $this->montagem();
 
-        $this->guardar($post, ['cenas' => array_fill(0, 10, ['id' => $foto->id, 'duracao' => 10])])->assertSessionHasErrors('montagem');
+        $this->guardar($post, ['cenas' => array_fill(0, 18, ['id' => $foto->id, 'duracao' => 10])])
+            ->assertSessionHasErrors(['montagem' => 'O vídeo tem 03:03 e o máximo são 3 minutos. Encurte ou tire algumas cenas.']);
         $this->assertNull($post->refresh()->montagem_estado);
+
+        $this->guardar($post, ['cenas' => array_fill(0, 17, ['id' => $foto->id, 'duracao' => 10])])->assertSessionHasNoErrors();
+        $this->assertSame(Post::MONTAGEM_A_FAZER, $post->refresh()->montagem_estado);
     }
 
     public function test_mudar_so_a_legenda_nao_refaz_o_video(): void

@@ -32,4 +32,4 @@ Schedule::command('post:lembrar')->hourly()->between('8:00', '20:00')->withoutOv
 Schedule::command('biblioteca:videos')->everyMinute()->withoutOverlapping(120)->runInBackground();
 
 // Posts em vídeo: faz as montagens guardadas no editor (sem nenhuma por fazer, não faz nada).
-Schedule::command('post:montagens')->everyMinute()->withoutOverlapping(60)->runInBackground();
+Schedule::command('post:montagens')->everyMinute()->withoutOverlapping(120)->runInBackground();

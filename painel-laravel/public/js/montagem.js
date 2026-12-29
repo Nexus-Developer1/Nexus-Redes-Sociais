@@ -35,6 +35,7 @@
     var demais = s > M.maxSegundos;
     $('mt-total').textContent = cenas.length ? tempo(s) + (demais ? ' · o máximo é ' + tempo(M.maxSegundos) : '') : '';
     $('mt-total').classList.toggle('demais', demais);
+    $('mt-comprido').hidden = s <= M.segundosReels || demais;
     $('mt-vazio').hidden = cenas.length > 0;
     $('mt-tocar').disabled = !cenas.length;
     $('mt-adicionar').disabled = cenas.length >= M.maxCenas;

@@ -28,8 +28,14 @@ class MontagemVideo
 {
     public const MAX_CENAS = 20;
 
-    /** Mais do que isto e o Instagram mostra menos o Reel (e o servidor demora mais a fazê-lo). */
-    public const MAX_SEGUNDOS = 90;
+    /** Três minutos (29 dez, a pedido; eram 90 s). Cada segundo de vídeo custa vários ao servidor. */
+    public const MAX_SEGUNDOS = 180;
+
+    /** A partir daqui o Instagram pode deixar de o mostrar no separador Reels (fica no perfil e no feed): o editor avisa. */
+    public const SEGUNDOS_REELS = 90;
+
+    /** O Instagram recusa vídeos com mais de 300 MB: nos compridos a qualidade máxima baixa para caber. */
+    private const MAX_MEGABITS = 2200;
 
     public const MIN_CENA = 0.5;
 
@@ -333,10 +339,11 @@ class MontagemVideo
         }
         $filtros[] = $sons.'amix=inputs='.($n - 1).':duration=first:normalize=0,alimiter=limit=0.95[som]';
 
+        $megabits = min(14, (int) floor(self::MAX_MEGABITS / (float) $s));
         $video = "{$sessao}/montagem.mp4";
         $this->ffmpeg([...$entradas, '-filter_complex', implode(';', $filtros), '-map', '[v]', '-map', '[som]',
             '-frames:v', (string) $linha['total'], '-r', (string) $fps, '-threads', '3',
-            '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '19', '-maxrate', '14M', '-bufsize', '28M', '-g', '60', '-pix_fmt', 'yuv420p',
+            '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '19', '-maxrate', "{$megabits}M", '-bufsize', (2 * $megabits).'M', '-g', '60', '-pix_fmt', 'yuv420p',
             '-color_primaries', 'bt709', '-color_trc', 'bt709', '-colorspace', 'bt709',
             '-c:a', 'aac', '-b:a', '160k', '-ar', '48000', '-t', $s, '-movflags', '+faststart', $video], $video, 'Não consegui juntar o vídeo.');
         $capa = "{$sessao}/capa.png";
@@ -348,7 +355,7 @@ class MontagemVideo
     {
         // Com menos prioridade: o servidor é partilhado com as outras apps.
         $calma = PHP_OS_FAMILY === 'Windows' ? [] : ['nice', '-n', '15'];
-        $r = Process::timeout(600)->run([...$calma, Ffmpeg::caminho(), '-y', '-nostdin', '-hide_banner', '-loglevel', 'error', '-filter_threads', '2', ...$argumentos]);
+        $r = Process::timeout(1500)->run([...$calma, Ffmpeg::caminho(), '-y', '-nostdin', '-hide_banner', '-loglevel', 'error', '-filter_threads', '2', ...$argumentos]);
         if (! $r->successful() || ! is_file($resultado) || filesize($resultado) === 0) {
             Log::error('Montagem: '.$erro, ['ffmpeg' => mb_substr($r->errorOutput(), 0, 2000)]);
             throw new RuntimeException($erro);

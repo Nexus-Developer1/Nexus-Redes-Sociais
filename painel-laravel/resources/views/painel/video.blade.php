@@ -73,6 +73,8 @@
 
             <section class="bloco">
                 <h2><span class="passo">1</span> Vídeos e fotos <span class="mt-total" id="mt-total" aria-live="polite"></span></h2>
+                <p class="origem" id="mt-comprido" hidden>Com mais de {{ \App\Services\MontagemVideo::SEGUNDOS_REELS }} segundos, o Instagram pode não mostrar o vídeo no separador Reels (aparece no feed e no perfil).
+                    O servidor também demora mais: um vídeo de 3 minutos leva cerca de 20 a 30 minutos a fazer.</p>
                 <p class="origem" id="mt-vazio">Escolha os vídeos e as fotos, da biblioteca ou do computador, pela ordem em que devem aparecer.</p>
                 <ol class="mt-cenas" id="mt-cenas"></ol>
                 <button type="button" class="btn btn-contorno" id="mt-adicionar">+ Adicionar vídeos ou fotos</button>
@@ -243,6 +245,7 @@ window.MONTAGEM = {{ Js::from([
     'enquadramentos' => \App\Services\MontagemVideo::ENQUADRAMENTOS,
     'maxCenas' => \App\Services\MontagemVideo::MAX_CENAS,
     'maxSegundos' => \App\Services\MontagemVideo::MAX_SEGUNDOS,
+    'segundosReels' => \App\Services\MontagemVideo::SEGUNDOS_REELS,
     'maxFoto' => \App\Services\MontagemVideo::MAX_FOTO,
     'maxTexto' => \App\Services\MontagemVideo::MAX_TEXTO,
     'estilos' => \App\Support\LinhaMontagem::ESTILOS,

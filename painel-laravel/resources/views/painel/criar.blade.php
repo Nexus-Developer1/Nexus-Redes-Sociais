@@ -90,7 +90,7 @@
                 <li><span class="passo">1</span><div><b>Escolha</b><small>Os vídeos e as fotos da biblioteca, pela ordem que quiser.</small></div></li>
                 <li><span class="passo">2</span><div><b>Corte e escreva</b><small>A parte de cada vídeo que interessa e uma frase por cima, se fizer falta.</small></div></li>
                 <li><span class="passo">3</span><div><b>Junte a música</b><small>Mais um título na abertura e o logótipo no fim.</small></div></li>
-                <li><span class="passo">4</span><div><b>O servidor faz o vídeo</b><small>Ao alto, até {{ \App\Services\MontagemVideo::MAX_SEGUNDOS }} segundos, para o Instagram e o Facebook.</small></div></li>
+                <li><span class="passo">4</span><div><b>O servidor faz o vídeo</b><small>Ao alto, até {{ \App\Services\MontagemVideo::MAX_SEGUNDOS / 60 }} minutos, para o Instagram e o Facebook.</small></div></li>
             </ol>
             <p>A biblioteca tem {{ $videos }} {{ $videos === 1 ? 'vídeo' : 'vídeos' }} e {{ $fotos }} {{ $fotos === 1 ? 'foto' : 'fotos' }}.
                 <a href="{{ route('biblioteca', ['tipo' => 'video']) }}" target="_blank" rel="noopener">Carregar mais ↗</a></p>
