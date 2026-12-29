@@ -21,11 +21,12 @@
                 <div class="aviso erro" role="alert">@foreach ($errors->all() as $e){{ $e }}<br>@endforeach</div>
             @endif
 
-            <form method="POST" action="{{ route('musicas.store') }}" enctype="multipart/form-data" class="bloco bib-adicionar">
+            <form method="POST" action="{{ route('musicas.store') }}" enctype="multipart/form-data" class="bloco bib-adicionar" data-musica-form data-url="{{ route('musicas.bocados') }}" data-csrf="{{ csrf_token() }}"
+                 data-bocado="{{ (int) min(\App\Services\VideosBiblioteca::BOCADO, \Illuminate\Http\UploadedFile::getMaxFilesize()) }}" data-max="{{ \App\Models\Musica::MAX_BYTES }}">
                 @csrf
                 <h2>Adicionar música</h2>
                 <label class="bib-passo">
-                    <span class="bib-rotulo">1. Ficheiro <small>MP3, M4A, AAC, WAV ou OGG, máx. 20 MB</small></span>
+                    <span class="bib-rotulo">1. Ficheiro <small>MP3, M4A, AAC, WAV ou OGG, máx. {{ \App\Models\Musica::MAX_BYTES / 1024 / 1024 }} MB</small></span>
                     <input type="file" name="ficheiro" accept="audio/*" required>
                 </label>
                 <label class="bib-passo">
@@ -37,6 +38,7 @@
                     <input name="origem" maxlength="200" value="{{ old('origem') }}" placeholder="Ex.: Pixabay Music, uso livre sem atribuição">
                 </label>
                 <button type="submit" class="btn btn-principal bib-guardar">Guardar música</button>
+                <small role="status"></small>
                 <p class="nota-musicas">Use só músicas livres de direitos para uso comercial (ex.: Pixabay Music ou a biblioteca de áudio do
                     YouTube). As músicas do próprio Instagram não se podem pôr nos Reels publicados pela API.</p>
             </form>
@@ -69,4 +71,6 @@
         </div>
     </div>
 </div>
+<script src="{{ asset('js/enviar-video.js') }}?v={{ filemtime(public_path('js/enviar-video.js')) }}" defer></script>
+<script src="{{ asset('js/musica.js') }}?v={{ filemtime(public_path('js/musica.js')) }}" defer></script>
 @endsection

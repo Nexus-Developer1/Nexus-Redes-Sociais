@@ -60,6 +60,7 @@ Route::middleware(['auth', 'auth.session'])->group(function () {
     Route::post('/biblioteca/{imagem}/remover', [BibliotecaController::class, 'destroy'])->name('biblioteca.destroy');
     Route::get('/musicas', [MusicasController::class, 'index'])->name('musicas');
     Route::post('/musicas', [MusicasController::class, 'store'])->name('musicas.store');
+    Route::post('/musicas/bocados', [MusicasController::class, 'bocado'])->name('musicas.bocados');
     Route::post('/musicas/{musica}/remover', [MusicasController::class, 'destroy'])->name('musicas.destroy');
     Route::post('/posts/{post}/biblioteca', [BibliotecaController::class, 'usar'])->name('posts.biblioteca');
 

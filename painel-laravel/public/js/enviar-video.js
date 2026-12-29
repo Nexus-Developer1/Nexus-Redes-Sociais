@@ -1,5 +1,6 @@
-// Envio de um vídeo para a biblioteca, aos bocados (usado na Biblioteca e no editor dos posts em vídeo).
+// Envio de ficheiros grandes aos bocados: os vídeos (na Biblioteca e no editor dos posts em vídeo) e as músicas (musica.js).
 // enviarVideo({ url, csrf, bocado }, ficheiro, descricao, avanca) → Promise com o id do vídeo; avanca(bytes) a cada bocado.
+// enviarAosBocados({ url, csrf, bocado }, ficheiro, campos, avanca) → Promise com a resposta do servidor ao último bocado.
 (function () {
   'use strict';
   function novoId() {
@@ -10,12 +11,12 @@
     return h.replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, '$1-$2-$3-$4-$5');
   }
 
-  function enviaBocado(cfg, f, id, inicio, texto) {
+  function enviaBocado(cfg, f, id, inicio, campos) {
     var fd = new FormData();
     fd.append('envio', id);
     fd.append('inicio', inicio);
     fd.append('tamanho', f.size);
-    fd.append('descricao', texto);
+    Object.keys(campos).forEach(function (k) { fd.append(k, campos[k]); });
     fd.append('bocado', f.slice(inicio, inicio + cfg.bocado), 'bocado');
     return fetch(cfg.url, { method: 'POST', body: fd, headers: { 'X-CSRF-TOKEN': cfg.csrf, 'Accept': 'application/json' } })
       .then(function (r) {
@@ -30,19 +31,22 @@
   }
 
   // Do princípio ao fim. Se a rede falhar, tenta o mesmo bocado outra vez (até 5 vezes).
-  window.enviarVideo = function (cfg, f, texto, avanca) {
+  window.enviarAosBocados = function (cfg, f, campos, avanca) {
     var id = novoId(), falhas = 0;
     function segue(inicio) {
-      return enviaBocado(cfg, f, id, inicio, texto).then(function (d) {
+      return enviaBocado(cfg, f, id, inicio, campos).then(function (d) {
         falhas = d.recebido > inicio ? 0 : falhas + 1;
         if (falhas > 5) throw new Error('O envio parou. Tente outra vez.');
         avanca(d.recebido);
-        return d.recebido >= f.size ? d.id : segue(d.recebido);
+        return d.recebido >= f.size ? d : segue(d.recebido);
       }, function (e) {
         if (e.definitivo || ++falhas > 5) throw e.definitivo ? e : new Error('A ligação falhou. Tente outra vez.');
         return new Promise(function (ok) { setTimeout(ok, 1500 * falhas); }).then(function () { return segue(inicio); });
       });
     }
     return segue(0);
+  };
+  window.enviarVideo = function (cfg, f, texto, avanca) {
+    return window.enviarAosBocados(cfg, f, { descricao: texto }, avanca).then(function (d) { return d.id; });
   };
 })();

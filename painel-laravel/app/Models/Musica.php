@@ -14,6 +14,9 @@ use Illuminate\Support\Facades\File;
  */
 class Musica extends Model
 {
+    /** As maiores vão aos bocados, como os vídeos: o servidor só aceita 20 MB por pedido. */
+    public const MAX_BYTES = 100 * 1024 * 1024;
+
     protected $table = 'musicas';
 
     protected $fillable = ['nome', 'origem', 'ficheiro', 'user_id', 'ritmo'];

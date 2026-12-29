@@ -11,6 +11,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
 /** Reels (17 dez): animação, duração e música escolhidas no editor; músicas carregadas pela equipa. */
@@ -97,13 +98,36 @@ class ReelsTest extends TestCase
         $this->mock(RitmoMusica::class)->shouldReceive('analisar')->once()->andReturn(['bpm' => 120.5, 'forte' => 8.2]);
         $this->actingAs($this->user)->get(route('posts.edit', $this->novoPost()))->assertOk()->assertSee('data-musica-para="[name=reel_musica]"', false);
 
-        $r = $this->postJson(route('musicas.store'), ['nome' => 'Ritmo alegre', 'ficheiro' => $this->mp3()])->assertCreated();
+        $som = file_get_contents($this->mp3()->getPathname());
+        $this->bocado(0, substr($som, 0, 1000), strlen($som))->assertOk()->assertExactJson(['recebido' => 1000]);
+        $this->bocado(0, substr($som, 0, 1000), strlen($som))->assertExactJson(['recebido' => 1000]); // repetido por a rede falhar: não conta
+        $r = $this->bocado(1000, substr($som, 1000), strlen($som))->assertCreated();
 
         $m = Musica::sole();
-        $r->assertExactJson(['id' => $m->id, 'nome' => 'Ritmo alegre', 'url' => $m->url(), 'ritmo' => ['bpm' => 120.5, 'forte' => 8.2]]);
+        $this->assertSame($som, file_get_contents($m->caminho()));
+        $this->assertStringEndsWith('.mp3', $m->ficheiro);
+        $r->assertExactJson(['recebido' => strlen($som), 'id' => $m->id, 'nome' => 'Ritmo alegre', 'url' => $m->url(), 'ritmo' => ['bpm' => 120.5, 'forte' => 8.2]]);
         $this->assertSame(120.5, $m->batida()['bpm']); // fica guardado: não se mede outra vez
-        $this->postJson(route('musicas.store'), ['nome' => 'Falsa', 'ficheiro' => UploadedFile::fake()->create('x.txt', 1)])
-            ->assertJsonValidationErrors('ficheiro');
+    }
+
+    public function test_recusa_uma_musica_grande_demais_ou_que_nao_e_som(): void
+    {
+        $this->actingAs($this->user);
+        $som = file_get_contents($this->mp3()->getPathname());
+
+        $this->bocado(0, $som, Musica::MAX_BYTES + 1)->assertStatus(422)->assertJsonFragment(['message' => 'A música pode ter no máximo 100 MB.']);
+        $this->bocado(0, 'isto é só texto', 5000)->assertStatus(422)->assertJsonFragment(['message' => 'Use um ficheiro de som MP3, M4A, AAC, WAV ou OGG.']);
+        $this->bocado(0, $som, strlen($som) - 1)->assertStatus(422);
+        $this->assertSame(0, Musica::count());
+    }
+
+    private function bocado(int $inicio, string $bytes, int $tamanho): TestResponse
+    {
+        $f = tempnam(sys_get_temp_dir(), 'boc'); // a sério, para o tipo vir do conteúdo e não do nome
+        file_put_contents($f, $bytes);
+
+        return $this->postJson(route('musicas.bocados'), ['envio' => '6f9619ff-8b86-4d01-b42d-00cf4fc964ff', 'inicio' => $inicio, 'tamanho' => $tamanho,
+            'nome' => 'Ritmo alegre', 'bocado' => new UploadedFile($f, 'bocado', null, null, true)]);
     }
 
     public function test_o_editor_guarda_a_animacao_a_duracao_e_a_musica(): void
