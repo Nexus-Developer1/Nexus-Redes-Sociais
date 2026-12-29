@@ -130,7 +130,21 @@
       frase.addEventListener('focus', function () { if (atual !== n) mostra(n); });
       frase.addEventListener('input', function () { c.texto = frase.value; contas(); mostra(n, true); });
       frase.addEventListener('change', function () { mostra(n); });
-      corpo.appendChild(frase);
+      var linha = el('div', 'mt-frase');
+      linha.appendChild(frase);
+      linha.appendChild(botaoAutocolante(c, n));
+      if (c.autocolante) {
+        var canto = el('select');
+        canto.setAttribute('aria-label', 'Onde aparece o autocolante da cena ' + (n + 1));
+        Object.keys(M.cantos).forEach(function (k) {
+          var o = el('option', '', M.cantos[k]);
+          o.value = k; o.selected = k === c.canto;
+          canto.appendChild(o);
+        });
+        canto.addEventListener('change', function () { c.canto = canto.value; contas(); mostra(n); });
+        linha.appendChild(canto);
+      }
+      corpo.appendChild(linha);
       li.appendChild(corpo);
 
       var acoes = el('div', 'mt-acoes');
@@ -159,6 +173,34 @@
   function marca() {
     Array.prototype.forEach.call(lista.children, function (li, i) { li.classList.toggle('ativa', i === atual); });
   }
+
+  // ---------- os autocolantes animados ----------
+  var dlgAutocolante = $('mt-autocolantes'), cenaDoAutocolante = null;
+  function botaoAutocolante(c, n) {
+    var a = M.autocolantes[c.autocolante], b = el('button', 'chip mt-por');
+    b.type = 'button';
+    if (a) {
+      var i = el('i', 'mt-autocolante');
+      i.style.setProperty('--n', Object.keys(M.autocolantes).indexOf(c.autocolante));
+      b.appendChild(i);
+      b.title = 'Mudar ou tirar o autocolante';
+    }
+    b.appendChild(document.createTextNode(a ? a.nome : '+ Autocolante'));
+    b.addEventListener('click', function () {
+      cenaDoAutocolante = n;
+      dlgAutocolante.querySelectorAll('[data-autocolante]').forEach(function (x) { x.setAttribute('aria-pressed', x.dataset.autocolante === (c.autocolante || '')); });
+      dlgAutocolante.showModal();
+    });
+    return b;
+  }
+  dlgAutocolante.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-autocolante]'), c = cenas[cenaDoAutocolante];
+    if (b && c) {
+      if (b.dataset.autocolante) { c.autocolante = b.dataset.autocolante; c.canto = c.canto || Object.keys(M.cantos)[0]; } else { delete c.autocolante; delete c.canto; }
+      mudou(); desenha(); mostra(cenaDoAutocolante);
+    }
+    if (b || e.target === dlgAutocolante || e.target.closest('[data-mt-fechar]')) dlgAutocolante.close();
+  });
 
   // ---------- o ensaio (montagem-ensaio.js) ----------
   var palco = $('mt-palco'), ensaio = window.EnsaioMontagem.palco(palco, M, itens), atual = -1, corrida = false;

@@ -108,6 +108,18 @@ class MontagemIaTest extends TestCase
             && str_starts_with($r['messages'][1]['content'][1]['image_url']['url'], 'data:image/jpeg;base64,'));
     }
 
+    public function test_os_autocolantes_que_a_pessoa_escolheu_ficam_e_a_ia_nao_poe_outros(): void
+    {
+        $this->ia(['cenas' => [['n' => 2, 'inicio' => 0, 'fim' => 2, 'autocolante' => 'fogo'], ['n' => 1, 'inicio' => 0, 'fim' => 2]]]);
+        $montagem = $this->noEditor();
+        $montagem['cenas'][0] += ['autocolante' => 'robo', 'canto' => 'meio-direita'];
+
+        $cenas = $this->pedir($this->montagem(), ['montagem' => $montagem])->assertOk()->json('montagem.cenas');
+
+        $this->assertArrayNotHasKey('autocolante', $cenas[0]);
+        $this->assertSame(['robo', 'meio-direita'], [$cenas[1]['autocolante'], $cenas[1]['canto']]);
+    }
+
     public function test_ignora_cenas_inventadas_ou_repetidas_e_diz_o_que_ficou_de_fora(): void
     {
         $this->ia(['cenas' => [['n' => 9], 'x', ['n' => 1, 'inicio' => 1, 'fim' => 4], ['n' => 1, 'inicio' => 5, 'fim' => 7]]]);

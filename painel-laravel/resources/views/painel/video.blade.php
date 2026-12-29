@@ -214,6 +214,19 @@
         <button type="button" class="btn btn-principal" id="mt-juntar" disabled>Adicionar</button>
     </div>
 </dialog>
+{{-- Autocolantes animados (29 dez): um por cena, escolhido pela pessoa; lista em App\Support\Autocolantes --}}
+<dialog id="mt-autocolantes" class="mt-dialogo" aria-labelledby="mt-autocolantes-titulo">
+    <div class="dlg-cabeca">
+        <h2 id="mt-autocolantes-titulo">Autocolantes animados</h2>
+        <button type="button" class="btn pequeno" data-mt-fechar>Fechar</button>
+    </div>
+    <div class="mt-autocolantes">
+        <button type="button" data-autocolante=""><i class="mt-sem" aria-hidden="true">×</i><span>Nenhum</span></button>
+        @foreach (\App\Support\Autocolantes::LISTA as $chave => $a)
+            <button type="button" data-autocolante="{{ $chave }}"><i class="mt-autocolante" style="--n:{{ $loop->index }}" aria-hidden="true"></i><span>{{ $a['nome'] }}</span></button>
+        @endforeach
+    </div>
+</dialog>
 <script>
 window.EDITOR = { design: null, legendaIa: {{ Js::from($ia ? route('posts.captionAi', $post) : null) }}, csrf: {{ Js::from(csrf_token()) }} };
 window.MONTAGEM = {{ Js::from([
@@ -234,6 +247,8 @@ window.MONTAGEM = {{ Js::from([
     'maxTexto' => \App\Services\MontagemVideo::MAX_TEXTO,
     'estilos' => \App\Support\LinhaMontagem::ESTILOS,
     'logo' => asset('modelos/logo-nexus.png'),
+    'autocolantes' => \App\Support\Autocolantes::paraMotor(asset('modelos').'/'),
+    'cantos' => \App\Support\Autocolantes::CANTOS,
     'folga' => \App\Services\MontagemVideo::FOLGA,
     'ler' => \App\Support\LinhaMontagem::LER,
     'variacoes' => \App\Services\MontagemVideo::VARIACOES,

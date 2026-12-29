@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Services\MontagemVideo;
 use App\Services\PostRenderer;
 use App\Services\VideosBiblioteca;
+use App\Support\Autocolantes;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
@@ -147,6 +148,30 @@ class MontagemTest extends TestCase
         $this->guardar($post, ['estilo' => ['x'], 'variacao' => 1007] + $cenas);
         $this->assertSame(['batida', 7], [$post->refresh()->montagem['estilo'], $post->montagem['variacao']]);
         $this->get(route('posts.edit', $post))->assertOk()->assertSee('Cortar ao ritmo da música')->assertSee('name="mt-estilo" value="glitch"', false);
+    }
+
+    public function test_guarda_o_autocolante_de_cada_cena_e_recusa_um_que_nao_existe(): void
+    {
+        $post = $this->montagem();
+        $cena = ['id' => $this->item()->id, 'inicio' => 0, 'duracao' => 1];
+        $this->guardar($post, ['cenas' => [
+            $cena + ['autocolante' => 'foguetao', 'canto' => 'meio-esquerda'],
+            $cena + ['autocolante' => 'fogo', 'canto' => ['x']],
+            $cena + ['autocolante' => '../../.env', 'canto' => 'meio-esquerda'],
+            $cena,
+        ]])->assertSessionHasNoErrors();
+
+        $escolhidos = array_map(fn (array $c) => array_intersect_key($c, ['autocolante' => 1, 'canto' => 1]), $post->refresh()->montagem['cenas']);
+        $this->assertSame([['autocolante' => 'foguetao', 'canto' => 'meio-esquerda'], ['autocolante' => 'fogo', 'canto' => 'cima-direita'], [], []], $escolhidos);
+        $this->get(route('posts.edit', $post))->assertOk()->assertSee('data-autocolante="foguetao"', false);
+    }
+
+    public function test_cada_autocolante_tem_a_folha_com_os_quadros_todos(): void
+    {
+        foreach (Autocolantes::LISTA as $chave => $a) {
+            $this->assertSame([2048, 256 * (int) ceil($a['quadros'] / 8)], array_slice(getimagesize(public_path("modelos/autocolantes/{$chave}.webp")), 0, 2), $chave);
+        }
+        $this->assertSame([768, 96 * count(Autocolantes::LISTA)], array_slice(getimagesize(public_path('modelos/autocolantes/amostras.webp')), 0, 2));
     }
 
     public function test_recusa_um_video_demasiado_comprido(): void

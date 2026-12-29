@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\ImagemBiblioteca;
 use App\Models\Musica;
 use App\Models\Post;
+use App\Support\Autocolantes;
 use App\Support\Ffmpeg;
 use App\Support\LinhaMontagem;
 use App\Support\Miniatura;
@@ -93,13 +94,19 @@ class MontagemVideo
                 $inicio = 0.0;
                 $duracao = min(max(self::MIN_CENA, $numero($c['duracao'] ?? 3, 3.0)), self::MAX_FOTO);
             }
-            $cenas[] = [
+            $cena = [
                 'id' => $item->id,
                 'inicio' => round($inicio, 1),
                 'duracao' => round($duracao, 1),
                 'texto' => $texto($c['texto'] ?? ''),
                 'enquadramento' => isset(self::ENQUADRAMENTOS[$c['enquadramento'] ?? '']) ? $c['enquadramento'] : 'centro',
             ];
+            // Só quando há autocolante, para as montagens que não o usam não contarem como mudadas.
+            if (is_string($c['autocolante'] ?? null) && isset(Autocolantes::LISTA[$c['autocolante']])) {
+                $cena['autocolante'] = $c['autocolante'];
+                $cena['canto'] = is_string($c['canto'] ?? null) && isset(Autocolantes::CANTOS[$c['canto']]) ? $c['canto'] : array_key_first(Autocolantes::CANTOS);
+            }
+            $cenas[] = $cena;
         }
 
         return [
@@ -256,7 +263,8 @@ class MontagemVideo
         }
 
         $modelos = $this->renderer->fileUrl(public_path('modelos')).'/';
-        $dados = json_encode(['montagem' => $m, 'linha' => $linha, 'itens' => $formas, 'cenas' => $cenas, 'logo' => $modelos.'logo-nexus.png'],
+        $dados = json_encode(['montagem' => $m, 'linha' => $linha, 'itens' => $formas, 'cenas' => $cenas, 'logo' => $modelos.'logo-nexus.png',
+            'autocolantes' => Autocolantes::paraMotor($modelos)],
             JSON_HEX_TAG | JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES);
         File::put("{$sessao}/dados.js", "window.FOLHA = {$dados};");
 

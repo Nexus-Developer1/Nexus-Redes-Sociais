@@ -100,7 +100,7 @@ class MontagemIa
                 'id' => $antes['id'], 'inicio' => $inicio, 'duracao' => $fim - $inicio,
                 'texto' => is_string($c['frase'] ?? null) ? $c['frase'] : '',
                 'enquadramento' => $c['quadro'] ?? $antes['enquadramento'],
-            ];
+            ] + array_intersect_key($antes, ['autocolante' => 1, 'canto' => 1]); // os autocolantes são sempre a pessoa que escolhe
         }
         if (! $cenas) {
             throw new RuntimeException('A IA não devolveu uma montagem válida. Tente outra vez.');

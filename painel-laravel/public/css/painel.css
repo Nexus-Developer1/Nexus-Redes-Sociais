@@ -1345,6 +1345,22 @@ a.nivel:hover { text-decoration: underline; filter: brightness(.96); }
 .mt-enquadramento { flex: 1 1 170px; }
 .editor-campos .mt-enquadramento select { padding: 6px 9px; font-size: 14px; }
 .editor-campos input.mt-texto:not([type=checkbox]):not([type=file]) { padding: 7px 10px; font-size: 14px; }
+.mt-frase { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+.editor-campos .mt-frase input.mt-texto { flex: 1 1 200px; width: auto; min-width: 0; }
+.editor-campos .mt-frase:has(select) input.mt-texto { flex-basis: 100%; }
+.editor-campos .mt-frase select { flex: 0 1 auto; width: auto; padding: 6px 9px; font-size: 14px; }
+.mt-por { flex: none; display: inline-flex; align-items: center; gap: 6px; }
+/* amostras.webp: uma linha por autocolante (--n), com oito quadros */
+.mt-autocolante { --lado: 24px; display: block; flex: none; width: var(--lado); height: var(--lado); background: url(../modelos/autocolantes/amostras.webp) 0 calc(var(--n) * var(--lado) * -1) / calc(var(--lado) * 8) auto no-repeat; }
+.mt-autocolantes { overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; padding: 4px; }
+.mt-autocolantes button { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 6px 10px; border: 1px solid var(--borda); border-radius: 12px; background: #fff; font: inherit; font-size: 13px; line-height: 1.25; text-align: center; color: var(--texto-forte); cursor: pointer; }
+.mt-autocolantes button:hover { border-color: var(--verde-600); background: var(--verde-50); }
+.mt-autocolantes button:focus-visible { outline: 3px solid var(--verde-600); outline-offset: 2px; }
+.mt-autocolantes button[aria-pressed=true] { border-color: var(--verde-600); box-shadow: 0 0 0 1px var(--verde-600); }
+.mt-autocolantes .mt-autocolante { --lado: 68px; animation: mt-autocolante 1.6s steps(8) infinite; }
+.mt-sem { display: grid; place-items: center; width: 68px; height: 68px; font-style: normal; font-size: 34px; color: var(--texto-medio); }
+@keyframes mt-autocolante { to { background-position-x: calc(var(--lado) * -8); } }
+@media (prefers-reduced-motion: reduce) { .mt-autocolantes .mt-autocolante { animation: none; } }
 .mt-acoes { flex: none; display: flex; flex-direction: column; gap: 4px; }
 .mt-botao { width: 34px; height: 34px; border: 1px solid var(--borda); border-radius: 8px; background: #fff; font-size: 16px; line-height: 1; cursor: pointer; color: var(--texto-forte); }
 .mt-botao:hover:not(:disabled) { border-color: var(--verde-600); background: var(--verde-50); }

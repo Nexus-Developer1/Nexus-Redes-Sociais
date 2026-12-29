@@ -162,6 +162,23 @@
         if (f.usado !== quadroAtual) { f.el.remove(); delete this.filhos[k]; } else f.varre();
       }
     };
+    /* O autocolante da cena (App\Support\Autocolantes): salta ao entrar, mexe-se com a música e sai antes do corte. */
+    var LADO = 330;
+    function autocolante(g, x) {
+      var c = x.p.tipo === 'cena' ? dados.cenas[x.p.i] : null, a = c && M.autocolantes[c.autocolante], t = x.p.t - 0.1;
+      if (a && dados.estilo === 'letras' && x.p.texto) t -= Math.min(x.p.d * 0.5, 0.3 * palavras(x.p.texto).length) + 0.3; // primeiro as palavras
+      if (!a || t < 0) return;
+      var dir = c.canto.indexOf('direita') > 0, some = x.k === x.ultima ? 1 : c01((x.p.d - x.p.t) / 0.15);
+      var f = g.no('autocolante' + x.k, c.autocolante, function (f) {
+        f.el.style.overflow = 'hidden';
+        f.img = f.el.appendChild(imagem(a.url));
+        f.img.style.cssText = 'position:absolute;left:0;top:0;width:' + 8 * LADO + 'px;height:auto;max-width:none';
+      });
+      var q = mod(Math.floor(t * 24 + 0.01) + (a.desde || 0), a.quadros);
+      f.img.style.transform = 'translate(' + -(q % 8) * LADO + 'px,' + -Math.floor(q / 8) * LADO + 'px)';
+      g.poe(f, { x: dir ? 860 : 220, y: (c.canto.indexOf('cima') === 0 ? 470 : 930) + 8 * Math.sin(t * 2.4), w: LADO, h: LADO, r: (dir ? 7 : -7) + 30 * (dir ? 1 : -1) * (1 - forte(v(t, 0, 0.4))),
+        s: Math.max(0, mola(v(t, 0, 0.35))) * some * (1 + 0.1 * x.b), filter: 'drop-shadow(0 10px 18px rgba(0,0,0,.45))' });
+    }
     function imagem(url) { var i = document.createElement('img'); i.decoding = 'sync'; i.src = url; i.alt = ''; i.draggable = false; return i; }
     // o segundo em que começa a cena i (o relógio do vídeo dela)
     function x_(i) { return (fita.partes.filter(function (p) { return p.cena === i; })[0] || { de: 0 }).de / FPS; }
@@ -180,7 +197,7 @@
       quadro: function (tempo) {
         quadroAtual++; T = tempo; raiz.n = 0;
         var x = instante(dados, fita, T);
-        if (x.k >= 0) ESTILOS[dados.estilo](raiz, x);
+        if (x.k >= 0) { ESTILOS[dados.estilo](raiz, x); autocolante(raiz, x); }
         raiz.varre();
         return x.k;
       },
@@ -708,7 +725,7 @@
       var q = n * colunas * linhas + j;
       if (q >= F.linha.total) break;
       var tela = document.body.appendChild(document.createElement('div'));
-      var motor = window.MontagemMotor.novo(tela, { logo: F.logo }, F.itens, opcoes);
+      var motor = window.MontagemMotor.novo(tela, { logo: F.logo, autocolantes: F.autocolantes }, F.itens, opcoes);
       tela.style.left = j % colunas * W + 'px'; tela.style.top = Math.floor(j / colunas) * H + 'px';
       motor.prepara(F.montagem, F.linha);
       motor.quadro(q / fps);
