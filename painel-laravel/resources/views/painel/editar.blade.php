@@ -192,6 +192,14 @@
                                 <button type="button" class="btn pequeno tirar">Tirar</button>
                             </div>
                         </div>
+                        <div class="imagem-endereco">
+                            <label for="foto-url">Imagem a partir de um endereço <small>{{ $linkNoticia ? 'já com o link da notícia deste post' : 'link da imagem ou da página de uma notícia' }}</small></label>
+                            <div class="procura-barra">
+                                <input type="text" inputmode="url" id="foto-url" value="{{ $linkNoticia }}" placeholder="https://…" autocomplete="off" spellcheck="false">
+                                <button type="button" class="btn btn-contorno pequeno" id="foto-url-ir">Usar</button>
+                            </div>
+                            <small id="foto-url-estado" role="status"></small>
+                        </div>
                         <label data-modelos="aviso">Imagem do aviso
                             <select data-campo="imagem_aviso">
                                 <option value="">“OUT OF OFFICE” (a habitual)</option>
@@ -403,6 +411,7 @@ window.EDITOR = {
     pasta: @json($pastaUrl),
     modelos: @json(asset('modelos').'/'),
     upload: @json(route('posts.upload', $post)),
+    endereco: @json(route('posts.fromUrl', $post)),
     legendaIa: @json($ia ? route('posts.captionAi', $post) : null),
     biblioteca: { lista: @json(route('biblioteca.lista')), usar: @json(route('posts.biblioteca', $post)), pagina: @json(route('biblioteca')) },
     pexels: @json($pexels ? ['procurar' => route('images.search'), 'usar' => route('posts.stock', $post)] : null),

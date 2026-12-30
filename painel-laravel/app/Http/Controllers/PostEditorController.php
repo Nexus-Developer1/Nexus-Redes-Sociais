@@ -141,6 +141,7 @@ class PostEditorController extends Controller
             'pastaUrl' => PostRenderer::url($post),
             'pexels' => app(BancoFotos::class)->configurado(),
             'banco' => app(BancoFotos::class)->nome(),
+            'linkNoticia' => $post->pedidos()->with('noticia')->latest('id')->first()?->linkDaNoticia(),
             'ia' => app(ClienteIa::class)->configurado(),
         ]);
     }

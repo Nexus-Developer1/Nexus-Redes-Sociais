@@ -103,6 +103,7 @@ Route::middleware(['auth', 'auth.session'])->group(function () {
     Route::post('/posts/{post}/data', [PostEditorController::class, 'reschedule'])->name('posts.date');
     Route::get('/imagens/procurar', [PostImagensController::class, 'searchImages'])->name('images.search')->middleware('throttle:60,1');
     Route::post('/posts/{post}/imagens/pexels', [PostImagensController::class, 'useStockImage'])->name('posts.stock');
+    Route::post('/posts/{post}/imagens/endereco', [PostImagensController::class, 'fromUrl'])->name('posts.fromUrl')->middleware('throttle:20,1');
     Route::post('/posts/{post}/legenda-ia', [PostEditorController::class, 'captionAi'])->name('posts.captionAi')->middleware('throttle:30,1');
     Route::post('/posts/{post}/outra-foto', [PostImagensController::class, 'otherPhoto'])->name('posts.otherPhoto')->middleware('throttle:20,1');
 

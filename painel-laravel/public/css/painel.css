@@ -257,6 +257,11 @@ body.ecra-editor .area { flex: 1; }
 .procurar-imagem summary::-webkit-details-marker { display: none; }
 .procura-img { margin-top: 10px; display: flex; flex-direction: column; gap: 8px; }
 .procura-barra { display: flex; gap: 8px; }
+.imagem-endereco { display: flex; flex-direction: column; gap: 6px; }
+.imagem-endereco #foto-url { min-width: 0; }
+#foto-url-estado { font-size: 13px; color: var(--texto-2); }
+#foto-url-estado:empty { display: none; }
+#foto-url-estado.atencao { color: #B45309; }
 .procura-barra input { flex: 1; }
 .procura-grelha { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; max-height: 330px; overflow-y: auto; }
 .procura-foto { padding: 0; border: 2px solid transparent; border-radius: 8px; overflow: hidden; cursor: pointer; background: #F3F4F6; aspect-ratio: 4 / 5; }

@@ -2,8 +2,10 @@
 
 namespace App\Models;
 
+use App\Services\FotoDeUrl;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Str;
 
 class PostRequest extends Model
 {
@@ -59,11 +61,19 @@ class PostRequest extends Model
         return $this->belongsTo(NoticiaIa::class, 'noticia_id');
     }
 
+    /** O endereço da notícia que deu origem ao pedido: a da página Notícias, ou o link escrito no tema. */
+    public function linkDaNoticia(): ?string
+    {
+        $link = $this->noticia?->link ?: FotoDeUrl::primeiroEndereco((string) $this->topic);
+
+        return $link && ! FotoDeUrl::googleNoticias($link) ? $link : null;
+    }
+
     /** Nome curto para a barra lateral ("A IA está a fazer"): o título da notícia ou o início do tema. */
     public function nomeCurto(): string
     {
         $texto = $this->noticia?->tituloLegivel() ?: (string) $this->topic;
 
-        return \Illuminate\Support\Str::limit(trim(preg_replace('/\s+/', ' ', $texto)), 60);
+        return Str::limit(trim(preg_replace('/\s+/', ' ', $texto)), 60);
     }
 }

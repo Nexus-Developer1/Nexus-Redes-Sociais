@@ -7,6 +7,7 @@ use App\Models\Post;
 use App\Models\PostRequest;
 use App\Notifications\PostParaAprovar;
 use App\Services\BancoFotos;
+use App\Services\FotoDeUrl;
 use App\Services\Ia\ClienteIa;
 use App\Services\Ia\FotosIa;
 use App\Services\Ia\PostWriter;
@@ -111,7 +112,8 @@ class TratarPedidos extends Command
             }
             // Com a foto do produto, o fundo fica limpo; senão procura-se uma foto de fundo.
             if (empty($design['produto'])) {
-                $design = $this->comFoto($post, $design, $r['pesquisa_imagem'] ?? '');
+                $design = $this->comFotoDaNoticia($post, $design, $pedido->linkDaNoticia(), $r['pesquisa_imagem'] ?? '')
+                    ?? $this->comFoto($post, $design, $r['pesquisa_imagem'] ?? '');
             }
             $this->montar($post, $design, $renderer);
             $this->paraAprovacao($post, 'auto_created');
@@ -269,6 +271,33 @@ class TratarPedidos extends Command
     public static function pedeRedes(string $pedido): bool
     {
         return (bool) preg_match('/\b(instagram|facebook|linkedin|stories|story|redes?)\b/iu', $pedido);
+    }
+
+    /**
+     * Post feito a partir de uma notícia: a foto de fundo é a da própria notícia (30 dez, a pedido), com o aspeto
+     * habitual da NEXUS. Devolve null se não houver link ou a página não der uma imagem que sirva: segue-se a procura normal.
+     */
+    private function comFotoDaNoticia(Post $post, array $design, ?string $link, string $pesquisa): ?array
+    {
+        if (! $link) {
+            return null;
+        }
+        try {
+            $foto = app(FotoDeUrl::class)->guardar($link, $post, FotoDeUrl::LARGURA_MINIMA);
+        } catch (Throwable $e) {
+            $this->line("Post #{$post->id}: sem a imagem da notícia ({$e->getMessage()}).");
+
+            return null;
+        }
+        $design['foto'] = $foto['nome'];
+        $design['tom'] = ($design['modelo'] ?? '') === 'frase' ? 'forte' : 'suave';
+        if ($pesquisa !== '') {
+            $design['pesquisa'] = $pesquisa; // para o botão "Outra foto"
+        }
+        unset($design['icone']); // o ícone tapava a foto
+        $post->source = trim($post->source.' · Imagem da notícia: '.$foto['site']);
+
+        return $design;
     }
 
     /**

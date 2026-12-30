@@ -208,6 +208,10 @@
                                         @csrf
                                         <input type="hidden" name="topic" value="{{ $tema($prefixoPost.$d['titulo'].'. '.$d['resumo']) }}">
                                         <input type="hidden" name="formato" value="imagem">
+                                        @if ($deste->isNotEmpty())
+                                            {{-- a notícia do destaque: dá a imagem ao post --}}
+                                            <input type="hidden" name="noticia" value="{{ ($deste->first(fn ($n) => ! \App\Services\FotoDeUrl::googleNoticias($n->link)) ?? $deste->first())->id }}">
+                                        @endif
                                         <button type="submit" class="btn-post" title="Pedir à IA um post sobre este tema">{!! $maisIcone !!} Pedir um post</button>
                                     </form>
                                 </li>

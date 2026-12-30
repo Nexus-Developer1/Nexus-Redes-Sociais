@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Post;
 use App\Services\BancoFotos;
+use App\Services\FotoDeUrl;
 use App\Services\Ia\ClienteIa;
 use App\Services\Ia\FotosIa;
 use App\Services\ImagensSeguras;
@@ -16,7 +17,7 @@ use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
 use RuntimeException;
 
-/** Imagens do post: enviar uma imagem, procurar no banco de fotos e "Outra foto". */
+/** Imagens do post: enviar uma imagem, ir buscá-la a um endereço, procurar no banco de fotos e "Outra foto". */
 class PostImagensController extends Controller
 {
     /** Envia uma imagem (fundo, foto do produto ou logótipo do parceiro) para a pasta do post. */
@@ -43,6 +44,18 @@ class PostImagensController extends Controller
         $ficheiro->move(PostRenderer::pasta($post), $nome);
 
         return response()->json(['nome' => $nome]);
+    }
+
+    /** Imagem de fundo a partir de um endereço: o da imagem ou o de uma página (ex.: a notícia que deu origem ao post). */
+    public function fromUrl(Request $request, Post $post, FotoDeUrl $fotos): JsonResponse
+    {
+        $this->mustBeEditable($post);
+        $data = $request->validate(['url' => ['required', 'string', 'max:2000']], ['url.required' => 'Cole o endereço da imagem ou da notícia.']);
+        try {
+            return response()->json($fotos->guardar($data['url'], $post));
+        } catch (RuntimeException $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
     }
 
     /** Procurar fotos no banco de fotos (editor: "Procurar imagem"). Em português, a IA traduz primeiro para inglês. */

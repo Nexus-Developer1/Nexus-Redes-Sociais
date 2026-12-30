@@ -385,6 +385,41 @@
     $('.tirar', bloco).addEventListener('click', function () { imagens[k] = ''; alterado = true; mostrarImagens(); previa(); });
   });
 
+  // ---------- imagem de fundo a partir de um endereço (da imagem ou da página de uma notícia) ----------
+  function usarEndereco() {
+    var campo = $('#foto-url'), botao = $('#foto-url-ir'), estado = $('#foto-url-estado'), url = campo.value.trim();
+    if (botao.disabled) return;
+    if (!url) { campo.focus(); return; }
+    if (!/^https?:\/\//i.test(url)) campo.value = url = 'https://' + url;
+    botao.disabled = true;
+    estado.className = '';
+    estado.textContent = 'A ir buscar a imagem…';
+    fetch(E.endereco, {
+      method: 'POST',
+      headers: { 'X-CSRF-TOKEN': E.csrf, 'Accept': 'application/json', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ url: url }),
+    })
+      .then(lerJson)
+      .then(function (j) {
+        imagens.foto = j.nome;
+        alterado = true;
+        var icone = $('#design [data-campo=icone]');
+        if (icone && icone.value) icone.value = '';
+        var pequena = j.largura < 800 || j.altura < 600;
+        estado.className = pequena ? 'atencao' : '';
+        estado.textContent = 'Imagem de ' + j.site + ' (' + j.largura + '×' + j.altura + ').'
+          + (pequena ? ' É pequena: pode ficar pouco nítida.' : '') + ' Confirme que a NEXUS a pode usar.';
+        mostrarImagens();
+        previa();
+      })
+      .catch(function (err) { estado.className = 'atencao'; estado.textContent = 'A imagem não foi usada: ' + err.message; })
+      .then(function () { botao.disabled = false; });
+  }
+  $('#foto-url-ir').addEventListener('click', usarEndereco);
+  $('#foto-url').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') { e.preventDefault(); usarEndereco(); } // não submete o formulário do post
+  });
+
   // ---------- procurar imagem no Pexels ----------
   var grelha = $('#pexels-grelha');
   function lerJson(r) {

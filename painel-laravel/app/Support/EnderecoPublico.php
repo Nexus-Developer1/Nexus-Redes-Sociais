@@ -12,7 +12,7 @@ use Psr\Http\Message\StreamInterface;
 use RuntimeException;
 
 /**
- * Pedidos a endereços escritos pela equipa (as fontes de notícias acrescentadas no painel): só http/https, portas 80 e 443,
+ * Pedidos a endereços escritos pela equipa (as fontes de notícias e as imagens por endereço): só http/https, portas 80 e 443,
  * e só para endereços da internet. O servidor está na rede interna da NEXUS: um endereço como http://192.168.1.10/ ou um
  * nome que aponte para lá nunca é pedido. O IP verificado é o que se usa no pedido (CURLOPT_RESOLVE), e cada
  * redirecionamento é verificado de novo.
@@ -79,13 +79,13 @@ final class EnderecoPublico
      *
      * @throws RuntimeException
      */
-    public static function buscar(string $url, int $segundos = 20): Response
+    public static function buscar(string $url, int $segundos = 20, int $maximo = self::MAX_BYTES): Response
     {
         for ($i = 0; $i <= 4; $i++) {
             [$host, $porta, $ip] = self::verificar($url);
             try {
                 $resposta = Http::timeout($segundos)->withHeaders(['User-Agent' => self::AGENTE])->withoutRedirecting()
-                    ->withOptions(['curl' => [CURLOPT_RESOLVE => ["{$host}:{$porta}:{$ip}"]], 'sink' => self::comLimite()])->get($url);
+                    ->withOptions(['curl' => [CURLOPT_RESOLVE => ["{$host}:{$porta}:{$ip}"]], 'sink' => self::comLimite($maximo)])->get($url);
             } catch (ConnectionException $e) {
                 // o limite de tamanho também chega aqui (interrompe a descarga a meio)
                 throw new RuntimeException(str_contains($e->getMessage(), self::GRANDE) ? self::GRANDE

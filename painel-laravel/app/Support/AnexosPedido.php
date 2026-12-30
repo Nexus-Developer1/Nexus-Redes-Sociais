@@ -119,7 +119,7 @@ final class AnexosPedido
     }
 
     /** Grava como JPEG, com fundo branco (prints em PNG com transparência), no máximo $lado px. */
-    private static function jpeg(\GdImage $img, string $destino, int $lado, int $qualidade): void
+    public static function jpeg(\GdImage $img, string $destino, int $lado, int $qualidade): void
     {
         [$l, $a] = [imagesx($img), imagesy($img)];
         $escala = min(1, $lado / max($l, $a));
