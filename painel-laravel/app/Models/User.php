@@ -42,7 +42,7 @@ class User extends Authenticatable
 
     /**
      * Pode ligar o painel às contas das redes sociais (30 dez, a pedido: "só os administradores"). No painel todos podem
-     * tudo desde 17 dez; aqui conta o papel "admin" do portal. Se o portal não responder, não pode.
+     * tudo desde 17 dez; aqui conta o papel "admin" do portal, ou um acesso temporário (ligacoes:acesso). Se o portal não responder, não pode.
      */
     public function gereLigacoes(): bool
     {
@@ -54,7 +54,8 @@ class User extends Authenticatable
             try {
                 $pessoa = UtilizadorSuite::whereRaw('lower(email) = ?', [mb_strtolower(trim((string) $this->email))])->first();
 
-                return $pessoa && $pessoa->ativo && $pessoa->papel === 'admin' && $pessoa->temAcesso();
+                return $pessoa && $pessoa->ativo && $pessoa->temAcesso()
+                    && ($pessoa->papel === 'admin' || ($pessoa->papel !== 'cliente' && $this->ligacoes_ate?->isFuture()));
             } catch (\Throwable $e) {
                 Log::warning('Portal: não foi possível confirmar o papel da conta #'.$this->id.': '.$e->getMessage());
 
@@ -74,6 +75,7 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'is_admin' => 'boolean',
+            'ligacoes_ate' => 'datetime',
         ];
     }
 }

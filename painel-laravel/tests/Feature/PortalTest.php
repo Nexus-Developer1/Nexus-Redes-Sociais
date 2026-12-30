@@ -125,6 +125,24 @@ class PortalTest extends TestCase
         $this->withSession($this->sessaoDoPortal($tecnico))->post(route('ligacoes.desligar'))->assertForbidden();
     }
 
+    public function test_acesso_temporario_a_ligar_redes_acaba_sozinho_ou_tira_se(): void
+    {
+        $tecnico = $this->pessoa();
+        $abrir = fn () => $this->withSession($this->sessaoDoPortal($tecnico))->get(route('ligacoes'));
+        $abrir()->assertForbidden(); // cria a conta local
+
+        $this->artisan('ligacoes:acesso', ['email' => 'dfonseca@nxs.pt', '--dias' => 2])->assertSuccessful();
+        $abrir()->assertOk();
+        $this->travel(3)->days();
+        $abrir()->assertForbidden();
+
+        $this->artisan('ligacoes:acesso', ['email' => 'dfonseca@nxs.pt'])->assertSuccessful();
+        $abrir()->assertOk();
+        $this->artisan('ligacoes:acesso', ['email' => 'dfonseca@nxs.pt', '--tirar' => true])->assertSuccessful();
+        $abrir()->assertForbidden();
+        $this->artisan('ligacoes:acesso', ['email' => 'ninguem@nxs.pt'])->assertFailed();
+    }
+
     public function test_um_administrador_do_portal_ve_ligar_redes(): void
     {
         $admin = $this->pessoa(['nome' => 'Paulo', 'email' => 'paulo@nxs.pt', 'papel' => 'admin']);
