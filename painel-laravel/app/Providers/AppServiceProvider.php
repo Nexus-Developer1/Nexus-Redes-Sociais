@@ -3,8 +3,10 @@
 namespace App\Providers;
 
 use App\Mail\MicrosoftGraphTransport;
+use App\Models\User;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
@@ -28,6 +30,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        Gate::define('ligar-redes', fn (User $user) => $user->gereLigacoes());
 
         // Login: 10 tentativas por minuto por computador e, por conta, 5 por minuto e 20 por hora
         // (quem tenta adivinhar a palavra-passe de uma conta a partir de vários computadores também pára).

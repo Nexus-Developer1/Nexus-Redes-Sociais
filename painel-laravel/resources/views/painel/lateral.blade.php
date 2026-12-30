@@ -45,6 +45,14 @@
             <span>Notícias</span>
         </a>
 
+        @can('ligar-redes')
+            <p class="lateral__grupo">Gestão</p>
+            <a class="nav-item {{ request()->routeIs('ligacoes*') ? 'nav-item--activo' : '' }}" href="{{ route('ligacoes') }}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 6 .5l3-3a4 4 0 0 0-5.7-5.7L12 7"/><path d="M14 10a4 4 0 0 0-6-.5l-3 3a4 4 0 0 0 5.7 5.7L12 17"/></svg>
+                <span>Ligar redes</span>
+            </a>
+        @endcan
+
         {{-- Posts pedidos à IA ainda a ser feitos (rodinha e barra a carregar). O layout pergunta ao servidor como estão e,
              quando acabam, mostra um aviso no canto (e uma notificação do sistema, se a pessoa deixou). --}}
         <div class="lateral__tarefas" data-pedidos-a-fazer="{{ $aFazer->pluck('id')->join(',') }}" @if ($aFazer->isEmpty()) hidden @endif>

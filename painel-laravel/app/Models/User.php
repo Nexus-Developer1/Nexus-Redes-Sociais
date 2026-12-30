@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\Log;
 
 #[Fillable(['name', 'email', 'password'])]
 #[Hidden(['password', 'remember_token'])]
@@ -33,10 +34,33 @@ class User extends Authenticatable
 
             return $pessoa && $pessoa->ativo && $pessoa->papel !== 'cliente' && $pessoa->temAcesso();
         } catch (\Throwable $e) {
-            \Illuminate\Support\Facades\Log::warning('Portal: não foi possível confirmar o acesso da conta #'.$this->id.': '.$e->getMessage());
+            Log::warning('Portal: não foi possível confirmar o acesso da conta #'.$this->id.': '.$e->getMessage());
 
             return false;
         }
+    }
+
+    /**
+     * Pode ligar o painel às contas das redes sociais (30 dez, a pedido: "só os administradores"). No painel todos podem
+     * tudo desde 17 dez; aqui conta o papel "admin" do portal. Se o portal não responder, não pode.
+     */
+    public function gereLigacoes(): bool
+    {
+        if (! config('portal.ligado')) {
+            return (bool) $this->is_admin;
+        }
+
+        return once(function () {
+            try {
+                $pessoa = UtilizadorSuite::whereRaw('lower(email) = ?', [mb_strtolower(trim((string) $this->email))])->first();
+
+                return $pessoa && $pessoa->ativo && $pessoa->papel === 'admin' && $pessoa->temAcesso();
+            } catch (\Throwable $e) {
+                Log::warning('Portal: não foi possível confirmar o papel da conta #'.$this->id.': '.$e->getMessage());
+
+                return false;
+            }
+        });
     }
 
     /**

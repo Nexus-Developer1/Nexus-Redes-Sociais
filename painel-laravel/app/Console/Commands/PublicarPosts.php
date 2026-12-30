@@ -68,7 +68,7 @@ class PublicarPosts extends Command
         }
 
         if (! $meta->configured()) {
-            $this->warn('Ligação à Meta ainda não configurada (META_PAGE_ID / META_PAGE_TOKEN). Nada publicado.');
+            $this->warn('Ligação à Meta ainda não configurada (página “Ligar redes”). Nada publicado.');
 
             return self::SUCCESS;
         }
@@ -106,6 +106,15 @@ class PublicarPosts extends Command
             return;
         }
 
+        // Com todas as redes deste post desligadas ("Ligar redes"), fica aprovado, à espera.
+        $redes = array_values(array_intersect(Post::AUTO_NETWORKS, $post->networks));
+        $desligadas = array_values(array_filter($redes, fn (string $rede) => ! $meta->ligada($rede)));
+        if ($desligadas === $redes) {
+            $this->warn("#{$post->id}: as redes deste post estão desligadas. Não publicado.");
+
+            return;
+        }
+
         $targets = [
             'Facebook' => ['facebook_post_id', fn () => $meta->publishFacebook($post)],
             'Instagram' => ['instagram_media_id', fn () => $meta->publishInstagram($post)],
@@ -115,7 +124,7 @@ class PublicarPosts extends Command
 
         $done = [];
         foreach ($targets as $network => [$column, $publish]) {
-            if (! in_array($network, $post->networks, true)) {
+            if (! in_array($network, $post->networks, true) || in_array($network, $desligadas, true)) {
                 continue;
             }
             if ($post->{$column}) { // já publicado numa tentativa anterior
@@ -142,6 +151,9 @@ class PublicarPosts extends Command
         }
 
         $note = 'Publicado em: '.implode(', ', $done).'.';
+        if ($desligadas) {
+            $note .= ' Não saiu em '.implode(', ', $desligadas).' (desligado em “Ligar redes”).';
+        }
         if (in_array('LinkedIn', $post->networks, true)) {
             $note .= ' O LinkedIn ainda tem de ser publicado à mão.';
         }

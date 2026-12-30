@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\LigacaoMeta;
 use App\Models\Post;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
@@ -21,12 +22,34 @@ class MetaPublisher
 {
     public function configured(): bool
     {
-        return filled(config('services.meta.page_id')) && filled(config('services.meta.page_token'));
+        return filled($this->conta('page_id')) && filled($this->conta('page_token'));
     }
 
     public function instagramConfigured(): bool
     {
-        return $this->configured() && filled(config('services.meta.instagram_user_id'));
+        return $this->configured() && filled($this->conta('instagram_user_id'));
+    }
+
+    /** O painel publica nesta rede? (na página "Ligar redes" pode desligar-se uma; os Stories e os Reels são Instagram) */
+    public function ligada(string $rede): bool
+    {
+        $ligacao = LigacaoMeta::atual();
+        if (! $ligacao->ligada()) {
+            return $this->configured(); // ligação antiga, pelo .env: publica em todas
+        }
+
+        return $rede === 'Facebook' ? $ligacao->facebook : $ligacao->instagram;
+    }
+
+    /** A conta ligada na página "Ligar redes"; sem ela, a do .env. */
+    private function conta(string $campo): ?string
+    {
+        $ligacao = LigacaoMeta::atual();
+        if (! $ligacao->ligada()) {
+            return config('services.meta.'.$campo);
+        }
+
+        return ['page_id' => $ligacao->pagina_id, 'page_token' => $ligacao->pagina_chave, 'instagram_user_id' => $ligacao->instagram_id][$campo];
     }
 
     /** Publica no Facebook (num carrossel, um post com as várias fotos, pela ordem). Devolve o ID do post. */
@@ -48,7 +71,7 @@ class MetaPublisher
             $files
         );
 
-        return (string) $this->check($this->api()->asForm()->post(config('services.meta.page_id').'/feed', [
+        return (string) $this->check($this->api()->asForm()->post($this->conta('page_id').'/feed', [
             'message' => (string) $post->caption,
             'attached_media' => $media,
         ]))['id'];
@@ -62,16 +85,16 @@ class MetaPublisher
 
         return (string) $this->check($this->api()->timeout(600)
             ->attach('source', $video, 'video.mp4', ['Content-Type' => 'video/mp4'])
-            ->post(config('services.meta.page_id').'/videos', ['description' => (string) $post->caption]))['id'];
+            ->post($this->conta('page_id').'/videos', ['description' => (string) $post->caption]))['id'];
     }
 
     /** Publica no Instagram (num carrossel, com todas as imagens). Devolve o ID da publicação. */
     public function publishInstagram(Post $post): string
     {
         if (! $this->instagramConfigured()) {
-            throw new RuntimeException('Falta META_IG_USER_ID no .env.');
+            throw new RuntimeException('O Instagram ainda não está ligado (página “Ligar redes”).');
         }
-        $ig = config('services.meta.instagram_user_id');
+        $ig = $this->conta('instagram_user_id');
         $temporarias = [];
 
         try {
@@ -127,9 +150,9 @@ class MetaPublisher
     public function publishStory(Post $post): string
     {
         if (! $this->instagramConfigured()) {
-            throw new RuntimeException('Falta META_IG_USER_ID no .env.');
+            throw new RuntimeException('O Instagram ainda não está ligado (página “Ligar redes”).');
         }
-        $ig = config('services.meta.instagram_user_id');
+        $ig = $this->conta('instagram_user_id');
         $file = $post->imagemStory() ? public_path($post->imagemStory()) : null;
         if (! $file || ! is_file($file)) {
             throw new RuntimeException('Falta a imagem dos Stories. Gere a imagem outra vez no editor.');
@@ -162,9 +185,9 @@ class MetaPublisher
     public function publishReel(Post $post): string
     {
         if (! $this->instagramConfigured()) {
-            throw new RuntimeException('Falta META_IG_USER_ID no .env.');
+            throw new RuntimeException('O Instagram ainda não está ligado (página “Ligar redes”).');
         }
-        $ig = config('services.meta.instagram_user_id');
+        $ig = $this->conta('instagram_user_id');
         $file = $this->ficheiroDoReel($post);
         // Capa: o fim do vídeo, com o post completo, ou a abertura da montagem (sem isto o Instagram escolhe um quadro qualquer)
         $capa = $post->eMontagem() ? MontagemVideo::segundoDaCapa($post->montagem) : PostRenderer::opcoesReel($post)['segundos'] - 0.5;
@@ -180,7 +203,7 @@ class MetaPublisher
         $uri = $res['uri'] ?? 'https://rupload.facebook.com/ig-api-upload/'.config('services.meta.graph_version').'/'.$container;
 
         $envio = Http::withHeaders([
-            'Authorization' => 'OAuth '.config('services.meta.page_token'),
+            'Authorization' => 'OAuth '.$this->conta('page_token'),
             'offset' => '0',
             'file_size' => (string) filesize($file),
         ])->withBody(File::get($file), 'application/octet-stream')->timeout(300)->post($uri);
@@ -230,7 +253,7 @@ class MetaPublisher
         return $this->check(
             $this->api()
                 ->attach('source', file_get_contents($file), basename($file))
-                ->post(config('services.meta.page_id').'/photos', $data)
+                ->post($this->conta('page_id').'/photos', $data)
         );
     }
 
@@ -253,7 +276,7 @@ class MetaPublisher
     private function api(): PendingRequest
     {
         return Http::baseUrl('https://graph.facebook.com/'.config('services.meta.graph_version'))
-            ->withToken(config('services.meta.page_token'))
+            ->withToken($this->conta('page_token'))
             ->acceptJson()
             ->timeout(90);
     }

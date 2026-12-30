@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Middleware\EntrarPeloPortal;
+use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -15,11 +17,11 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         // Com o portal ligado, quem entrou no portal (e tem acesso a esta aplicação) é quem usa o painel;
         // sem sessão vai-se ao portal fazer o login (config/portal.php).
-        $middleware->web(append: [\App\Http\Middleware\EntrarPeloPortal::class]);
+        $middleware->web(append: [EntrarPeloPortal::class]);
         // tem de correr antes do "auth" (senão o "auth" manda para o portal sem saber quem entrou)
         $middleware->prependToPriorityList(
-            before: \Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests::class,
-            prepend: \App\Http\Middleware\EntrarPeloPortal::class,
+            before: AuthenticatesRequests::class,
+            prepend: EntrarPeloPortal::class,
         );
         $middleware->redirectGuestsTo(fn () => config('portal.ligado') ? config('portal.url') : route('login'));
     })
@@ -27,6 +29,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
+
+        $exceptions->dontFlash(['app_segredo']); // o segredo da app da Meta nunca fica na sessão
 
         // 419 = a página esteve aberta tempo demais e o formulário já não é válido.
         // Em vez da página "Page Expired", volta atrás com o texto escrito e um aviso.
@@ -40,7 +44,7 @@ return Application::configure(basePath: dirname(__DIR__))
             }
 
             // Nenhuma palavra-passe fica guardada na sessão (formulário de login e de mudar a palavra-passe).
-            return back()->withInput($request->except('_token', 'password', 'password_confirmation', 'current_password'))
+            return back()->withInput($request->except('_token', 'password', 'password_confirmation', 'current_password', 'app_segredo'))
                 ->with('erro', 'A página esteve aberta muito tempo. Confirme e envie outra vez.');
         });
     })->create();

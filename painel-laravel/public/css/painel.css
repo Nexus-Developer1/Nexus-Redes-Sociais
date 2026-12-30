@@ -1442,3 +1442,30 @@ a.nivel:hover { text-decoration: underline; filter: brightness(.96); }
 .musica-carregar > input[hidden] { display: none !important; }
 .musica-carregar small { color: var(--texto-medio); font-size: 12.5px; }
 .musica-carregar small.erro { color: var(--perigo-600); }
+
+/* "Ligar redes" (30 dez): as contas da Meta, só para administradores */
+.pagina-ligacoes { max-width: 860px; }
+.lig-bloco { display: flex; flex-direction: column; gap: 14px; }
+.lig-bloco h2 { margin: 0; }
+.lig-nota { margin: 0; font-size: .875rem; color: var(--texto-medio); }
+.lig-redes { list-style: none; margin: 0; padding: 0; }
+.lig-redes li { display: flex; align-items: center; gap: 14px; padding: 12px 0; }
+.lig-redes li + li { border-top: 1px solid var(--borda); }
+.lig-redes li > div { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.lig-redes small, .lig-escolha small, .lig-app small, .lig-bloco > summary small, .lig-acoes small { color: var(--texto-medio); font-size: .8125rem; font-weight: 400; }
+.lig-estado { padding: 3px 10px; border-radius: 99px; font-size: .8125rem; font-weight: 500; background: #F3F4F6; color: #374151; white-space: nowrap; }
+.lig-estado--sim { background: var(--verde-claro); color: var(--verde-800); }
+.lig-ligar { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; padding: 14px; border: 1px solid var(--borda); border-radius: 10px; }
+.lig-ligar fieldset { border: 0; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 20px; }
+.lig-ligar legend { padding: 0 0 6px; font-weight: 600; font-size: .875rem; }
+.lig-ligar label, .lig-escolha { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.lig-escolha { padding: 10px 12px; border: 1px solid var(--borda); border-radius: 10px; }
+.lig-acoes { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.lig-acoes small { flex: 1 1 200px; }
+.lig-bloco > summary { cursor: pointer; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+details.lig-bloco[open] > summary { margin-bottom: 14px; }
+.lig-passos { margin: 0 0 16px; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; font-size: .875rem; line-height: 1.5; }
+.lig-volta { display: block; margin-top: 4px; padding: 8px 10px; border-radius: 8px; background: #F3F4F6; overflow-wrap: anywhere; user-select: all; }
+.lig-app { display: flex; flex-direction: column; gap: 12px; }
+.lig-app label { display: flex; flex-direction: column; gap: 4px; font-weight: 600; font-size: .875rem; }
+.lig-app input { padding: .6rem .8rem; border: 1px solid var(--borda); border-radius: var(--raio); font: inherit; font-weight: 400; }

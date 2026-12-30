@@ -5,6 +5,7 @@ use App\Http\Controllers\CalendarioController;
 use App\Http\Controllers\ContaController;
 use App\Http\Controllers\EmailDecisionController;
 use App\Http\Controllers\FontesNoticiasController;
+use App\Http\Controllers\LigacoesController;
 use App\Http\Controllers\LoginController;
 use App\Http\Controllers\MontagemController;
 use App\Http\Controllers\MusicasController;
@@ -93,6 +94,18 @@ Route::middleware(['auth', 'auth.session'])->group(function () {
     Route::post('/noticias-ia/recolher', [NoticiasIaController::class, 'recolher'])->name('noticias.recolher')->middleware('throttle:6,1');
     Route::post('/noticias-ia/fontes', [FontesNoticiasController::class, 'store'])->name('noticias.fontes.store')->middleware('throttle:10,1');
     Route::delete('/noticias-ia/fontes/{fonte}', [FontesNoticiasController::class, 'destroy'])->name('noticias.fontes.destroy');
+
+    // Ligar redes: as contas da Meta onde o painel publica (só administradores do portal)
+    Route::middleware('can:ligar-redes')->prefix('ligacoes')->group(function () {
+        Route::get('/', [LigacoesController::class, 'index'])->name('ligacoes');
+        Route::post('/app', [LigacoesController::class, 'app'])->name('ligacoes.app');
+        Route::post('/ligar', [LigacoesController::class, 'ligar'])->name('ligacoes.ligar');
+        Route::get('/volta', [LigacoesController::class, 'volta'])->name('ligacoes.volta')->middleware('throttle:20,1');
+        Route::post('/pagina', [LigacoesController::class, 'pagina'])->name('ligacoes.pagina');
+        Route::post('/redes/{rede}', [LigacoesController::class, 'rede'])->name('ligacoes.rede')->whereIn('rede', array_keys(LigacoesController::REDES));
+        Route::post('/testar', [LigacoesController::class, 'testar'])->name('ligacoes.testar')->middleware('throttle:10,1');
+        Route::post('/desligar', [LigacoesController::class, 'desligar'])->name('ligacoes.desligar');
+    });
 
     // Parceiros: quem recebe os posts por email
     Route::get('/parceiros', [ParceirosController::class, 'index'])->name('parceiros');

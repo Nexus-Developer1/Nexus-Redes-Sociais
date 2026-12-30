@@ -2,12 +2,16 @@
 
 namespace Tests\Feature;
 
+use App\Http\Controllers\EmailDecisionController;
+use App\Models\Post;
 use App\Models\User;
 use App\Models\UtilizadorSuite;
+use App\Notifications\PostParaAprovar;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
@@ -103,7 +107,7 @@ class PortalTest extends TestCase
         // Mesmo um acesso antigo com papel "editor" (17 dez: os papéis saíram) é administrador
         $p = $this->pessoa();
         DB::connection('suite')->table('acessos')->where('utilizador_id', $p->id)->update(['papel' => 'editor']);
-        $post = \App\Models\Post::create(['title' => 'Para decidir', 'caption' => 'x', 'networks' => ['Instagram'], 'status' => 'pending',
+        $post = Post::create(['title' => 'Para decidir', 'caption' => 'x', 'networks' => ['Instagram'], 'status' => 'pending',
             'scheduled_at' => now()->addDay(), 'image_path' => 'imagens-posts/teste.png']);
 
         $this->withSession($this->sessaoDoPortal($p))->get(route('painel'))->assertOk()->assertSee(route('posts.approve', $post), false);
@@ -112,24 +116,40 @@ class PortalTest extends TestCase
         $this->assertSame('approved', $post->fresh()->status);
     }
 
+    /** 30 dez: ligar as contas das redes é só para os administradores do portal, e não para todos os que têm o painel. */
+    public function test_um_tecnico_do_portal_nao_liga_as_redes(): void
+    {
+        $tecnico = $this->pessoa();
+        $this->withSession($this->sessaoDoPortal($tecnico))->get(route('painel'))->assertOk()->assertDontSee(route('ligacoes'), false);
+        $this->withSession($this->sessaoDoPortal($tecnico))->get(route('ligacoes'))->assertForbidden();
+        $this->withSession($this->sessaoDoPortal($tecnico))->post(route('ligacoes.desligar'))->assertForbidden();
+    }
+
+    public function test_um_administrador_do_portal_ve_ligar_redes(): void
+    {
+        $admin = $this->pessoa(['nome' => 'Paulo', 'email' => 'paulo@nxs.pt', 'papel' => 'admin']);
+        $this->withSession($this->sessaoDoPortal($admin))->get(route('painel'))->assertOk()->assertSee(route('ligacoes'), false);
+        $this->withSession($this->sessaoDoPortal($admin))->get(route('ligacoes'))->assertOk()->assertSee('Ligar redes');
+    }
+
     public function test_quem_perdeu_o_acesso_no_portal_ja_nao_decide_pelo_email_nem_o_recebe(): void
     {
         config(['painel.emails_ligados' => true, 'painel.emails_aprovacao' => []]);
-        \Illuminate\Support\Facades\Notification::fake();
+        Notification::fake();
         $p = $this->pessoa();
         $this->withSession($this->sessaoDoPortal($p))->get(route('painel'))->assertOk(); // cria a conta local
         $local = User::firstWhere('email', 'dfonseca@nxs.pt');
-        $post = \App\Models\Post::create(['title' => 'Para decidir', 'caption' => 'x', 'networks' => ['Instagram'], 'status' => 'pending',
+        $post = Post::create(['title' => 'Para decidir', 'caption' => 'x', 'networks' => ['Instagram'], 'status' => 'pending',
             'scheduled_at' => now()->addDay(), 'image_path' => 'imagens-posts/teste.png']);
-        $link = \App\Http\Controllers\EmailDecisionController::link($post, $local, 'aprovar');
+        $link = EmailDecisionController::link($post, $local, 'aprovar');
 
         // Tiram-lhe o acesso na Gestão do portal e não volta a abrir o painel
         DB::connection('suite')->table('acessos')->where('utilizador_id', $p->id)->delete();
         $this->get($link)->assertOk()->assertSee('já não tem acesso ao painel');
         $this->post($link)->assertOk()->assertSee('já não tem acesso ao painel');
         $this->assertSame('pending', $post->fresh()->status);
-        \App\Notifications\PostParaAprovar::enviar($post);
-        \Illuminate\Support\Facades\Notification::assertNotSentTo($local, \App\Notifications\PostParaAprovar::class);
+        PostParaAprovar::enviar($post);
+        Notification::assertNotSentTo($local, PostParaAprovar::class);
 
         // Desativado no portal: também não
         DB::connection('suite')->table('acessos')->insert(['utilizador_id' => $p->id, 'aplicacao_id' => 1]);
@@ -141,6 +161,7 @@ class PortalTest extends TestCase
         $this->post($link)->assertOk();
         $this->assertSame('approved', $post->fresh()->status);
     }
+
     public function test_primeira_vez_cria_a_conta_local(): void
     {
         $p = $this->pessoa(['nome' => 'Ana Admin', 'email' => 'ana@nxs.pt', 'papel' => 'admin']);
